@@ -2196,6 +2196,30 @@
         "message": "Der Einstellungsdialog von KeePassFerry in KeePass ist neu gegliedert, mit Überschriften für jeden Bereich und Farben wie in Windows.",
         "description": "KeePassFerry"
     },
+    "ferry_news_1_0_45_1_title": {
+        "message": "Anmelden mit „Weiter“",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_45_1_text": {
+        "message": "Seiten, deren Passwortfeld erst nach „Weiter“ erscheint (z. B. EA), werden jetzt erkannt: erst die E-Mail-Adresse, dann das Passwort.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_45_2_title": {
+        "message": "Verbindung zu KeePass abgesichert",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_45_2_text": {
+        "message": "KeePass nimmt nur noch KeePassFerry an und zeigt beim Koppeln, welcher Browser sich verbinden möchte.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_45_3_title": {
+        "message": "Entsperren zuverlässiger",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_45_3_text": {
+        "message": "Nach dem Entsperren erscheinen die Einträge sofort. „KeePass starten“ entsperrt gleich mit, und nach dem Beenden bietet das Popup wieder „KeePass starten“ an.",
+        "description": "KeePassFerry"
+    },
     "ferry_news_1_0_40_1_title": {
         "message": "Erste Kopplung nur entsperrt",
         "description": "KeePassFerry"

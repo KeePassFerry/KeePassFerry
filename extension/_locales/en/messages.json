@@ -2196,6 +2196,30 @@
     "message": "The KeePassFerry settings dialog in KeePass has a new layout, with a heading for each section and Windows colours.",
     "description": "KeePassFerry"
   },
+  "ferry_news_1_0_45_1_title": {
+    "message": "Sign-in with \"Next\"",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_45_1_text": {
+    "message": "Pages whose password field only appears after \"Next\" (e.g. EA) are now recognised: first the email address, then the password.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_45_2_title": {
+    "message": "Connection to KeePass secured",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_45_2_text": {
+    "message": "KeePass only accepts KeePassFerry and shows which browser wants to connect when pairing.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_45_3_title": {
+    "message": "More reliable unlocking",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_45_3_text": {
+    "message": "After unlocking, the entries appear right away. \"Start KeePass\" also unlocks, and after closing KeePass the popup offers \"Start KeePass\" again.",
+    "description": "KeePassFerry"
+  },
   "ferry_news_1_0_40_1_title": {
     "message": "First pairing only when unlocked",
     "description": "KeePassFerry"
