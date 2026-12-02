@@ -2030,7 +2030,8 @@ export class FormFilling {
                 if (
                     (formField.type === "text" || formField.type === "password") &&
                     fmScoreForRatio >= minFieldRelevance &&
-                    entryFields[j].value &&
+                    // weggelassene Passwörter (#56) zählen wie vorhandene, sonst kein automatisches Ausfüllen (#60)
+                    fieldHasValue(entryFields[j]) &&
                     !fieldMatchSuccesses[i]
                 ) {
                     fieldMatchSuccesses[i] = true;

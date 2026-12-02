@@ -2,6 +2,12 @@
 
 English · [Deutsch](#deutsch)
 
+## Unreleased
+
+- Pages with a single matching entry are filled automatically again (#60). Since 1.0.42 the matches arrive without
+  their passwords, and the check whether enough fields of the form match the entry no longer counted the password
+  field, so the entry was only filled after clicking the field icon.
+
 ## 1.0.42 – 2026-11-27
 
 - Test builds: every change on `main` that passes the tests is published as a pre-release "Test build (main)", with a
@@ -715,6 +721,12 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## Unveröffentlicht
+
+- Seiten mit genau einem passenden Eintrag werden wieder automatisch ausgefüllt (#60). Seit 1.0.42 kommen die Treffer
+  ohne Passwort, und die Prüfung, ob genug Felder des Formulars zum Eintrag passen, zählte das Passwortfeld nicht mehr
+  mit. Der Eintrag wurde deshalb erst nach einem Klick auf das Feldsymbol ausgefüllt.
 
 ## 1.0.42 – 27.11.2026
 
