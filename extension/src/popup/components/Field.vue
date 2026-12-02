@@ -43,7 +43,8 @@ import { pageFieldKinds, fillPageField } from "../pageFields";
 
 // kind: "username" bzw. "password", wenn die Zeile in ein Feld der Seite eingetragen werden kann
 export default {
-    props: ["field", "kind", "uuid", "dbFileName"],
+    // source: Titel des Eintrags, aus dem der Wert per Feldreferenz stammt (#62)
+    props: ["field", "kind", "uuid", "dbFileName", "source"],
     data: () => ({
         revealed: false,
         copied: false,
@@ -64,6 +65,7 @@ export default {
         },
         // Name eigener Felder; nicht bei Benutzername/Passwort und nicht bei internen Kennungen alter Felder
         label: function (): string {
+            if (this.source) return this.$i18n("ferry_value_from", [this.source]);
             const name: string = this.field.name ?? "";
             if (!name || name === "KeePass username" || name === "KeePass password" || this.kind === "username") return "";
             if (/^[A-Za-z0-9+/]{22}==$/.test(name)) return "";

@@ -53,6 +53,24 @@
             </button>
         </div>
         <div v-if="expanded && details" class="ferry-entry-details">
+            <!-- Suchtreffer, der nicht zur Seite passt (#61): Adresse hinzufügen statt einfach auszufüllen -->
+            <div v-if="addUrlOffer" class="ferry-note warn ferry-leak-note ferry-add-url">
+                <tabler-alert-triangle class="ferry-ico" />
+                <div class="ferry-note-text">
+                    <p class="ferry-leak-title">{{ $i18n("ferry_add_url_title") }}</p>
+                    <p class="ferry-add-url-row">
+                        <span>{{ $i18n("ferry_add_url_this_page") }}</span><code>{{ addUrlOffer.page }}</code>
+                    </p>
+                    <p class="ferry-add-url-row">
+                        <span>{{ $i18n("ferry_add_url_in_entry") }}</span><code>{{ addUrlOffer.entry }}</code>
+                    </p>
+                    <p class="ferry-leak-hint">{{ addUrlError || $i18n("ferry_add_url_hint") }}</p>
+                    <button type="button" class="ferry-entry-action" :disabled="addingUrl" @click.stop="addUrlAndFill">
+                        <tabler-link-plus class="ferry-ico" />
+                        {{ $i18n("ferry_add_url_and_fill") }}
+                    </button>
+                </div>
+            </div>
             <div class="ferry-entry-actions">
                 <button v-if="hasWebsite" type="button" class="ferry-entry-action" @click.stop="loadInNewTab">
                     <tabler-external-link class="ferry-ico" />
@@ -95,7 +113,7 @@
                 </div>
             </div>
             <Field
-                v-for="f of allFields" :key="f.uuid" :field="f" :kind="fillKind(f)"
+                v-for="f of allFields" :key="f.uuid" :field="f" :kind="fillKind(f)" :source="referenceSource(f)"
                 :uuid="entrySummary.uuid" :db-file-name="entrySummary.dbFileName" />
             <OtpRow :uuid="entrySummary.uuid" :db-file-name="entrySummary.dbFileName" />
             <EntryExtras
@@ -118,6 +136,7 @@ import { AddonMessage } from "../../common/AddonMessage";
 import { Port } from "../../common/port";
 import useStore from "../../store";
 import { FerryURL } from "../../common/FerryURL";
+import { sameSite as sameSiteDomain } from "../../common/relatedDomains";
 import { Action } from "../../common/Action";
 import { supplementEntryState, supplementExistingEntry } from "../supplementEntryState";
 import { reconcileURLs } from "../reconcileURLs";
@@ -129,6 +148,7 @@ import { displayDomains, displayUrl } from "../../common/displayDomain";
 import { EntrySummary } from "../../common/model/EntrySummary";
 import { tooltipDelay } from "../../common/Timings";
 import { mapState } from "pinia";
+import { toRaw } from "vue";
 import { $STR, $STRF } from "~/common/DollarPolyfills";
 import { configManager } from "../../common/ConfigManager";
 import { expiryState, expirySoonTitle, formatExpiryDate } from "../../common/expiry";
@@ -137,7 +157,8 @@ import { iconNeedsLightTile } from "../../common/iconTile";
 
 export default {
     components: { Field, OtpRow, EntryExtras },
-    props: ["entrySummary", "isFirstInAList", "entryIndex", "frameId", "dataIndex", "startExpanded", "noNavigate"],
+    // offerAddUrl: Suchtreffer, der nicht zur Seite passt; aufgeklappt bietet er an, die Adresse hinzuzufügen (#61)
+    props: ["entrySummary", "isFirstInAList", "entryIndex", "frameId", "dataIndex", "startExpanded", "noNavigate", "offerAddUrl"],
     emits: ["move-next-in-list", "move-prev-in-list", "move-out-of-list", "pref-entry-toggle", "editing"],
     setup() {
         const { updateSaveState } = useStore();
@@ -152,12 +173,40 @@ export default {
         changeUrl: null as string,
         changeUrlChecked: false,
         // Beim Aufklappen geholte Details eines Treffers ohne Passwort (#56)
-        loadedDetails: null as Entry
+        loadedDetails: null as Entry,
+        // Adresse des aktiven Tabs (nur für "Adresse hinzufügen und ausfüllen", #61)
+        pageUrl: null as string,
+        addingUrl: false,
+        addUrlError: ""
     }),
     computed: {
         // Vollständiger Eintrag: aus der Suche bzw. dem Store, sonst beim Aufklappen geholt
         details: function (): Entry {
             return ((this.entrySummary as EntrySummary).fullDetails as Entry) ?? this.loadedDetails;
+        },
+        // Seite und Eintrag zum Vergleich nebeneinander; null, wenn es nichts anzubieten gibt
+        addUrlOffer: function (): { page: string; entry: string } {
+            if (!this.offerAddUrl || this.readOnly || !this.pageUrl) return null;
+            let page = "";
+            try {
+                page = new URL(this.pageUrl).host;
+            } catch (e) {
+                return null;
+            }
+            // Passt der Eintrag doch (Seite ohne Anmeldeformular hat keine Treffer-Liste): nichts anbieten
+            const domain = (u: string) => FerryURL.fromString(u ?? "")?.domainOrIPAddress;
+            const pageDomain = domain(this.pageUrl);
+            if (((this.entrySummary as EntrySummary).uRLs ?? []).some(u => sameSiteDomain(domain(u), pageDomain))) return null;
+            const hosts = ((this.entrySummary as EntrySummary).uRLs ?? [])
+                .map(u => {
+                    try {
+                        return new URL(u).host;
+                    } catch (e) {
+                        return "";
+                    }
+                })
+                .filter((h, i, all) => h && all.indexOf(h) === i);
+            return { page: displayDomains(page), entry: displayDomains(hosts.slice(0, 2).join(", ")) || "–" };
         },
         hasWebsite: function (): boolean {
             return isWebUrl((this.entrySummary as EntrySummary).url);
@@ -255,6 +304,25 @@ export default {
         if (this.expanded && !this.details) this.requestDetails();
     },
     methods: {
+        // Titel des Eintrags, aus dem Benutzername bzw. Passwort per Feldreferenz stammen (#62)
+        referenceSource(f): string {
+            const e = this.details as Entry;
+            if (f.type === "password") return e.passwordFrom ?? null;
+            return f === Entry.getUsernameField(e) ? e.userNameFrom ?? null : null;
+        },
+        async addUrlAndFill() {
+            this.addingUrl = true;
+            this.addUrlError = "";
+            const result = await chrome.runtime
+                .sendMessage({ keepassferry: "addUrlAndFill", uuid: this.entrySummary.uuid, dbFileName: this.entrySummary.dbFileName })
+                .catch(() => null);
+            this.addingUrl = false;
+            if (result?.status === "ok") {
+                window.close();
+                return;
+            }
+            this.addUrlError = this.$i18n(result?.status === "pluginTooOld" ? "ferry_add_url_plugin_old" : "ferry_add_url_failed");
+        },
         // Benutzername- und Passwortzeile können in die Seite eingetragen werden, andere Felder nicht
         fillKind(f) {
             const e = this.details as Entry;
@@ -270,11 +338,23 @@ export default {
         },
         showFullDetails() {
             this.lookupChangeUrl();
+            if (this.offerAddUrl && !this.pageUrl) {
+                chrome.tabs.query({ active: true, currentWindow: true }).then(
+                    tabs => {
+                        const url = tabs?.[0]?.url ?? "";
+                        if (/^https?:/.test(url)) this.pageUrl = url;
+                    },
+                    () => undefined
+                );
+            }
             if (!this.expanded && !this.details) this.requestDetails();
             this.expanded = true;
         },
         requestDetails() {
-            if ((this.searchResults ?? []).some(s => s.uuid === this.entrySummary.uuid)) {
+            // Genau dieser Suchtreffer, nicht nur dieselbe UUID: ein Seiten-Treffer, der auch in der Suche steht (dort
+            // ausgeblendet), holt seine Details selbst
+            const self = toRaw(this.entrySummary);
+            if ((this.searchResults ?? []).some(s => toRaw(s) === self)) {
                 // Suchtreffer: Details kommen über den Store (bleiben nach Änderungen an der Datenbank erhalten)
                 Port.postMessage({
                     findMatches: {
@@ -559,6 +639,23 @@ export default {
 .ferry-leak-title {
     font-weight: 600;
     color: rgb(var(--v-theme-error));
+}
+.ferry-add-url-row {
+    display: flex;
+    gap: 6px;
+    font-size: 12px;
+    margin: 0 !important;
+}
+.ferry-add-url-row span {
+    color: var(--ferry-muted);
+    min-width: 72px;
+}
+.ferry-add-url-row code {
+    font-size: 12px;
+    word-break: break-all;
+}
+.ferry-add-url .ferry-entry-action {
+    margin-top: 2px;
 }
 .ferry-leak-hint {
     font-size: 12px;

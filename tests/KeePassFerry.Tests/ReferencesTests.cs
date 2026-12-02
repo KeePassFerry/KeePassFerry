@@ -2,6 +2,7 @@ using System;
 using KeePassLib;
 using KeePassLib.Security;
 using KeePassLib.Utility;
+using System.Collections.Generic;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace KeePassFerry.Tests
@@ -94,6 +95,50 @@ namespace KeePassFerry.Tests
 
             Assert.IsFalse(References.WriteThrough(plain, PwDefs.PasswordField, "neu", db, true));
             Assert.AreEqual("alt", plain.Strings.ReadSafe(PwDefs.PasswordField));
+        }
+
+        [TestMethod]
+        public void ReferenceSourceTitle_NamesTheOriginalEntry()
+        {
+            PwDatabase db = Db();
+            PwEntry original = Entry(db, "alice", "geheim");
+            original.Strings.Set(PwDefs.TitleField, new ProtectedString(false, "Server (server.lan)"));
+            PwEntry copy = Entry(db, "bob", Ref('P', original));
+
+            Assert.AreEqual("Server (server.lan)", FerryService.ReferenceSourceTitle(copy, PwDefs.PasswordField, db));
+            Assert.IsNull(FerryService.ReferenceSourceTitle(copy, PwDefs.UserNameField, db));
+        }
+
+        [TestMethod]
+        public void AddPageUrl_AddsOnlyTheOriginAsFurtherUrl_Once()
+        {
+            PwDatabase db = Db();
+            PwEntry entry = Entry(db, "alice", "geheim");
+            entry.Strings.Set(PwDefs.UrlField, new ProtectedString(false, "https://firma.de/"));
+            bool changed;
+
+            Assert.IsTrue(FerryService.AddPageUrl(entry, db, "https://login.neu-firma.de/sso?next=/home", out changed));
+            Assert.IsTrue(changed);
+            Assert.AreEqual("https://firma.de/", entry.Strings.ReadSafe(PwDefs.UrlField));
+            CollectionAssert.AreEqual(new[] { "https://login.neu-firma.de/" }, entry.AdditionalUrlStrings());
+            Assert.AreEqual(1u, entry.History.UCount);
+
+            Assert.IsTrue(FerryService.AddPageUrl(entry, db, "https://login.neu-firma.de/other", out changed));
+            Assert.IsFalse(changed);
+            Assert.AreEqual(1u, entry.History.UCount);
+        }
+
+        [TestMethod]
+        public void AddPageUrl_EmptyMainUrl_IsFilled_InvalidAddressIsRejected()
+        {
+            PwDatabase db = Db();
+            PwEntry entry = Entry(db, "alice", "geheim");
+            bool changed;
+
+            Assert.IsTrue(FerryService.AddPageUrl(entry, db, "http://192.168.1.1:8080/login", out changed));
+            Assert.AreEqual("http://192.168.1.1:8080/", entry.Strings.ReadSafe(PwDefs.UrlField));
+            Assert.IsFalse(FerryService.AddPageUrl(entry, db, "javascript:alert(1)", out changed));
+            Assert.IsFalse(FerryService.AddPageUrl(entry, db, "file:///C:/x.html", out changed));
         }
 
         [TestMethod]

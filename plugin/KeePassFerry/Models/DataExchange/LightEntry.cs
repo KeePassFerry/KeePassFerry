@@ -20,6 +20,10 @@ namespace KeePassFerry.Models.DataExchange
         // mit dem es gesetzt wurde (0 = unbekannt)
         public string ExpiryTime;
         public int ExpiryIntervalDays;
+        // KeePassFerry: Benutzername bzw. Passwort ist eine Feldreferenz ({REF:…@I:…}): Titel des Eintrags, aus dem der
+        // Wert stammt (#62); null = eigener Wert
+        public string UserNameFrom;
+        public string PasswordFrom;
 
         public LightEntry() { }
 

@@ -73,6 +73,10 @@ export interface AddonMessage {
     otpIssuer?: string;
     // ShowSaveNotice: Passwort eines vorhandenen Eintrags geändert (Benutzername bzw. Titel des Eintrags)
     saveNoticeUpdateFor?: string;
+    // Das Passwort dieses Eintrags stammt per Feldreferenz aus dem Eintrag mit diesem Titel (#62)
+    saveNoticeUpdateFrom?: string;
+    // Mit DetectForms: nach der neuen Suche genau diesen Eintrag ausfüllen (Adresse gerade hinzugefügt, #61)
+    fillEntry?: { uuid: string; dbFileName: string };
     // ShowSaveNotice nach Weiterleitung auf eine andere Website: Website, auf der die Anmeldung abgeschickt wurde
     saveNoticeLoginSite?: string;
     // ShowExpiryNotice: abgelaufen oder bald ablaufend, fertige Überschrift und Zeile darunter

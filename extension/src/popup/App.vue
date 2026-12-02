@@ -409,7 +409,10 @@ export default {
             }
             const site = displayDomains(host);
             if (sd.updateTarget) {
-                return { update: true, text: this.$i18n("ferry_pending_update_text", [sd.updateTarget.label || site]) };
+                const text = this.$i18n("ferry_pending_update_text", [sd.updateTarget.label || site]);
+                // Passwort ist eine Feldreferenz (#62): das Original wird geändert
+                const from = sd.updateTarget.passwordFrom ? " " + this.$i18n("updateNotice_reference", [sd.updateTarget.passwordFrom]) : "";
+                return { update: true, text: text + from };
             }
             const user = submittedCredentials(sd.fields ?? []).username;
             return {

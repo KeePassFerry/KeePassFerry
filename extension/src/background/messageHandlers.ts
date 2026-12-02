@@ -520,7 +520,7 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
         const persistentItem = {
             itemType: "submittedData" as const,
             submittedData: target
-                ? { ...msg.submittedData, updateTarget: { uuid: target.uuid, dbFileName: target.dbFileName, label } }
+                ? { ...msg.submittedData, updateTarget: { uuid: target.uuid, dbFileName: target.dbFileName, label, passwordFrom: target.passwordFrom } }
                 : msg.submittedData,
             creationDate: new Date()
         };

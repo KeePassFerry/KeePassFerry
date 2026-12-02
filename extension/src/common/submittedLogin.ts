@@ -16,6 +16,7 @@ export interface LoginCandidate {
     title: string;
     username: string;
     password: string;
+    passwordFrom?: string;
 }
 
 export type SubmittedLoginMatch =

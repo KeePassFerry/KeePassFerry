@@ -70,6 +70,9 @@ export class Entry {
     relatedDomain?: string;
     // Passwort bzw. geschützte Werte nicht enthalten (Suche für Seiten, #56): vor dem Ausfüllen oder Anzeigen holen
     readonly secretsOmitted: boolean;
+    // Benutzername bzw. Passwort sind eine Feldreferenz: Titel des Eintrags, aus dem sie stammen (#62)
+    readonly userNameFrom: string;
+    readonly passwordFrom: string;
 
     constructor(e: Partial<Entry>) {
         this.alwaysAutoFill = e.alwaysAutoFill || false;
@@ -101,6 +104,8 @@ export class Entry {
         this.isPreferredMatch = e.isPreferredMatch;
         this.relatedDomain = e.relatedDomain;
         this.secretsOmitted = !!e.secretsOmitted || this.fields.some(f => f.valueOmitted);
+        this.userNameFrom = e.userNameFrom ?? null;
+        this.passwordFrom = e.passwordFrom ?? null;
     }
 
     public static getUsernameField(entry: Entry) {
@@ -157,7 +162,9 @@ export class Entry {
             passwordLeaked: entryDto.passwordLeaked,
             passwordLeakCount: entryDto.passwordLeakCount,
             expiryTime: entryDto.expiryTime,
-            expiryIntervalDays: entryDto.expiryIntervalDays
+            expiryIntervalDays: entryDto.expiryIntervalDays,
+            userNameFrom: entryDto.userNameFrom,
+            passwordFrom: entryDto.passwordFrom
         });
 
         return entry;

@@ -5,7 +5,10 @@ import { forgetAutoFill } from "./otpRepeat";
 import { getSelectionSaveForPopup, createSelectionEntry, findEntryForEdit, forgetSelectionSave, setSelectionViewing } from "./selectionSave";
 import { takePendingEdit } from "./popupEdit";
 import { queryPageFields, fillPageField } from "./pageFields";
-import { ENTRY_RECYCLE_FEATURE, FIELD_PROTECTION_FEATURE, HIBP_CHECK_FEATURE, HIBP_LEAKS_FEATURE, EXPIRY_FEATURE, DIAG_FOLDER_FEATURE, OPTIONS_DIALOG_FEATURE, pluginUpdateAvailable, pluginVersionFrom } from "../common/FeatureFlags";
+import {
+    ADD_ENTRY_URL_FEATURE, ENTRY_RECYCLE_FEATURE, FIELD_PROTECTION_FEATURE, HIBP_CHECK_FEATURE, HIBP_LEAKS_FEATURE, EXPIRY_FEATURE,
+    DIAG_FOLDER_FEATURE, OPTIONS_DIALOG_FEATURE, pluginUpdateAvailable, pluginVersionFrom
+} from "../common/FeatureFlags";
 import { markNewsSeen } from "../common/whatsNew";
 import { isFirefox } from "webext-detect";
 import { ferry, OPEN_POPUP_NOTIFICATION_PREFIX } from "./KF";
@@ -13,6 +16,7 @@ import { commandManager } from "./commands";
 import { FerryLog } from "../common/Logger";
 import { configManager } from "../common/ConfigManager";
 import { Action } from "../common/Action";
+import { FerryURL } from "../common/FerryURL";
 import type { AddonMessage } from "../common/AddonMessage";
 import { NetworkAuth, onNetworkRequestCompleted, onNetworkRequestFailed } from "./NetworkAuth";
 import { pageStateOf } from "./pageState";
@@ -351,6 +355,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             work = ferry.rpc.addEntryText(msg.uuid, msg.dbFileName, msg.fieldName ?? "", msg.value ?? "", !!msg.protect, !!msg.toNotes);
             work.then(() => commandManager.entryExtrasChanged(msg.uuid, msg.dbFileName), () => undefined);
             break;
+        case "addUrlAndFill":
+            work = addUrlAndFill(msg.uuid, msg.dbFileName);
+            break;
         case "updateEntryText":
             work = ferry.rpc.updateEntryText(msg.uuid, msg.dbFileName, msg.name ?? "", msg.value ?? "", !!msg.toNotes);
             break;
@@ -463,6 +470,33 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     work.then(result => sendResponse(result)).catch(() => sendResponse(null));
     return true;
 });
+
+// Popup, Suchtreffer passt nicht zur Seite (#61): Adresse des Tabs zum Eintrag hinzufügen, danach sucht die Seite neu
+// und füllt genau diesen Eintrag aus. Die Seite bekommt das Passwort erst, wenn der Eintrag ein Treffer ihrer Adresse ist
+async function addUrlAndFill(uuid: string, dbFileName: string): Promise<{ status: string }> {
+    if (!(ferry.rpc.pluginClient.nativeSessionManager.features() ?? []).includes(ADD_ENTRY_URL_FEATURE)) {
+        return { status: "pluginTooOld" };
+    }
+    const tabId = ferry.foregroundTabId;
+    const tab = await chrome.tabs.get(tabId).catch(() => null);
+    if (!tab?.url || !/^https?:/.test(tab.url)) return { status: "failed" };
+    const ok = await ferry.rpc.addEntryUrl(uuid, dbFileName, tab.url).catch(() => false);
+    diag("hintergrund", "adresse zum eintrag hinzugefügt", { ok, domain: FerryURL.fromString(tab.url)?.domainOrIPAddress });
+    if (!ok) return { status: "failed" };
+    try {
+        await ferry.rpc.getAllDatabases();
+    } catch (e) {
+        // Seite sucht trotzdem neu
+    }
+    ferry.tabStates.get(tabId)?.framePorts?.forEach(port => {
+        try {
+            port.postMessage({ action: Action.DetectForms, fillEntry: { uuid, dbFileName } } as AddonMessage);
+        } catch (e) {
+            // Frame ist weg
+        }
+    });
+    return { status: "ok" };
+}
 
 // Klick aufs Icon ohne Popup (nur im Zustand "verbunden, aber gesperrt"): KeePass zum Entsperren nach vorne holen
 // Klick auf die Windows-Benachrichtigung zu einem Hinweis: Browserfenster nach vorne und Popup mit dem Hinweis öffnen

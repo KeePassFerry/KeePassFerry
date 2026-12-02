@@ -319,7 +319,10 @@ if (document.body) {
                     otpFields.onLocked();
                 }
 
-                if (store.state.entryUpdateStartedAtTimestamp >= Date.now() - 20000) {
+                if (m.fillEntry?.uuid) {
+                    // Adresse gerade zum Eintrag hinzugefügt (#61): genau diesen Eintrag ausfüllen
+                    formFilling.findMatchesInThisFrame({ UUID: m.fillEntry.uuid, dbFileName: m.fillEntry.dbFileName });
+                } else if (store.state.entryUpdateStartedAtTimestamp >= Date.now() - 20000) {
                     formFilling.findMatchesInThisFrame({
                         autofillOnSuccess: false,
                         autosubmitOnSuccess: false
@@ -375,7 +378,7 @@ if (document.body) {
 
             if (m.action == Action.ShowSaveNotice) {
                 // Passwort eines vorhandenen Eintrags geändert: "aktualisieren?" statt "speichern?"
-                if (m.saveNoticeUpdateFor) offerPasswordUpdateNotice(m.saveNoticeUpdateFor);
+                if (m.saveNoticeUpdateFor) offerPasswordUpdateNotice(m.saveNoticeUpdateFor, m.saveNoticeUpdateFrom);
                 else if (m.saveNoticeLoginSite) showSaveNotice("login", null, { title: $STR("saveNotice_title"), text: $STRF("saveNotice_text_site", [m.saveNoticeLoginSite]) });
                 else showSaveNotice();
             }

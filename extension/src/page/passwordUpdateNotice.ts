@@ -16,16 +16,20 @@ const MAX_CHECKS = 10;
 
 let waitTimer: number = null;
 
-export function offerPasswordUpdateNotice(detail: string) {
+export function offerPasswordUpdateNotice(detail: string, passwordFrom?: string) {
     cancelPasswordUpdateNotice();
+    // Passwort ist eine Feldreferenz (#62): sagen, dass das Original geändert wird
+    const fixed = passwordFrom
+        ? { title: $STR("updateNotice_title"), text: $STRF("updateNotice_text_reference", [detail, passwordFrom]) }
+        : undefined;
     if (!findPasswordField()) {
-        showSaveNotice("update", detail);
+        showSaveNotice("update", detail, fixed);
         return;
     }
     let checks = 0;
     waitTimer = window.setInterval(() => {
         checks++;
-        if (!findPasswordField()) showSaveNotice("update", detail);
+        if (!findPasswordField()) showSaveNotice("update", detail, fixed);
         else if (checks < MAX_CHECKS) return;
         else Port.postMessage({ action: Action.PasswordUpdateNotShown } as AddonMessage);
         cancelPasswordUpdateNotice();

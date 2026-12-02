@@ -2,6 +2,17 @@
 
 English · [Deutsch](#deutsch)
 
+## Unreleased
+
+- Search in the popup: an entry that doesn't match the current page shows both addresses side by side and offers
+  "Add address and fill in" (#61). It adds the page's address (scheme, host, port) to the entry as a further URL, with
+  the previous state in the entry history, and fills in the login. The page only receives the password once the entry
+  matches its address, as before. Requires the plugin of this version.
+- Field references (#62): if the password comes from another entry, the update notice on the page and in the popup
+  says that this original entry will be changed. In the popup, user name and password show "from …" with the title
+  of the original. Requires the plugin of this version.
+- Popup: an entry for this website that also matches the search term showed no details when expanded. Fixed.
+
 ## 1.0.43 – 2026-12-02
 
 - Pages with a single matching entry are filled automatically again (#60). Since 1.0.42 the matches arrive without
@@ -733,6 +744,17 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## Unveröffentlicht
+
+- Suche im Popup: Ein Eintrag, der nicht zur aktuellen Seite passt, zeigt beide Adressen nebeneinander und bietet
+  „Adresse hinzufügen und ausfüllen“ an (#61). Die Adresse der Seite (Schema, Host, Port) kommt als weitere URL in den
+  Eintrag, der alte Stand bleibt in der Chronik, und die Anmeldung wird ausgefüllt. Das Passwort bekommt die Seite wie
+  bisher erst, wenn der Eintrag zu ihrer Adresse passt. Braucht das Plugin dieser Version.
+- Feldreferenzen (#62): Stammt das Passwort aus einem anderen Eintrag, sagt der Aktualisieren-Hinweis auf der Seite
+  und im Popup, dass dieses Original geändert wird. Im Popup stehen Benutzername und Passwort dann mit „aus …“ und dem
+  Titel des Originals. Braucht das Plugin dieser Version.
+- Popup: Ein Eintrag für diese Website, der auch zum Suchbegriff passt, zeigte aufgeklappt keine Details. Behoben.
 
 ## 1.0.43 – 02.12.2026
 

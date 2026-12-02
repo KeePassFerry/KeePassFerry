@@ -1136,7 +1136,8 @@ export class FormFilling {
                 matchResult.entries[matchResult.mostRelevantFormIndex].length == 1
             ) {
                 matchingLogin = matchResult.entries[matchResult.mostRelevantFormIndex][0];
-                checkMatchingLoginRelevanceThreshold = true;
+                // Ausdrücklich gewählter Eintrag (Adresse gerade hinzugefügt, #61): keine Punkteschwelle
+                checkMatchingLoginRelevanceThreshold = !matchResult.mustAutoFillForm;
             } else if (
                 matchResult.UUID != undefined &&
                 matchResult.UUID != null &&

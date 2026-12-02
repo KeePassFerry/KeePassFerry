@@ -207,6 +207,8 @@ namespace KeePassFerry
             target.PasswordLeaked = HibpStatus.ShowResults && hibp != null && hibp.IsDatabaseEnabled(db, false)
                                     && HibpStatus.IsLeaked(pwe, out leakCount);
             target.PasswordLeakCount = leakCount;
+            target.UserNameFrom = ReferenceSourceTitle(pwe, PwDefs.UserNameField, db);
+            target.PasswordFrom = ReferenceSourceTitle(pwe, PwDefs.PasswordField, db);
             if (pwe.Expires)
             {
                 target.ExpiryTime = pwe.ExpiryTime.ToUniversalTime()
@@ -215,6 +217,17 @@ namespace KeePassFerry
                 int days = (int)Math.Round((pwe.ExpiryTime - pwe.LastModificationTime).TotalDays);
                 target.ExpiryIntervalDays = days > 0 ? days : 0;
             }
+        }
+
+        // Titel des Eintrags, aus dem eine Feldreferenz ihren Wert holt (ohne Titel: dessen Adresse); null ohne Referenz
+        internal static string ReferenceSourceTitle(PwEntry pwe, string field, PwDatabase db)
+        {
+            string targetField;
+            PwEntry source = References.FindTarget(pwe, field, db, out targetField);
+            if (source == null) return null;
+            string title = source.Strings.ReadSafe(PwDefs.TitleField);
+            if (string.IsNullOrWhiteSpace(title)) title = source.Strings.ReadSafe(PwDefs.UrlField);
+            return string.IsNullOrWhiteSpace(title) ? "?" : title;
         }
 
         private Group GetGroupFromPwGroup(PwGroup pwg)

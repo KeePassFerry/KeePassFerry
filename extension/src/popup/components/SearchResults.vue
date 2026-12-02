@@ -27,7 +27,7 @@ v-for="(entry, index) of siteSummaries" :key="'site-' + entry.uuid"
 
         <Entry
 v-for="(entry, index) of deduplicatedSearchResults" :key="entry.uuid" :ref="setNodesB"
-            :entrySummary="entry" :isFirstInAList="index === 0" :dataIndex="index"
+            :entrySummary="entry" :isFirstInAList="index === 0" :dataIndex="index" :offer-add-url="true"
             @move-next-in-list="nextInList(index, 'listBarray', deduplicatedSearchResults.length)"
             @move-prev-in-list="prevInList(index, 'listBarray')" @move-out-of-list="exitList" />
     </div>

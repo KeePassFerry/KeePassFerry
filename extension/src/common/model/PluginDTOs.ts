@@ -98,6 +98,9 @@ export class EntryDto {
     // KeePassFerry-Plugin ab 1.0.15: Ablaufdatum (ISO, UTC) und geschätzter Zeitraum in Tagen
     expiryTime?: string;
     expiryIntervalDays?: number;
+    // KeePassFerry-Plugin ab 1.0.44: Benutzername bzw. Passwort stammen per Feldreferenz aus diesem Eintrag (#62)
+    userNameFrom?: string;
+    passwordFrom?: string;
     // Nur beim Speichern: undefined = unverändert, "never" = kein Ablauf, sonst neues Ablaufdatum
     newExpiryTime?: string;
 }

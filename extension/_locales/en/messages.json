@@ -559,6 +559,46 @@
     "message": "Save the new password for $1 in KeePass. The old one stays in the entry history.",
     "description": "KeePassFerry save notice (password of an existing entry changed); $1 is the username or entry title"
   },
+  "ferry_add_url_title": {
+    "message": "Address doesn't match the entry",
+    "description": "KeePassFerry"
+  },
+  "ferry_add_url_this_page": {
+    "message": "This page",
+    "description": "KeePassFerry"
+  },
+  "ferry_add_url_in_entry": {
+    "message": "In the entry",
+    "description": "KeePassFerry"
+  },
+  "ferry_add_url_hint": {
+    "message": "Only add it if you're sure the page belongs to this service. A look-alike address is a typical sign of phishing.",
+    "description": "KeePassFerry"
+  },
+  "ferry_add_url_and_fill": {
+    "message": "Add address and fill in",
+    "description": "KeePassFerry"
+  },
+  "ferry_add_url_failed": {
+    "message": "The address couldn't be saved.",
+    "description": "KeePassFerry"
+  },
+  "ferry_add_url_plugin_old": {
+    "message": "This needs the KeePassFerry plugin 1.0.44 or later.",
+    "description": "KeePassFerry"
+  },
+  "ferry_value_from": {
+    "message": "from \"$1\"",
+    "description": "KeePassFerry"
+  },
+  "updateNotice_text_reference": {
+    "message": "Save the new password for $1 in KeePass. This entry takes its password from \"$2\". The change is saved there, and the previous password stays in that entry's history.",
+    "description": "KeePassFerry"
+  },
+  "updateNotice_reference": {
+    "message": "The password will be saved in the linked entry \"$1\".",
+    "description": "KeePassFerry"
+  },
   "updateNotice_save": {
     "message": "Update",
     "description": "KeePassFerry save notice (password of an existing entry changed)"

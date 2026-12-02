@@ -584,6 +584,7 @@ class Ferry {
             top?.postMessage({
                 action: Action.ShowSaveNotice,
                 saveNoticeUpdateFor: item.submittedData?.updateTarget?.label,
+                saveNoticeUpdateFrom: item.submittedData?.updateTarget?.passwordFrom,
                 saveNoticeLoginSite: foreign ? loginSite : undefined
             } as AddonMessage);
         } catch (e) {
@@ -717,7 +718,8 @@ class Ferry {
                 dbFileName: e.database?.fileName,
                 title: e.title,
                 username: Entry.getUsernameField(e)?.value ?? "",
-                password: Entry.getPasswordField(e)?.value ?? ""
+                password: Entry.getPasswordField(e)?.value ?? "",
+                passwordFrom: e.passwordFrom ?? undefined
             }));
             // Gerade in diesem Tab ausgefüllter Eintrag derselben Website (für Formulare ohne Benutzerfeld)
             const last = this.persistentTabStates.get(tabId)?.lastFilledEntry;
