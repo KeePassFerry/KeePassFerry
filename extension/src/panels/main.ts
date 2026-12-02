@@ -30,7 +30,7 @@ async function start() {
     await configManager.load();
     FerryLog.debug("iframe page starting");
     FerryLog.attachConfig(configManager.current);
-    Port.startup("iframe_" + parentFrameId);
+    Port.startup("iframe_" + parentFrameId + "_" + (params["token"] ?? ""));
 
     const darkTheme = params["theme"] === "dark";
 

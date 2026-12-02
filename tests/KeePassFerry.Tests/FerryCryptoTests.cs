@@ -204,7 +204,6 @@ namespace KeePassFerry.Tests
                 Encoding.ASCII.GetBytes("KeePassFerry v1"));
             Assert.AreEqual("dc0a5fdb2169488008d4c7468d6039c641" + "d4c3c659b15b2f5adbd8e78cdc33ad9c", Hex.String(c));
 
-            Assert.AreEqual("247676", SecureChannel.PairingCode(VectorTh));
             Assert.AreEqual("289347", SecureChannel.PairingCodeV2(VectorTh, VectorSasNonce));
             Assert.AreEqual("1dcc57d5001a3a480113186dada105cb690ff5d35d49f52125f45af333caaadf",
                 Hex.String(FerryCrypto.Sha256(Encoding.ASCII.GetBytes("KeePassFerry SAS commit v2"), VectorSasNonce)));

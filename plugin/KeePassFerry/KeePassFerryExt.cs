@@ -791,7 +791,7 @@ Technical detail: " + ex.Message);
         /// Läuft auf dem UI-Thread; der aufrufende Pipe-Thread wartet auf die Entscheidung.
         /// Liefert den gewählten Namen der Kopplung, bei Ablehnung null.
         /// </summary>
-        internal string ConfirmFerryPairing(string clientName, string code)
+        internal string ConfirmFerryPairing(string clientName, string code, HostProcessInfo hostInfo)
         {
             string chosen = null;
             try
@@ -804,7 +804,7 @@ Technical detail: " + ex.Message);
                         if (logger != null) logger.WriteLine("Pairing refused: no unlocked database");
                         return;
                     }
-                    using (var form = new Forms.FerryPairingForm(clientName, code))
+                    using (var form = new Forms.FerryPairingForm(clientName, code, hostInfo))
                         if (form.ShowDialog(_host.MainWindow) == DialogResult.OK) chosen = form.ChosenName;
                 });
             }

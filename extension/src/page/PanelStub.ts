@@ -151,7 +151,14 @@ export class PanelStub {
         const template = chrome.runtime.getURL(
             `dist/panels/panels${this.options.legacy ? "Legacy" : ""}.html`
         );
-        iframe.src = `${template}?parentFrameId=${this.parentFrameId}&autoCloseTime=${this.options.autoCloseTime}&panel=${this.options.name}&theme=${configManager.activeTheme}${this.extraQuery}`;
+        const query = `?parentFrameId=${this.parentFrameId}&autoCloseTime=${this.options.autoCloseTime}&panel=${this.options.name}&theme=${configManager.activeTheme}${this.extraQuery}`;
+        // Schlüssel für dieses Panel (background/panelTokens.ts); ohne ihn bekäme das Panel keine Daten
+        chrome.runtime
+            .sendMessage({ ferryPanelToken: true })
+            .then((token: string) => {
+                if (token && this.container) iframe.src = `${template}${query}&token=${token}`;
+            })
+            .catch(() => undefined);
 
         // Fokus im Panel (iframe) schließt keine Dialoge der Seite (#53); Klicks im iframe erreicht die Seite ohnehin
         // nicht. Fokus nicht festhalten: im Panel wird getippt

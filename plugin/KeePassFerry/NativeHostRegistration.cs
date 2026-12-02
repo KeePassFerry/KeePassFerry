@@ -50,6 +50,17 @@ namespace KeePassFerry
         };
 
         /// <summary>
+        /// Darf diese Erweiterung den Host benutzen? Prüft das Plugin bei jeder Verbindung selbst, unabhängig vom Manifest
+        /// unter %LOCALAPPDATA% (dort kann jedes Programm des Nutzers schreiben). testBuild: entpackte Testversion.
+        /// </summary>
+        internal static bool IsAllowedOrigin(string origin, out bool testBuild)
+        {
+            testBuild = AllowDevExtension && origin == DevChromiumOrigin;
+            if (origin == null) return false;
+            return Array.IndexOf(AllowedChromiumOrigins, origin) >= 0 || Array.IndexOf(AllowedFirefoxExtensions, origin) >= 0;
+        }
+
+        /// <summary>
         /// Schreibt die Host-Manifeste nach %LOCALAPPDATA%\KeePassFerry und trägt sie unter HKCU ein.
         /// Gibt eine Fehlerbeschreibung zurück oder null bei Erfolg.
         /// </summary>

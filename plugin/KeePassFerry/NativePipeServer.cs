@@ -139,9 +139,9 @@ namespace KeePassFerry
                 }
 
                 string clientExe;
-                if (!ClientIsAllowed(pipe, out clientExe))
+                HostProcessInfo hostInfo;
+                if (!ClientIsAllowed(pipe, out clientExe, out hostInfo))
                 {
-                    Log("Pipe client rejected: " + (clientExe ?? "unknown process"));
                     pipe.Dispose();
                     continue;
                 }
@@ -159,7 +159,7 @@ namespace KeePassFerry
                 {
                     try
                     {
-                        ServeClient(transport);
+                        ServeClient(transport, hostInfo);
                     }
                     finally
                     {
@@ -191,11 +191,17 @@ namespace KeePassFerry
         /// Weitere erlaubte Programme (nur für Entwicklung/Tests) in der KeePass-Konfiguration unter
         /// KeePassFerry.AdditionalPipeClients, mehrere Pfade mit ";" getrennt.
         /// </summary>
-        private bool ClientIsAllowed(NamedPipeServerStream pipe, out string clientExe)
+        // Nur der eingetragene Host (oder ausdrücklich erlaubte Programme); beim Host zusätzlich nur unsere Erweiterung
+        private bool ClientIsAllowed(NamedPipeServerStream pipe, out string clientExe, out HostProcessInfo hostInfo)
         {
             clientExe = null;
+            hostInfo = null;
             uint pid;
-            if (!GetNamedPipeClientProcessId(pipe.SafePipeHandle, out pid)) return false;
+            if (!GetNamedPipeClientProcessId(pipe.SafePipeHandle, out pid))
+            {
+                Log("Pipe client rejected: unknown process");
+                return false;
+            }
             IntPtr process = OpenProcess(ProcessQueryLimitedInformation, false, pid);
             if (process == IntPtr.Zero) return false;
             try
@@ -210,18 +216,34 @@ namespace KeePassFerry
                 CloseHandle(process);
             }
 
-            var allowed = new System.Collections.Generic.List<string>();
-            string host = NativeHostRegistration.FindHostExe();
-            if (host != null) allowed.Add(host);
+            string actual = NormalizePath(clientExe);
+            if (actual == null)
+            {
+                Log("Pipe client rejected: unknown process");
+                return false;
+            }
+
             string extra = _plugin._host.CustomConfig.GetString("KeePassFerry.AdditionalPipeClients", "");
             foreach (string p in extra.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
-                allowed.Add(p.Trim());
-
-            string actual = NormalizePath(clientExe);
-            foreach (string a in allowed)
-                if (actual != null && string.Equals(actual, NormalizePath(a), StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(actual, NormalizePath(p.Trim()), StringComparison.OrdinalIgnoreCase))
                     return true;
-            return false;
+
+            string host = NativeHostRegistration.FindHostExe();
+            if (host == null || !string.Equals(actual, NormalizePath(host), StringComparison.OrdinalIgnoreCase))
+            {
+                Log("Pipe client rejected: " + clientExe);
+                return false;
+            }
+
+            hostInfo = HostProcessInfo.Inspect(pid);
+            string origin = hostInfo != null ? hostInfo.ExtensionOrigin : null;
+            bool testBuild;
+            if (!NativeHostRegistration.IsAllowedOrigin(origin, out testBuild))
+            {
+                Log("Pipe client rejected: extension " + (origin ?? "unknown"));
+                return false;
+            }
+            return true;
         }
 
         private static string NormalizePath(string path)
@@ -236,13 +258,14 @@ namespace KeePassFerry
             }
         }
 
-        private void ServeClient(PipeClientTransport transport)
+        private void ServeClient(PipeClientTransport transport, HostProcessInfo hostInfo)
         {
             // Zuerst den verschlüsselten Kanal aufbauen; ohne gültigen Handshake keine RPC-Verbindung
             SecureChannel channel;
             using (new Timer(_ => transport.Close(), null, HandshakeTimeoutMs, Timeout.Infinite))
                 channel = SecureChannel.Accept(transport, _plugin.FerryIdentity,
-                    FerryClientConnection.FeaturesOfferedToClients, _plugin.ConfirmFerryPairing, _plugin.FerryPairingNeedsUnlock);
+                    FerryClientConnection.FeaturesOfferedToClients, (name, code) => _plugin.ConfirmFerryPairing(name, code, hostInfo),
+                    _plugin.FerryPairingNeedsUnlock);
             if (channel == null)
             {
                 Log("Secure channel handshake failed or pairing declined");

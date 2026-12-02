@@ -304,8 +304,18 @@ export class NativeSessionManager {
         }
     }
 
+    // Nach "KeePass starten" gleich entsperren lassen, sobald KeePass verbunden und noch gesperrt ist (2 min gültig)
+    private unlockAfterStartUntil = 0;
+
+    takeUnlockAfterStart(): boolean {
+        const due = Date.now() < this.unlockAfterStartUntil;
+        this.unlockAfterStartUntil = 0;
+        return due;
+    }
+
     // Host bitten, KeePass zu starten (nur auf Klick im Popup)
     startKeePass() {
+        this.unlockAfterStartUntil = Date.now() + 120000;
         try {
             this.port?.postMessage({ keepassferryHost: "startKeePass" });
         } catch (ex) {

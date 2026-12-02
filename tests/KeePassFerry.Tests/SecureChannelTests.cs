@@ -144,16 +144,16 @@ namespace KeePassFerry.Tests
         }
 
         [TestMethod]
-        public void LegacyClientWithoutCommit_UsesV1Code()
+        public void ClientWithoutCommit_CannotPairNew()
         {
             using (var pipe = new PipePair())
             using (CngKey key = TestFerryClient.NewIdentity())
             using (var client = new TestFerryClient(pipe, key) { UseCommit = false })
             {
                 Task<SecureChannel> server = Accept(pipe);
-                Assert.AreEqual("pairing", client.Handshake());
-                Assert.IsNotNull(Result(server));
-                Assert.AreEqual(SecureChannel.PairingCode(client.Th), _shownCodes[0]);
+                Assert.AreEqual("closed", client.Handshake());
+                Assert.IsNull(Result(server));
+                Assert.AreEqual(0, _shownCodes.Count);
             }
         }
 

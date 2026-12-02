@@ -4,6 +4,7 @@ import { parseOtpauth } from "../common/otpauth";
 import { forgetAutoFill } from "./otpRepeat";
 import { getSelectionSaveForPopup, createSelectionEntry, findEntryForEdit, forgetSelectionSave, setSelectionViewing } from "./selectionSave";
 import { takePendingEdit } from "./popupEdit";
+import { issuePanelToken } from "./panelTokens";
 import { queryPageFields, fillPageField } from "./pageFields";
 import {
     ADD_ENTRY_URL_FEATURE, ENTRY_RECYCLE_FEATURE, FIELD_PROTECTION_FEATURE, HIBP_CHECK_FEATURE, HIBP_LEAKS_FEATURE, EXPIRY_FEATURE,
@@ -219,6 +220,13 @@ chrome.windows.onFocusChanged.addListener(async function (windowId) {
         });
         if (tabs[0] && tabs[0].id != null) onTabActivated(tabs[0].id);
     }
+});
+
+// Schlüssel für ein Panel in der Seite: nur für unser Inhaltsskript in einem Tab (panelTokens.ts)
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (msg?.ferryPanelToken !== true) return;
+    const fromContentScript = sender.id === chrome.runtime.id && !!sender.tab && !sender.url?.startsWith(chrome.runtime.getURL(""));
+    sendResponse(fromContentScript ? issuePanelToken(sender.tab.id) : null);
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {

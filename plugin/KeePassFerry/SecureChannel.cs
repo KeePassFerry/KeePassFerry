@@ -22,8 +22,8 @@ namespace KeePassFerry
     /// TH = SHA-256("KeePassFerry handshake v1"‖0‖clientId‖0‖clientPub‖ephC‖nonceC‖serverId‖0‖serverPub‖ephS‖nonceS)
     /// Schlüssel = HKDF-SHA-256(ikm = SHA-256(ECDH-Z), salt = TH, info = "KeePassFerry keys v1", 64) → C→S | S→C
     /// Signaturen: ECDSA P-256/SHA-256 über "KeePassFerry server v1"‖TH bzw. "KeePassFerry client v1"‖TH
-    /// Prüfcode (Kopplung): SHA-256("KeePassFerry SAS v1"‖TH), erste 4 Byte big endian mod 10^6.
-    /// Mit Commit (Feature KEEPASSFERRY_PAIRING_COMMIT): Der Client legt sich im Hello mit
+    /// Prüfcode (Kopplung), erste 4 Byte big endian mod 10^6. Neue Kopplungen nur mit Commit (Feature
+    /// KEEPASSFERRY_PAIRING_COMMIT, Erweiterung ab 1.0.14); ohne Commit nur schon gekoppelte Clients. Der Client legt sich im Hello mit
     /// sasCommit = SHA-256("KeePassFerry SAS commit v2"‖sasNonce) auf 32 Zufallsbytes fest und nennt sie erst im Auth;
     /// Prüfcode = SHA-256("KeePassFerry SAS v2"‖TH‖sasNonce). Wer sich dazwischenschaltet, muss seine Werte wählen,
     /// bevor er sasNonce kennt, und kann deshalb nicht nach gleichen Codes auf beiden Seiten suchen.
@@ -78,7 +78,7 @@ namespace KeePassFerry
                 channel.ClientId = clientId;
                 channel.ClientName = name;
                 channel.ClientFeatures = ToStringArray(hello["features"] as JsonArray);
-                // Ältere Erweiterungen senden keinen Commit; für den Server als Antwortenden ist das alte Verfahren sicher
+                // Ohne Commit (Erweiterung vor 1.0.14) nur noch Verbindungen schon gekoppelter Erweiterungen
                 byte[] sasCommit = hello["sasCommit"] != null ? FromB64((string)hello["sasCommit"], 32) : null;
 
                 byte[] serverPub = identity.ServerPublicKey;
@@ -132,6 +132,10 @@ namespace KeePassFerry
 
                 if (!identity.IsClientPaired(clientId, clientPub))
                 {
+                    // Neue Kopplung nur mit Commit: sonst könnte, wer sich dazwischenschaltet, die Werte für den Prüfcode
+                    // auf der Seite der Erweiterung frei wählen
+                    if (sasNonce == null) return null;
+
                     // Koppeln nur mit entsperrter Datenbank (Hinweis von CennoxX): sonst ablehnen, bevor ein Prüfcode erscheint
                     if (pairingNeedsUnlock != null && pairingNeedsUnlock())
                     {
@@ -154,7 +158,7 @@ namespace KeePassFerry
                         return null;
                     }
 
-                    string code = sasNonce != null ? PairingCodeV2(th, sasNonce) : PairingCode(th);
+                    string code = PairingCodeV2(th, sasNonce);
                     Action announce = () =>
                     {
                         var pairing = new JsonObject();
@@ -201,13 +205,6 @@ namespace KeePassFerry
             {
                 identity.EndPairing(clientId, accepted);
             }
-        }
-
-        public static string PairingCode(byte[] th)
-        {
-            byte[] h = FerryCrypto.Sha256(Encoding.ASCII.GetBytes("KeePassFerry SAS v1"), th);
-            uint v = ((uint)h[0] << 24) | ((uint)h[1] << 16) | ((uint)h[2] << 8) | h[3];
-            return (v % 1000000).ToString("D6");
         }
 
         public static string PairingCodeV2(byte[] th, byte[] sasNonce)

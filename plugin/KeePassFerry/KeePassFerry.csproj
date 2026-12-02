@@ -163,6 +163,7 @@
     <Compile Include="FerryClientConnection.cs" />
     <Compile Include="KeePassFerryExt.cs">
     </Compile>
+    <Compile Include="HostProcessInfo.cs" />
     <Compile Include="NativeHostRegistration.cs" />
     <Compile Include="NativePipeServer.cs" />
     <Compile Include="FerryService.cs">

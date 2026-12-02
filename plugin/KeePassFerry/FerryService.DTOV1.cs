@@ -237,36 +237,63 @@ namespace KeePassFerry
                 imageData, pwg.GetFullPath("/", false));
         }
 
+        // Direkt nach dem Öffnen ändert KeePass bzw. das Plugin (Zwei-Faktor-Abgleich) noch Einträge auf dem Hauptthread;
+        // liest dieser Thread gleichzeitig, scheitert das Aufzählen (InvalidOperationException). Dann kurz erneut versuchen
         private Database GetDatabaseFromPwDatabase(PwDatabase pwd, bool fullDetail, bool noDetail)
         {
-            try
+            for (int attempt = 1; ; attempt++)
             {
-                if (fullDetail && noDetail)
-                    throw new ArgumentException("Don't be silly");
-
-                PwGroup pwg = GetRootPwGroup(pwd);
-                Group rt = GetGroupFromPwGroup(pwg);
-                if (fullDetail)
-                    rt.ChildEntries = (Entry[])GetChildEntries(pwd, pwg, fullDetail, true);
-                else if (!noDetail)
-                    rt.ChildLightEntries = GetChildEntries(pwd, pwg, fullDetail, true);
-
-                if (!noDetail)
-                    rt.ChildGroups = GetChildGroups(pwd, pwg, true, fullDetail);
-
-                return new Database(pwd.Name, pwd.IOConnectionInfo.Path, rt,
-                    (pwd == _host.Database) ? true : false,
-                    IconCache<string>.GetIconEncoding(pwd.IOConnectionInfo.Path) ?? "")
+                try
                 {
-                    ReadOnly = IsDatabaseReadOnly(pwd)
-                };
+                    return ReadDatabase(pwd, fullDetail, noDetail);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    if (attempt < 4)
+                    {
+                        System.Threading.Thread.Sleep(150);
+                        continue;
+                    }
+                    return DatabaseReadFailed(ex);
+                }
+                catch (Exception ex)
+                {
+                    return DatabaseReadFailed(ex);
+                }
             }
-            catch (Exception ex)
+        }
+
+        private Database DatabaseReadFailed(Exception ex)
+        {
+            if (_keePassRpcPlugin.logger != null)
+                _keePassRpcPlugin.logger.WriteLine("Failed to parse database. Exception: " + ex);
+            string message = (ex.Message ?? "").Replace("\\", "/").Replace("\"", "'");
+            if (message.Length > 120) message = message.Substring(0, 120);
+            PluginDiag("plugin datenbank nicht lesbar {\"art\":\"" + ex.GetType().Name + "\",\"meldung\":\"" + message + "\"}");
+            return null;
+        }
+
+        private Database ReadDatabase(PwDatabase pwd, bool fullDetail, bool noDetail)
+        {
+            if (fullDetail && noDetail)
+                throw new ArgumentException("Don't be silly");
+
+            PwGroup pwg = GetRootPwGroup(pwd);
+            Group rt = GetGroupFromPwGroup(pwg);
+            if (fullDetail)
+                rt.ChildEntries = (Entry[])GetChildEntries(pwd, pwg, fullDetail, true);
+            else if (!noDetail)
+                rt.ChildLightEntries = GetChildEntries(pwd, pwg, fullDetail, true);
+
+            if (!noDetail)
+                rt.ChildGroups = GetChildGroups(pwd, pwg, true, fullDetail);
+
+            return new Database(pwd.Name, pwd.IOConnectionInfo.Path, rt,
+                (pwd == _host.Database) ? true : false,
+                IconCache<string>.GetIconEncoding(pwd.IOConnectionInfo.Path) ?? "")
             {
-                if (_keePassRpcPlugin.logger != null)
-                    _keePassRpcPlugin.logger.WriteLine("Failed to parse database. Exception: " + ex);
-                return null;
-            }
+                ReadOnly = IsDatabaseReadOnly(pwd)
+            };
         }
 
         private static readonly Dictionary<string, KeyValuePair<DateTime, bool>> _readOnlyCache =

@@ -118,7 +118,7 @@ namespace KeePassFerry.Tests
             Buffer.BlockCopy(okm, 32, ReceiveKey, 0, 32);
         }
 
-        public string ExpectedCode => UseCommit ? SecureChannel.PairingCodeV2(Th, SasNonce) : SecureChannel.PairingCode(Th);
+        public string ExpectedCode => SecureChannel.PairingCodeV2(Th, SasNonce);
 
         public byte[] SignTranscript()
         {

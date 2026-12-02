@@ -7,6 +7,19 @@ English · [Deutsch](#deutsch)
 - Sign-in pages whose password field is already in the form but only shown after "Next" (e.g. signin.ea.com): the
   user name field is recognised in the first step and filled; the password is filled once the field is shown (#63).
   A hidden password field no longer receives a password automatically, as in Bitwarden.
+- Security (from a review): the plugin now checks itself which extension and which browser started the native
+  messaging host (from the host's command line and parent process), regardless of the host manifest under
+  %LOCALAPPDATA%. Only KeePassFerry from the stores (and the test build if allowed) may connect. The pairing dialog
+  shows the browser and warns if the host was not started by a known browser.
+- New pairings require the commitment to the verification code (sent by every extension since 1.0.14); existing
+  pairings are not affected.
+- The panels inside web pages (password generator, list at the field icon) only connect with a one-time key that
+  KeePassFerry's own page script requested for this tab, as in Bitwarden. A website that embeds the panel page itself
+  gets no data. Requires the plugin of this version for the first two points.
+- After unlocking, the extension sometimes kept showing "KeePass is locked": right after opening, the plugin could
+  not read the database yet because KeePass was still changing entries. The plugin now retries, and the extension
+  asks again shortly after the database was opened or when KeePass reports it is not locked.
+- "Start KeePass" in the popup now also starts unlocking as soon as KeePass is connected.
 
 ## 1.0.44 – 2026-12-02
 
@@ -756,6 +769,19 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 - Anmeldeseiten, deren Passwortfeld schon im Formular steht, aber erst nach „Weiter“ erscheint (z. B. signin.ea.com):
   Das Benutzerfeld wird im ersten Schritt erkannt und ausgefüllt, das Passwort, sobald das Feld zu sehen ist (#63).
   Ein verstecktes Passwortfeld bekommt kein Passwort mehr von selbst, wie bei Bitwarden.
+- Sicherheit (aus einem Review): Das Plugin prüft selbst, welche Erweiterung und welcher Browser den Native-Messaging-
+  Host gestartet haben (aus Befehlszeile und Elternprozess des Hosts), unabhängig vom Host-Manifest unter
+  %LOCALAPPDATA%. Verbinden darf nur KeePassFerry aus den Stores (und die Testversion, wenn zugelassen). Das
+  Kopplungsfenster zeigt den Browser und warnt, wenn kein bekannter Browser den Host gestartet hat.
+- Neue Kopplungen nur noch mit Festlegung auf den Prüfcode (Commit, sendet jede Erweiterung seit 1.0.14); bestehende
+  Kopplungen sind nicht betroffen.
+- Die Panels in Webseiten (Passwortgenerator, Liste am Feldsymbol) verbinden sich nur mit einem einmaligen Schlüssel,
+  den das eigene Seitenskript von KeePassFerry für diesen Tab geholt hat, wie bei Bitwarden. Eine Website, die die
+  Panel-Seite selbst einbettet, bekommt keine Daten. Für die ersten beiden Punkte ist das Plugin dieser Version nötig.
+- Nach dem Entsperren blieb manchmal „KeePass ist gesperrt“ stehen: Direkt nach dem Öffnen konnte das Plugin die
+  Datenbank noch nicht lesen, weil KeePass noch Einträge änderte. Das Plugin versucht es jetzt erneut, und die
+  Erweiterung fragt kurz nach dem Öffnen oder wenn KeePass „nicht gesperrt“ meldet noch einmal nach.
+- „KeePass starten“ im Popup stößt jetzt auch gleich das Entsperren an, sobald KeePass verbunden ist.
 
 ## 1.0.44 – 02.12.2026
 

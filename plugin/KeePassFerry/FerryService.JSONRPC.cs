@@ -556,9 +556,9 @@ namespace KeePassFerry
             Debug.Indent();
             Stopwatch sw = Stopwatch.StartNew();
 
-            List<PwDatabase> dbs = _host.MainWindow.DocumentManager.GetOpenDatabases();
+            List<PwDatabase> open = _host.MainWindow.DocumentManager.GetOpenDatabases();
             // unless the DB is the wrong version
-            dbs = dbs.FindAll(ConfigIsCorrectVersion);
+            List<PwDatabase> dbs = open.FindAll(ConfigIsCorrectVersion);
             List<Database> output = new List<Database>(1);
 
             foreach (PwDatabase db in dbs)
@@ -569,6 +569,9 @@ namespace KeePassFerry
                     output.Add(dto);
                 }
             }
+            // Diagnose "gesperrt angezeigt, obwohl entsperrt": an welcher Stelle eine offene Datenbank wegfällt
+            PluginDiag("plugin datenbanken {\"dokumente\":" + _host.MainWindow.DocumentManager.DocumentCount + ",\"offen\":" + open.Count +
+                ",\"version\":" + dbs.Count + ",\"gesendet\":" + output.Count + "}");
 
             Database[] dbarray = output.ToArray();
             sw.Stop();

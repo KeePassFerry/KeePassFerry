@@ -8,7 +8,7 @@ import { utils } from "../common/utils";
 import BackgroundStore from "~/store/BackgroundStore";
 import { ferry } from "./KF";
 import { createOsNotification } from "../common/osNotification";
-import { reportDiagSwitch } from "./ferryDiag";
+import { diag, reportDiagSwitch } from "./ferryDiag";
 
 /*
 pluginClient.ts: JSON-RPC zum KeePassFerry-Plugin über Native Messaging.
@@ -55,8 +55,14 @@ export class pluginClient {
         this.nextRequestId = 1;
         this.nativeSessionManager = new NativeSessionManager({
             onOpening: () => true,
-            onOpen: features => this.setupNativeSession(features),
-            onClose: () => this.onNativeSessionClosed(),
+            onOpen: features => {
+                diag("hintergrund", "keepass verbunden", {});
+                this.setupNativeSession(features);
+            },
+            onClose: () => {
+                diag("hintergrund", "keepass getrennt", {});
+                this.onNativeSessionClosed();
+            },
             onMessage: obj => this.receive(obj),
             onPairingCode: code => this.showPairingCode(code),
             onProblem: kind => this.showChannelProblem(kind),

@@ -506,8 +506,14 @@ export class jsonrpcClient {
                 }
             }
         }
-        diag("hintergrund", "datenbanken abgefragt", { sitzungen: sessionResponses.length, offeneDbs: dbs.length });
-        ferry.updateKeePassDatabases(dbs);
+        const errors = sessionResponses.filter(r => r.resultWrapper.error).map(r => String(r.resultWrapper.error?.message ?? r.resultWrapper.error));
+        diag("hintergrund", "datenbanken abgefragt", { sitzungen: sessionResponses.length, offeneDbs: dbs.length, fehler: errors.length ? errors : undefined });
+        await ferry.updateKeePassDatabases(dbs);
+        // Gerade über "KeePass starten" gestartet und noch gesperrt: Entsperren gleich anstoßen (erst jetzt gilt
+        // KeePass im Store als verbunden)
+        if (dbs.length === 0 && sessionResponses.length > 0 && this.pluginClient.nativeSessionManager.takeUnlockAfterStart()) {
+            ferry.requestBackgroundUnlock(ferry.foregroundTabId, "", true).catch(() => undefined);
+        }
     }
 
     async getPasswordProfiles() {

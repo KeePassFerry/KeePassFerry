@@ -35,6 +35,7 @@ import BackgroundStore from "~/store/BackgroundStore";
 import { Mutation } from "~/store/Mutation";
 import { FerryBrowserActionIconConfiguration } from "../common/FerryBrowserActionIconConfiguration";
 import { manualRecoveryPromptTimeMs } from "../common/Timings";
+import { takePanelToken } from "./panelTokens";
 
 // Speichern-Hinweis auf einer anderen Website nur so lange nach dem Absenden (Weiterleitung nach der Anmeldung)
 const CROSS_SITE_SAVE_NOTICE_MS = 2 * 60 * 1000;
@@ -133,7 +134,14 @@ class Ferry {
             let name = p.name;
             let parentFrameId: number;
             if (name.startsWith("iframe")) {
-                parentFrameId = parseInt(name.substr(7));
+                // "iframe_<Frame>_<Schlüssel>": ohne gültigen Schlüssel für diesen Tab keine Daten (panelTokens.ts)
+                const [, frame, token] = name.split("_");
+                if (!p.sender?.tab || !takePanelToken(token, p.sender.tab.id)) {
+                    FerryLog.warn("Panel ohne gültigen Schlüssel abgewiesen");
+                    p.disconnect();
+                    return;
+                }
+                parentFrameId = parseInt(frame);
                 name = "iframe";
             }
             switch (name) {
@@ -521,6 +529,8 @@ class Ferry {
 
         const result = await this.rpc.requestUnlock();
         diag("hintergrund", "entsperren angestoßen", { manuell: manual, ergebnis: result });
+        // KeePass ist schon entsperrt, wir zeigen aber keine Datenbank: Stand neu abfragen
+        if (result === "notLocked") this.getAllDatabases();
         if (result !== "started") return result;
         const attempt = { domain, at: now };
         this.unlockAttempt = attempt;
@@ -764,13 +774,14 @@ class Ferry {
     }
 
     // Keine offene Datenbank: erst klären, ob gesperrt oder gar keine geladen (Seiten bekommen den Zustand vor der Liste)
-    updateKeePassDatabases(newDatabases: Database[]) {
+    // Fertig, sobald der Store den neuen Stand hat (ohne Datenbank erst nach der Abfrage gesperrt/geschlossen)
+    updateKeePassDatabases(newDatabases: Database[]): Promise<void> {
         if (newDatabases.length > 0) {
             this.store.updateNoDatabaseLoaded(false);
             this.applyKeePassDatabases(newDatabases);
-            return;
+            return Promise.resolve();
         }
-        this.rpc.getWorkspaceState()
+        return this.rpc.getWorkspaceState()
             .catch(() => "locked")
             .then(state => {
                 this.store.updateNoDatabaseLoaded(state === "closed");
@@ -779,6 +790,12 @@ class Ferry {
     }
 
     private applyKeePassDatabases(newDatabases: Database[]) {
+        // Antwort kam erst nach dem Trennen (KeePass beendet): verwerfen, sonst stünde die Erweiterung wieder auf
+        // „verbunden“ und das Popup zeigte „Entsperren“ statt „KeePass starten“
+        if (!this.rpc.nativeSessionIsActive) {
+            diag("hintergrund", "antwort nach dem trennen verworfen", { offeneDbs: newDatabases.length });
+            return;
+        }
         //TODO:5: To improve performance we might need to determine if anything
         // has actually changed before doing the dispatches and poking the
         // current tab frames to find entries
@@ -1183,6 +1200,10 @@ class Ferry {
             case "4":
                 FerryLog.info("KeePass' currently active DB has just been opened.");
                 refresh = true;
+                // Zur Sicherheit kurz danach noch einmal abfragen (direkt nach dem Öffnen kam schon 0 zurück)
+                self.setTimeout(() => {
+                    if (this.store.state.connected && this.store.state.KeePassDatabases.length === 0) this._refreshKPDB();
+                }, 1500);
                 break;
             case "5":
                 FerryLog.info("KeePass' currently active DB is about to be closed.");
