@@ -24,6 +24,7 @@ namespace KeePassFerry.Forms
             _plugin = plugin;
             _group = group;
             Padding = new Padding(12);
+            BackColor = Color.Transparent;
 
             var layout = new FlowLayoutPanel
             {

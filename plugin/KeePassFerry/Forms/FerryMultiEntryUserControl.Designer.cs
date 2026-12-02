@@ -49,6 +49,7 @@ namespace KeePassFerry.Forms
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.Controls.Add(this.label1);
+            this.BackColor = System.Drawing.Color.Transparent;
             this.Name = "FerryMultiEntryUserControl";
             this.Size = new System.Drawing.Size(470, 344);
             this.ResumeLayout(false);

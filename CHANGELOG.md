@@ -16,6 +16,9 @@ English · [Deutsch](#deutsch)
 - Values sent by a page or the extension must not contain a field reference: otherwise a page could get a user name
   such as `{REF:P@T:Bank}` saved and receive another entry's password the next time. Requires the plugin of this
   version.
+- KeePassFerry options: banner as in the KeePass dialogs, sections with headings instead of frames, height fitted to the
+  content, notes in the Windows hint colour. The KeePassFerry tab in the entry and group dialogs has the same
+  background as the other KeePass tabs.
 
 ## 1.0.42 – 2026-11-27
 
@@ -746,6 +749,9 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 - Werte von einer Seite oder aus der Erweiterung dürfen keine Feldreferenz enthalten: Sonst könnte eine Seite z. B. den
   Benutzernamen `{REF:P@T:Bank}` speichern lassen und beim nächsten Mal das Passwort eines anderen Eintrags bekommen.
   Braucht das Plugin dieser Version.
+- KeePassFerry-Optionen: Banner wie in den KeePass-Dialogen, Abschnitte mit Überschriften statt Rahmen, Höhe passend
+  zum Inhalt, Hinweise in der Hinweisfarbe von Windows. Der Reiter KeePassFerry im Eintrags- und Gruppendialog hat
+  denselben Hintergrund wie die übrigen KeePass-Reiter.
 
 ## 1.0.42 – 27.11.2026
 

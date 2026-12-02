@@ -38,6 +38,7 @@ namespace KeePassFerry.Forms
         private readonly ListView _accuracyOverrides;
         private readonly Button _overrideEdit;
         private readonly Button _overrideDelete;
+        private readonly PictureBox _banner;
 
         public OptionsForm(IPluginHost host, KeePassFerryExt plugin)
         {
@@ -52,60 +53,39 @@ namespace KeePassFerry.Forms
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
             AutoScaleMode = AutoScaleMode.None;
-            ClientSize = new Size(560, 640);
             Font = new Font("Segoe UI", 9F);
+            const int width = 560;
 
-            var hint = new Label
-            {
-                AutoSize = false,
-                Location = new Point(16, 14),
-                Size = new Size(528, 36),
-                ForeColor = Color.DimGray,
-                Text = FerryText.T("Hier stellst du ein, was in KeePass wirkt und für alle Browser gilt. Einstellungen für Webseiten (Ausfüllen, Feldsymbole …) findest du in der Browser-Erweiterung.",
-                    "Settings that take effect in KeePass and apply to all browsers. Settings for websites (filling, field icons …) are in the browser extension.")
-            };
+            // Banner wie in den KeePass-Dialogen; Bild und Text setzt OnLoad (BannerFactory braucht die fertige Größe)
+            _banner = new PictureBox { Location = new Point(0, 0), Size = new Size(width, 60), TabStop = false };
 
-            var tabs = new TabControl { Location = new Point(8, 52), Size = new Size(544, 510) };
+            var tabs = new TabControl { Location = new Point(12, 70), Width = width - 24 };
             var tabGeneral = new TabPage(FerryText.T("Allgemein", "General")) { UseVisualStyleBackColor = true };
             var tabAddresses = new TabPage(FerryText.T("Adressen und Browser", "Addresses and browsers")) { UseVisualStyleBackColor = true };
             tabs.TabPages.Add(tabGeneral);
             tabs.TabPages.Add(tabAddresses);
+            // Breite der Reiterseite: Reiter abzüglich Rand
+            int pageWidth = tabs.Width - 8;
 
-            var general = new GroupBox
-            {
-                Text = FerryText.T("Allgemein", "General"),
-                Location = new Point(4, 8),
-                Size = new Size(528, 104)
-            };
-            _autoSave = NewCheckBox(general, 24,
-                FerryText.T("Datenbank automatisch speichern, wenn KeePassFerry etwas ändert", "Save the database automatically when KeePassFerry changes it"));
-            _editNewEntries = NewCheckBox(general, 52,
-                FerryText.T("Im Browser angelegte Einträge sofort in KeePass zum Bearbeiten öffnen", "Open entries created in the browser for editing in KeePass right away"));
+            var general = new Stack(tabGeneral, pageWidth);
+            general.Heading(FerryText.T("Speichern", "Saving"));
+            _autoSave = general.CheckBox(FerryText.T("Datenbank automatisch speichern, wenn KeePassFerry etwas ändert", "Save the database automatically when KeePassFerry changes it"));
+            _editNewEntries = general.CheckBox(FerryText.T("Im Browser angelegte Einträge sofort in KeePass zum Bearbeiten öffnen", "Open entries created in the browser for editing in KeePass right away"));
             _autoSave.Checked = host.CustomConfig.GetBool(KeyAutoSave, true);
             _editNewEntries.Checked = host.CustomConfig.GetBool(KeyEditNewEntries, false);
 
-            var breaches = new GroupBox
-            {
-                Text = FerryText.T("Datenlecks", "Data breaches"),
-                Location = new Point(4, 122),
-                Size = new Size(528, 216)
-            };
-            _hibp = NewCheckBox(breaches, 24,
-                FerryText.T("Passwörter auf Datenlecks prüfen", "Check passwords for data breaches"));
+            general.Heading(FerryText.T("Datenlecks", "Data breaches"));
+            _hibp = general.CheckBox(FerryText.T("Passwörter auf Datenlecks prüfen", "Check passwords for data breaches"));
             _hibp.Checked = _plugin.Hibp != null && _plugin.Hibp.Enabled;
             _hibp.Enabled = _plugin.Hibp != null;
-            breaches.Controls.Add(NewHint(48, 54, FerryText.T(
+            general.Hint(FerryText.T(
                 "KeePass prüft neue und geänderte Passwörter bei „Have I Been Pwned“ und alle anderen gelegentlich erneut. Gesendet werden nur die ersten 5 Zeichen einer Prüfsumme, nie das Passwort.",
-                "KeePass checks new and changed passwords at \"Have I Been Pwned\" and re-checks all others from time to time. Only the first 5 characters of a checksum are sent, never the password.")));
-            breaches.Controls.Add(NewHint(102, 30, HibpProgressText()));
+                "KeePass checks new and changed passwords at \"Have I Been Pwned\" and re-checks all others from time to time. Only the first 5 characters of a checksum are sent, never the password."));
+            string progress = HibpProgressText();
+            if (progress.Length > 0) general.Hint(progress);
             // Pro Datenbank: neue Datenbanken sind nicht eingeschaltet; schreibgeschützte lassen sich nicht prüfen
-            breaches.Controls.Add(new Label
-            {
-                Text = FerryText.T("Für diese Datenbanken (gilt für diesen PC):", "For these databases (on this PC):"),
-                AutoSize = true,
-                Location = new Point(30, 132)
-            });
-            _hibpDbs = new CheckedListBox { Location = new Point(30, 152), Size = new Size(486, 56), CheckOnClick = true, IntegralHeight = false };
+            general.Text(FerryText.T("Für diese Datenbanken (gilt für diesen PC):", "For these databases (on this PC):"));
+            _hibpDbs = new CheckedListBox { CheckOnClick = true, IntegralHeight = false, Height = 56 };
             foreach (PwDocument doc in host.MainWindow.DocumentManager.Documents)
             {
                 PwDatabase db = doc.Database;
@@ -120,54 +100,38 @@ namespace KeePassFerry.Forms
                 if (((HibpDbItem)_hibpDbs.Items[e.Index]).ReadOnly) e.NewValue = CheckState.Unchecked;
             };
             _hibpDbs.Enabled = _plugin.Hibp != null;
-            breaches.Controls.Add(_hibpDbs);
+            general.Full(_hibpDbs);
 
-            var expiry = new GroupBox
-            {
-                Text = FerryText.T("Abgelaufene Einträge", "Expired entries"),
-                Location = new Point(4, 346),
-                Size = new Size(528, 128)
-            };
-            expiry.Controls.Add(new Label { Text = FerryText.T("Verhalten:", "Behaviour:"), AutoSize = true, Location = new Point(12, 27) });
-            _expiryMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(150, 24), Width = 250 };
+            general.Heading(FerryText.T("Abgelaufene Einträge", "Expired entries"));
+            _expiryMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 250 };
             _expiryMode.Items.AddRange(new object[] {
                 FerryText.T("An Passwortwechsel erinnern", "Remind me to change the password"),
                 FerryText.T("Ausblenden", "Hide") });
             _expiryMode.SelectedIndex = FerryService.HideExpired ? 1 : 0;
-            expiry.Controls.Add(new Label { Text = FerryText.T("Vorwarnung:", "Advance warning:"), AutoSize = true, Location = new Point(12, 58) });
-            _expiryWarn = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(150, 55), Width = 250 };
+            general.Row(FerryText.T("Verhalten:", "Behaviour:"), _expiryMode);
+            _expiryWarn = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 250 };
             foreach (int days in FerryService.ExpiryWarnDaysChoices)
                 _expiryWarn.Items.Add(days == 0 ? FerryText.T("Keine Vorwarnung", "No advance warning")
                     : FerryText.T(days + " Tage vorher", days + " days before"));
             _expiryWarn.SelectedIndex = Array.IndexOf(FerryService.ExpiryWarnDaysChoices, FerryService.ExpiryWarnDays);
-            expiry.Controls.AddRange(new Control[] { _expiryMode, _expiryWarn });
-            expiry.Controls.Add(NewHint(84, 36, FerryText.T(
+            general.Row(FerryText.T("Vorwarnung:", "Advance warning:"), _expiryWarn);
+            general.Hint(FerryText.T(
                 "Gilt nur für Einträge mit Ablaufdatum („Gültig bis“). „Erinnern“ füllt weiter aus und weist auf einen Passwortwechsel hin; „Ausblenden“ schlägt sie im Browser nicht mehr vor.",
-                "Only applies to entries with an expiry date (\"Expires\"). \"Remind\" keeps filling them in and suggests changing the password; \"Hide\" no longer offers them in the browser.")));
+                "Only applies to entries with an expiry date (\"Expires\"). \"Remind\" keeps filling them in and suggests changing the password; \"Hide\" no longer offers them in the browser."));
 
-            var accuracy = new GroupBox
-            {
-                Text = FerryText.T("Adressen abgleichen", "Address matching"),
-                Location = new Point(4, 8),
-                Size = new Size(528, 262)
-            };
-            accuracy.Controls.Add(new Label { Text = FerryText.T("Standard für neue Einträge:", "Default for new entries:"), AutoSize = true, Location = new Point(12, 26) });
-            _accuracyDomain = new RadioButton { Text = FerryText.L("Domain"), AutoSize = true, Location = new Point(190, 24) };
-            _accuracyHostname = new RadioButton { Text = FerryText.L("Hostname"), AutoSize = true, Location = new Point(280, 24) };
-            _accuracyExact = new RadioButton { Text = FerryText.L("Exact"), AutoSize = true, Location = new Point(380, 24) };
-            accuracy.Controls.AddRange(new Control[] { _accuracyDomain, _accuracyHostname, _accuracyExact });
+            var addresses = new Stack(tabAddresses, pageWidth);
+            addresses.Heading(FerryText.T("Adressen abgleichen", "Address matching"));
+            _accuracyDomain = new RadioButton { Text = FerryText.L("Domain"), AutoSize = true };
+            _accuracyHostname = new RadioButton { Text = FerryText.L("Hostname"), AutoSize = true };
+            _accuracyExact = new RadioButton { Text = FerryText.L("Exact"), AutoSize = true };
+            addresses.Row(FerryText.T("Standard für neue Einträge:", "Default for new entries:"), _accuracyDomain, _accuracyHostname, _accuracyExact);
             _accuracyDomain.Checked = MatchAccuracySettings.Default == MatchAccuracyMethod.Domain;
             _accuracyHostname.Checked = MatchAccuracySettings.Default == MatchAccuracyMethod.Hostname;
             _accuracyExact.Checked = MatchAccuracySettings.Default == MatchAccuracyMethod.Exact;
-            accuracy.Controls.Add(NewHint(50, 36, FerryText.T(
+            addresses.Hint(FerryText.T(
                 "Domain: Subdomains zählen mit (login.example.com passt auf www.example.com). Hostname: Die Subdomain muss stimmen. Exakt: Die ganze Adresse muss stimmen.",
-                "Domain: subdomains count too (login.example.com matches www.example.com). Hostname: the subdomain must match. Exact: the whole address must match.")));
-            accuracy.Controls.Add(new Label
-            {
-                Text = FerryText.T("Ausnahmen je Domain (haben Vorrang vor der Einstellung am Eintrag):", "Exceptions per domain (take priority over the entry's setting):"),
-                AutoSize = true,
-                Location = new Point(12, 92)
-            });
+                "Domain: subdomains count too (login.example.com matches www.example.com). Hostname: the subdomain must match. Exact: the whole address must match."));
+            addresses.Text(FerryText.T("Ausnahmen je Domain (haben Vorrang vor der Einstellung am Eintrag):", "Exceptions per domain (take priority over the entry's setting):"));
             _accuracyOverrides = new ListView
             {
                 View = View.Details,
@@ -175,32 +139,26 @@ namespace KeePassFerry.Forms
                 HideSelection = false,
                 MultiSelect = false,
                 HeaderStyle = ColumnHeaderStyle.Nonclickable,
-                Location = new Point(12, 112),
-                Size = new Size(410, 106)
+                Height = 106
             };
-            _accuracyOverrides.Columns.Add(FerryText.T("Domain", "Domain"), 270);
-            _accuracyOverrides.Columns.Add(FerryText.T("Genauigkeit", "Accuracy"), 115);
+            _accuracyOverrides.Columns.Add(FerryText.T("Domain", "Domain"), 250);
+            _accuracyOverrides.Columns.Add(FerryText.T("Genauigkeit", "Accuracy"), 110);
             foreach (KeyValuePair<string, MatchAccuracyMethod> item in MatchAccuracySettings.CopyOverrides())
                 AddOverrideRow(item.Key, item.Value);
             _accuracyOverrides.SelectedIndexChanged += delegate { UpdateOverrideButtons(); };
             _accuracyOverrides.DoubleClick += delegate { EditOverride(); };
-            var overrideAdd = new Button { Text = FerryText.T("Hinzufügen", "Add"), Location = new Point(430, 112), Size = new Size(88, 28) };
-            _overrideEdit = new Button { Text = FerryText.T("Bearbeiten", "Edit"), Location = new Point(430, 146), Size = new Size(88, 28), Enabled = false };
-            _overrideDelete = new Button { Text = FerryText.T("Entfernen", "Remove"), Location = new Point(430, 180), Size = new Size(88, 28), Enabled = false };
+            var overrideAdd = new Button { Text = FerryText.T("Hinzufügen", "Add") };
+            _overrideEdit = new Button { Text = FerryText.T("Bearbeiten", "Edit"), Enabled = false };
+            _overrideDelete = new Button { Text = FerryText.T("Entfernen", "Remove"), Enabled = false };
             overrideAdd.Click += delegate { AddOverride(); };
             _overrideEdit.Click += delegate { EditOverride(); };
             _overrideDelete.Click += delegate { DeleteOverride(); };
-            accuracy.Controls.AddRange(new Control[] { _accuracyOverrides, overrideAdd, _overrideEdit, _overrideDelete });
-            accuracy.Controls.Add(NewHint(222, 36, FerryText.T(
+            addresses.ListWithButtons(_accuracyOverrides, overrideAdd, _overrideEdit, _overrideDelete);
+            addresses.Hint(FerryText.T(
                 "Gilt für alle Datenbanken auf diesem PC. Für einen einzelnen Eintrag stellst du die Genauigkeit im Eintrag ein (Reiter KeePassFerry).",
-                "Applies to all databases on this PC. For a single entry, set the accuracy in the entry (KeePassFerry tab).")));
+                "Applies to all databases on this PC. For a single entry, set the accuracy in the entry (KeePassFerry tab)."));
 
-            var paired = new GroupBox
-            {
-                Text = FerryText.T("Gekoppelte Browser", "Paired browsers"),
-                Location = new Point(4, 278),
-                Size = new Size(528, 196)
-            };
+            addresses.Heading(FerryText.T("Gekoppelte Browser", "Paired browsers"));
             _clients = new ListView
             {
                 View = View.Details,
@@ -208,10 +166,9 @@ namespace KeePassFerry.Forms
                 HideSelection = false,
                 MultiSelect = false,
                 HeaderStyle = ColumnHeaderStyle.Nonclickable,
-                Location = new Point(12, 24),
-                Size = new Size(504, 96)
+                Height = 96
             };
-            _clients.Columns.Add(FerryText.T("Browser", "Browser"), 220);
+            _clients.Columns.Add(FerryText.T("Browser", "Browser"), 210);
             _clients.Columns.Add(FerryText.T("Gekoppelt am", "Paired on"), 130);
             _clients.Columns.Add(FerryText.T("Zuletzt verbunden", "Last connected"), 130);
             _clients.SelectedIndexChanged += delegate
@@ -219,34 +176,16 @@ namespace KeePassFerry.Forms
                 _rename.Enabled = _unpair.Enabled = _clients.SelectedItems.Count > 0;
             };
             _clients.DoubleClick += delegate { OnRename(); };
-            _rename = new Button
-            {
-                Text = FerryText.T("Umbenennen", "Rename"),
-                Location = new Point(12, 126),
-                Size = new Size(100, 28),
-                Enabled = false
-            };
+            addresses.Full(_clients);
+            _rename = new Button { Text = FerryText.T("Umbenennen", "Rename"), Enabled = false };
             _rename.Click += delegate { OnRename(); };
-            _unpair = new Button
-            {
-                Text = FerryText.T("Kopplung aufheben", "Remove pairing"),
-                Location = new Point(118, 126),
-                Size = new Size(130, 28),
-                Enabled = false
-            };
+            _unpair = new Button { Text = FerryText.T("Kopplung aufheben", "Remove pairing"), Enabled = false };
             _unpair.Click += OnUnpair;
-            var pairedHint = new Label
-            {
-                AutoSize = false,
-                Location = new Point(256, 122),
-                Size = new Size(260, 36),
-                ForeColor = Color.DimGray,
-                Text = FerryText.T("Nach dem Aufheben muss sich der Browser neu koppeln und den Prüfcode bestätigen.",
-                    "After removing, the browser has to pair again and confirm the verification code.")
-            };
-            paired.Controls.AddRange(new Control[] { _clients, _rename, _unpair, pairedHint });
+            addresses.Buttons(_rename, _unpair);
+            addresses.Hint(FerryText.T("Nach dem Aufheben muss sich der Browser neu koppeln und den Prüfcode bestätigen.",
+                "After removing, the browser has to pair again and confirm the verification code."));
             // Entpackt geladene Erweiterung (Testbuild, TESTING.md) hat in Chrome/Edge eine eigene ID; nur zum Testen
-            _allowDevExtension = NewCheckBox(paired, 164, FerryText.T(
+            _allowDevExtension = addresses.CheckBox(FerryText.T(
                 "Testversion der Erweiterung zulassen (entpackt geladen, Chrome/Edge)",
                 "Allow the test version of the extension (loaded unpacked, Chrome/Edge)"));
             _allowDevExtension.Checked = host.CustomConfig.GetBool(NativeHostRegistration.AllowDevExtensionConfigKey, false);
@@ -254,37 +193,155 @@ namespace KeePassFerry.Forms
                 "Nur einschalten, wenn du eine Testversion ausprobierst. Auch sie muss sich koppeln und den Prüfcode in KeePass bestätigen lassen.",
                 "Only turn this on while you try a test version. It still has to pair and have the verification code confirmed in KeePass."));
 
-            var version = new Label
-            {
-                AutoSize = true,
-                Location = new Point(16, 576),
-                Text = "KeePassFerry " + FerryUpdater.InstalledVersion
-            };
-            var update = new Button
-            {
-                Text = FerryText.T("Nach Updates suchen …", "Check for updates …"),
-                AutoSize = true,
-                Location = new Point(160, 570)
-            };
-            update.Click += delegate { _plugin.OnCheckForUpdates(this, EventArgs.Empty); };
+            // Höhe nach dem längeren Reiter, dazu Kopfzeile der Reiter und Rand
+            tabs.Height = Math.Max(general.Bottom, addresses.Bottom) + 34;
 
-            var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Location = new Point(362, 600), Size = new Size(88, 28) };
+            int footer = tabs.Bottom + 12;
+            var update = new Button { Text = FerryText.T("Nach Updates suchen …", "Check for updates …"), AutoSize = true, Location = new Point(12, footer) };
+            update.Click += delegate { _plugin.OnCheckForUpdates(this, EventArgs.Empty); };
+            var version = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, Text = "KeePassFerry " + FerryUpdater.InstalledVersion };
             var cancel = new Button
             {
                 Text = FerryText.T("Abbrechen", "Cancel"),
                 DialogResult = DialogResult.Cancel,
-                Location = new Point(456, 600),
+                Location = new Point(width - 12 - 88, footer),
                 Size = new Size(88, 28)
             };
+            var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Location = new Point(cancel.Left - 6 - 88, footer), Size = new Size(88, 28) };
             ok.Click += OnOk;
 
-            tabGeneral.Controls.AddRange(new Control[] { general, breaches, expiry });
-            tabAddresses.Controls.AddRange(new Control[] { accuracy, paired });
-            Controls.AddRange(new Control[] { hint, tabs, version, update, ok, cancel });
+            Controls.AddRange(new Control[] { _banner, tabs, update, version, ok, cancel });
+            update.Height = 28;
+            version.Location = new Point(update.Right + 10, footer + (28 - version.PreferredHeight) / 2);
+            ClientSize = new Size(width, footer + 28 + 12);
             AcceptButton = ok;
             CancelButton = cancel;
             ShowPairedClients();
             FormScaling.Apply(this, _accuracyOverrides, _clients);
+        }
+
+        /// <summary>
+        /// Baut eine Reiterseite von oben nach unten auf, wie die Einstellungen von Windows 11: fette Abschnittsüberschrift,
+        /// darunter eingerückt die Einstellungen, graue Hinweise. Maße in Pixeln bei 96 dpi (FormScaling skaliert danach).
+        /// </summary>
+        private sealed class Stack
+        {
+            private const int Margin = 12;
+            private const int Indent = 24;
+            private const int LabelColumn = 170;
+            private static readonly Font NormalFont = new Font("Segoe UI", 9F);
+            private static readonly Font HeadingFont = new Font("Segoe UI", 9F, FontStyle.Bold);
+            private readonly Control _page;
+            private readonly int _width;
+            private int _y = 10;
+            private bool _first = true;
+
+            public Stack(Control page, int width)
+            {
+                _page = page;
+                _width = width;
+            }
+
+            public int Bottom { get { return _y; } }
+
+            private int ContentWidth { get { return _width - Indent - Margin; } }
+
+            // Höhe eines umbrechenden Texts bei 96 dpi
+            private static int TextHeight(string text, Font font, int width)
+            {
+                float factor = FormScaling.Factor;
+                Size size = TextRenderer.MeasureText(text, font, new Size((int)(width * factor), 0), TextFormatFlags.WordBreak);
+                return (int)Math.Ceiling(size.Height / factor);
+            }
+
+            public void Heading(string text)
+            {
+                if (!_first) _y += 14;
+                _first = false;
+                _page.Controls.Add(new Label { Text = text, AutoSize = true, Font = HeadingFont, Location = new Point(Margin, _y) });
+                _y += TextHeight(text, HeadingFont, _width) + 6;
+            }
+
+            public CheckBox CheckBox(string text)
+            {
+                var box = new CheckBox { Text = text, AutoSize = true, Location = new Point(Indent, _y), MaximumSize = new Size(ContentWidth, 0) };
+                _page.Controls.Add(box);
+                _y += Math.Max(22, TextHeight(text, NormalFont, ContentWidth - 20) + 6);
+                return box;
+            }
+
+            private void WrappedLabel(string text, Color color, int left, int width)
+            {
+                int height = TextHeight(text, NormalFont, width);
+                _page.Controls.Add(new Label { AutoSize = false, Text = text, ForeColor = color, Location = new Point(left, _y), Size = new Size(width, height) });
+                _y += height + 6;
+            }
+
+            // Hinweis zur Einstellung darüber: unter deren Text eingerückt
+            public void Hint(string text)
+            {
+                WrappedLabel(text, SystemColors.GrayText, Indent + 18, ContentWidth - 18);
+            }
+
+            public void Text(string text)
+            {
+                WrappedLabel(text, SystemColors.ControlText, Indent, ContentWidth);
+            }
+
+            public void Row(string label, params Control[] controls)
+            {
+                _page.Controls.Add(new Label { Text = label, AutoSize = true, Location = new Point(Indent, _y + 4) });
+                int x = Indent + LabelColumn;
+                int height = 23;
+                foreach (Control c in controls)
+                {
+                    bool radio = c is RadioButton;
+                    c.Location = new Point(x, radio ? _y + 2 : _y);
+                    _page.Controls.Add(c);
+                    x += radio ? c.PreferredSize.Width + 16 : c.Width + 8;
+                    height = Math.Max(height, c.Height);
+                }
+                _y += height + 8;
+            }
+
+            public void Full(Control control)
+            {
+                control.Location = new Point(Indent, _y);
+                control.Width = ContentWidth;
+                _page.Controls.Add(control);
+                _y += control.Height + 6;
+            }
+
+            public void ListWithButtons(Control list, params Button[] buttons)
+            {
+                const int buttonWidth = 96;
+                list.Location = new Point(Indent, _y);
+                list.Width = ContentWidth - buttonWidth - 8;
+                _page.Controls.Add(list);
+                int y = _y;
+                foreach (Button b in buttons)
+                {
+                    b.Location = new Point(list.Right + 8, y);
+                    b.Size = new Size(buttonWidth, 28);
+                    _page.Controls.Add(b);
+                    y += 34;
+                }
+                _y = Math.Max(list.Bottom, y) + 6;
+            }
+
+            public void Buttons(params Button[] buttons)
+            {
+                int x = Indent;
+                foreach (Button b in buttons)
+                {
+                    b.AutoSize = true;
+                    b.Location = new Point(x, _y);
+                    _page.Controls.Add(b);
+                    b.Height = 28;
+                    x = b.Right + 6;
+                }
+                _y += 28 + 6;
+            }
         }
 
         private sealed class RenameForm : Form
@@ -336,11 +393,6 @@ namespace KeePassFerry.Forms
             public override string ToString() { return Label; }
         }
 
-        private static Label NewHint(int top, int height, string text)
-        {
-            return new Label { AutoSize = false, Location = new Point(30, top), Size = new Size(486, height), ForeColor = Color.DimGray, Text = text };
-        }
-
         // Stand der Prüfung beim Öffnen des Dialogs (Anzahlen, letzte Prüfung, Verbindungsproblem)
         private string HibpProgressText()
         {
@@ -366,13 +418,6 @@ namespace KeePassFerry.Forms
                 text += Environment.NewLine + FerryText.T("Keine Verbindung zu „Have I Been Pwned“, neuer Versuch läuft automatisch.",
                     "No connection to \"Have I Been Pwned\", retrying automatically.");
             return text;
-        }
-
-        private static CheckBox NewCheckBox(GroupBox parent, int top, string text)
-        {
-            var box = new CheckBox { Text = text, AutoSize = true, Location = new Point(12, top), MaximumSize = new Size(500, 0) };
-            parent.Controls.Add(box);
-            return box;
         }
 
         private static string AccuracyText(MatchAccuracyMethod method)
@@ -508,6 +553,9 @@ namespace KeePassFerry.Forms
         protected override void OnLoad(EventArgs e)
         {
             GlobalWindowManager.AddWindow(this);
+            BannerFactory.CreateBannerEx(this, _banner, Resources.FerryIcon64, FerryText.T("Optionen", "Options"),
+                FerryText.T("Gilt in KeePass und für alle Browser. Webseiten stellst du in der Erweiterung ein.",
+                    "Applies in KeePass and to all browsers. Website settings are in the extension."));
             // Neue Kopplung bzw. Verbindung, während das Fenster offen ist: Liste sofort aktualisieren
             _plugin.FerryIdentity.ClientsChanged += OnClientsChanged;
             base.OnLoad(e);

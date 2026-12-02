@@ -130,7 +130,8 @@ namespace KeePassFerry
                 entryControl = new FerryEntryUserControl(plugin, entry, advancedListView, form, strings, customData);
             }
 
-            TabPage keeTabPage = new TabPage("KeePassFerry");
+            // Hintergrund wie die übrigen Reiter des KeePass-Dialogs (dort UseVisualStyleBackColor = true)
+            TabPage keeTabPage = new TabPage("KeePassFerry") { UseVisualStyleBackColor = true };
             entryControl.Dock = DockStyle.Fill;
             keeTabPage.Controls.Add(entryControl);
             if (mainTabControl.ImageList == null)
@@ -143,7 +144,8 @@ namespace KeePassFerry
         public override void AttachToGroupDialog(KeePassFerryExt plugin, PwGroup group, TabControl mainTabControl)
         {
             FerryGroupUserControl groupControl = new FerryGroupUserControl(plugin, group);
-            TabPage keeTabPage = new TabPage("KeePassFerry");
+            // Hintergrund wie die übrigen Reiter des KeePass-Dialogs (dort UseVisualStyleBackColor = true)
+            TabPage keeTabPage = new TabPage("KeePassFerry") { UseVisualStyleBackColor = true };
             groupControl.Dock = DockStyle.Fill;
             keeTabPage.Controls.Add(groupControl);
             if (mainTabControl.ImageList == null)

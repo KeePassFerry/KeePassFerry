@@ -64,7 +64,7 @@ namespace KeePassFerry.Forms
                 AutoSize = false,
                 Location = new Point(20, 146),
                 Size = new Size(400, 36),
-                ForeColor = Color.DimGray,
+                ForeColor = SystemColors.GrayText,
                 Text = de
                     ? "Wenn du die Verbindung nicht selbst gestartet hast, lehne sie ab."
                     : "If you did not start this connection yourself, decline it."
