@@ -2116,6 +2116,22 @@
     "message": "Login data dismissed with \"Not now\" is shown at the top of the popup until you save or discard it.",
     "description": "KeePassFerry"
   },
+  "ferry_news_1_0_43_1_title": {
+    "message": "Auto-fill works again",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_43_1_text": {
+    "message": "Pages with a single matching entry are filled automatically again, without clicking the field icon. This had stopped working in 1.0.42.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_43_2_title": {
+    "message": "Field references",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_43_2_text": {
+    "message": "User names and passwords that refer to another entry ({REF:…}) are now resolved. A new password goes to the original entry, and the reference stays.",
+    "description": "KeePassFerry"
+  },
   "ferry_news_1_0_40_1_title": {
     "message": "First pairing only when unlocked",
     "description": "KeePassFerry"

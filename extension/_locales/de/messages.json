@@ -2116,6 +2116,22 @@
         "message": "Mit „Jetzt nicht“ weggeklickte Zugangsdaten stehen oben im Popup, bis du sie speicherst oder verwirfst.",
         "description": "KeePassFerry"
     },
+    "ferry_news_1_0_43_1_title": {
+        "message": "Automatisch ausfüllen geht wieder",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_43_1_text": {
+        "message": "Seiten mit genau einem passenden Eintrag werden wieder von selbst ausgefüllt, ohne Klick auf das Feldsymbol. Das ging seit 1.0.42 nicht mehr.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_43_2_title": {
+        "message": "Feldreferenzen",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_43_2_text": {
+        "message": "Benutzername und Passwort als Referenz auf einen anderen Eintrag ({REF:…}) werden jetzt aufgelöst. Ein neues Passwort landet im Original, die Referenz bleibt.",
+        "description": "KeePassFerry"
+    },
     "ferry_news_1_0_40_1_title": {
         "message": "Erste Kopplung nur entsperrt",
         "description": "KeePassFerry"
