@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <link rel="icon" href="favicon.png" type="image/png">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Anmelden mit „Weiter“ – Spielwiese</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="kopf">
+        <a class="marke" href="index.html">Spielwiese</a>
+        <nav>
+            <a href="index.html">Übersicht</a>
+            <a href="login.html">Anmelden</a>
+            <a href="registrieren.html">Registrieren</a>
+            <a href="konto.html">Kundenkonto</a>
+        </nav>
+        <span id="angemeldet" class="status"></span>
+    </header>
+    <p class="warnung">Nur zum Testen auf diesem Rechner – hier keine echten Zugangsdaten eingeben.</p>
+    <main>
+        <section class="karte">
+            <h1>Anmelden mit „Weiter“</h1>
+            <p class="leise">Wie signin.ea.com (#63): Das Passwortfeld steht schon im Formular, ist aber bis „Weiter“
+                ausgeblendet. KeePassFerry soll die E-Mail-Adresse sofort erkennen (Feldsymbol, Ausfüllen) und nach
+                „Weiter“ das Passwort.</p>
+            <form action="konto.html" method="post" autocomplete="on">
+                <label for="benutzer">E-Mail-Adresse</label>
+                <input type="text" id="benutzer" name="email" autocomplete="username webauthn" placeholder="E-Mail-Adresse" required>
+                <div id="schritt2" style="display:none">
+                    <label for="passwort">Passwort</label>
+                    <input type="password" id="passwort" name="password">
+                </div>
+                <div><button type="button" id="weiter">Weiter</button><button type="submit" id="anmelden" hidden>Anmelden</button></div>
+                <p id="fehler" class="meldung" role="alert" hidden></p>
+            </form>
+        </section>
+    </main>
+    <script src="spielwiese.js"></script>
+    <script>
+        Spielwiese.initLogin();
+        document.getElementById("weiter").addEventListener("click", () => {
+            if (!document.getElementById("benutzer").value) return;
+            document.getElementById("schritt2").style.display = "";
+            document.getElementById("weiter").hidden = true;
+            document.getElementById("anmelden").hidden = false;
+            document.getElementById("passwort").focus();
+        });
+    </script>
+</body>
+</html>

@@ -135,7 +135,7 @@ if (document.body) {
     // Ein noch unsichtbares Anmeldeformular wird oft erst nach einem Klick eingeblendet (z. B. "Anmelden"-Menü):
     // dann erneut suchen und, sobald es sichtbar ist, ausfüllen
     const onInteraction = () => {
-        if (!formFilling?.hiddenLoginPending || formFilling.formFinderTimer !== null) return;
+        if (!(formFilling?.hiddenLoginPending || formFilling?.hiddenPasswordPending) || formFilling.formFinderTimer !== null) return;
         formFilling.formFinderTimer = window.setTimeout(() => formFilling.findMatchesInThisFrame(), 800);
     };
     document.addEventListener("click", onInteraction, true);

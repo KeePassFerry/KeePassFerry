@@ -22,6 +22,7 @@ import NonReactiveStore from "../store/NonReactiveStore";
 import { findInputsInOpenShadowRoots, isHostedInForm } from "./shadowDom";
 import { httpsEntryOnHttpPage } from "../common/insecurePage";
 import { isEditable } from "./OtpFields";
+import { passwordStepHidden } from "./hiddenPasswordStep";
 import { pageDiag } from "./ferryDiagPage";
 import { utils } from "../common/utils";
 import { fieldHasValue } from "../common/secrets";
@@ -65,6 +66,8 @@ export class FormFilling {
     // Automatisches Ausfüllen wartet auf ein noch unsichtbares Anmeldeformular (z. B. hinter "Anmelden"):
     // die Seite sucht dann nach Klicks erneut (page.ts)
     public hiddenLoginPending = false;
+    // Letzte Suche fand ein Formular, dessen Passwortfeld noch unsichtbar ist (#63): nach Klicks erneut suchen
+    public hiddenPasswordPending = false;
 
     private semanticWhitelistCache;
     private semanticBlacklistCache;
@@ -628,6 +631,7 @@ export class FormFilling {
 
         this.initMatchResult(behaviour);
         this.matchResult.forms = forms;
+        this.hiddenPasswordPending = false;
 
         const conf = configManager.siteConfigFor(url.href);
 
@@ -660,8 +664,14 @@ export class FormFilling {
                 continue;
             }
             const usernameIndex = scanResult.actualUsernameIndex;
-            const passwordFields = scanResult.pwFields;
             const otherFields = scanResult.otherFields;
+            // Passwortfeld erst nach "Weiter" eingeblendet (#63): erster Schritt ohne Passwort, nach Klicks neu suchen
+            let passwordFields = scanResult.pwFields;
+            const firstStep = passwordStepHidden(passwordFields, otherFields, usernameIndex);
+            if (firstStep) {
+                passwordFields = [];
+                this.hiddenPasswordPending = true;
+            }
 
             // We want to fill in this form if we find a password field but first
             // we check whether any whitelist or blacklist entries must override that behaviour
@@ -690,9 +700,10 @@ export class FormFilling {
 
             // The first step of a multi-step login form often only contains the
             // username field so we treat it like a whitelisted field if the site says so
+            // Bei ausgeblendetem Passwortfeld (#63) steht das Benutzerfeld schon fest: wie autocomplete=username behandeln
             const usernameAutocomplete =
                 !noOtherField &&
-                otherFields[usernameIndex].field.locators[0].autocompleteValues?.includes("username");
+                (firstStep || otherFields[usernameIndex].field.locators[0].autocompleteValues?.includes("username"));
 
             // Ohne Passwortfeld trotzdem ausfüllen, wenn ein Feld zu einem Feld eines Eintrags dieser Seite passt (#47)
             let hintedIndex = -1;

@@ -2,6 +2,12 @@
 
 English · [Deutsch](#deutsch)
 
+## Unreleased
+
+- Sign-in pages whose password field is already in the form but only shown after "Next" (e.g. signin.ea.com): the
+  user name field is recognised in the first step and filled; the password is filled once the field is shown (#63).
+  A hidden password field no longer receives a password automatically, as in Bitwarden.
+
 ## 1.0.44 – 2026-12-02
 
 - Search in the popup: an entry that doesn't match the current page shows both addresses side by side and offers
@@ -744,6 +750,12 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## Unveröffentlicht
+
+- Anmeldeseiten, deren Passwortfeld schon im Formular steht, aber erst nach „Weiter“ erscheint (z. B. signin.ea.com):
+  Das Benutzerfeld wird im ersten Schritt erkannt und ausgefüllt, das Passwort, sobald das Feld zu sehen ist (#63).
+  Ein verstecktes Passwortfeld bekommt kein Passwort mehr von selbst, wie bei Bitwarden.
 
 ## 1.0.44 – 02.12.2026
 
