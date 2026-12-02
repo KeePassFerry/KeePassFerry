@@ -2172,6 +2172,30 @@
         "message": "Benutzername und Passwort als Referenz auf einen anderen Eintrag ({REF:…}) werden jetzt aufgelöst. Ein neues Passwort landet im Original, die Referenz bleibt.",
         "description": "KeePassFerry"
     },
+    "ferry_news_1_0_44_1_title": {
+        "message": "Adresse hinzufügen und ausfüllen",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_44_1_text": {
+        "message": "Passt ein Suchtreffer nicht zur Seite, zeigt er aufgeklappt beide Adressen. Ein Klick nimmt die Adresse der Seite in den Eintrag auf und füllt die Anmeldung aus.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_44_2_title": {
+        "message": "Verknüpfte Passwörter erkennbar",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_44_2_text": {
+        "message": "Stammen Benutzername oder Passwort aus einem anderen Eintrag, steht im Popup „aus …“ mit dessen Titel. Der Aktualisieren-Hinweis sagt, dass die Änderung dort gespeichert wird.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_44_3_title": {
+        "message": "Einstellungen in KeePass überarbeitet",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_44_3_text": {
+        "message": "Der Einstellungsdialog von KeePassFerry in KeePass ist neu gegliedert, mit Überschriften für jeden Bereich und Farben wie in Windows.",
+        "description": "KeePassFerry"
+    },
     "ferry_news_1_0_40_1_title": {
         "message": "Erste Kopplung nur entsperrt",
         "description": "KeePassFerry"

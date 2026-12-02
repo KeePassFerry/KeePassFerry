@@ -2172,6 +2172,30 @@
     "message": "User names and passwords that refer to another entry ({REF:…}) are now resolved. A new password goes to the original entry, and the reference stays.",
     "description": "KeePassFerry"
   },
+  "ferry_news_1_0_44_1_title": {
+    "message": "Add address and fill in",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_44_1_text": {
+    "message": "If a search result doesn't match the page, expanding it shows both addresses. One click adds the page's address to the entry and fills in the login.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_44_2_title": {
+    "message": "Linked passwords at a glance",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_44_2_text": {
+    "message": "If the user name or password comes from another entry, the popup shows \"from …\" with its title. The update notice says that the change is saved there.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_44_3_title": {
+    "message": "Settings in KeePass redesigned",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_44_3_text": {
+    "message": "The KeePassFerry settings dialog in KeePass has a new layout, with a heading for each section and Windows colours.",
+    "description": "KeePassFerry"
+  },
   "ferry_news_1_0_40_1_title": {
     "message": "First pairing only when unlocked",
     "description": "KeePassFerry"

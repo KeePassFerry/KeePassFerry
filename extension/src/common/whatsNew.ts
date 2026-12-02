@@ -16,6 +16,14 @@ export interface NewsItem {
 // Neueste Version zuerst
 export const WHATS_NEW: { version: string; items: NewsItem[] }[] = [
     {
+        version: "1.0.44",
+        items: [
+            { icon: "text-plus", key: "ferry_news_1_0_44_1" },
+            { icon: "key", key: "ferry_news_1_0_44_2" },
+            { icon: "sparkles", key: "ferry_news_1_0_44_3" }
+        ]
+    },
+    {
         version: "1.0.43",
         items: [
             { icon: "wand", key: "ferry_news_1_0_43_1" },

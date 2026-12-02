@@ -2,7 +2,7 @@
 
 English · [Deutsch](#deutsch)
 
-## Unreleased
+## 1.0.44 – 2026-12-02
 
 - Search in the popup: an entry that doesn't match the current page shows both addresses side by side and offers
   "Add address and fill in" (#61). It adds the page's address (scheme, host, port) to the entry as a further URL, with
@@ -745,7 +745,7 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 
 # Deutsch
 
-## Unveröffentlicht
+## 1.0.44 – 02.12.2026
 
 - Suche im Popup: Ein Eintrag, der nicht zur aktuellen Seite passt, zeigt beide Adressen nebeneinander und bietet
   „Adresse hinzufügen und ausfüllen“ an (#61). Die Adresse der Seite (Schema, Host, Port) kommt als weitere URL in den
