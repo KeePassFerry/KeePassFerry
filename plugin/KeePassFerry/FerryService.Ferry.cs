@@ -113,6 +113,7 @@ namespace KeePassFerry
         {
             if (!EnsureDBisOpen()) return null;
             if (string.IsNullOrEmpty(uuid) || string.IsNullOrEmpty(value) || value.Length > MaxEntryTextLength) return null;
+            if (References.ContainsReference(value)) return null;
 
             PwDatabase db = SelectDatabase(dbFileName);
             if (db == null) return null;
@@ -298,6 +299,7 @@ namespace KeePassFerry
         public bool UpdateEntryText(string uuid, string dbFileName, string name, string value, bool toNotes)
         {
             if (!EnsureDBisOpen() || value == null || value.Length > MaxEntryTextLength) return false;
+            if (References.ContainsReference(value)) return false;
             PwDatabase db;
             PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
             if (entry == null) return false;
@@ -577,7 +579,7 @@ namespace KeePassFerry
         /// "previous" behält seine Zeichenfolge samt Schutz, eine neue ist nur bei Passwortfeldern geschützt. Im Feld bleibt
         /// nur der Verweis.
         /// </summary>
-        internal static void MoveExtraFieldsToStrings(PwEntry entry, Field[] fields, Field[] previous)
+        internal static void MoveExtraFieldsToStrings(PwEntry entry, Field[] fields, Field[] previous, PwDatabase db = null)
         {
             if (fields == null) return;
             foreach (Field field in fields)
@@ -589,7 +591,9 @@ namespace KeePassFerry
                 string name = known ?? UniqueStringName(entry, SafeFieldName(field.Name));
                 if (name == null) continue;
                 bool protect = known == null ? field.Type == FieldType.Password : entry.Strings.Get(known).IsProtected;
-                if (known == null || entry.Strings.ReadSafe(known) != field.Value)
+                // Ist die Zeichenfolge eine Referenz, bekommt das Original den Wert und die Referenz bleibt (#62)
+                bool viaReference = known != null && db != null && References.WriteThrough(entry, known, field.Value, db, protect);
+                if (!viaReference && (known == null || entry.Strings.ReadSafe(known) != field.Value))
                     entry.Strings.Set(name, new ProtectedString(protect, field.Value));
                 field.ValuePath = name;
                 field.Value = null;

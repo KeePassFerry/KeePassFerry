@@ -562,7 +562,7 @@ namespace KeePassFerry.Forms
         private void buttonFieldAdd_Click(object sender, EventArgs e)
         {
             IGuidService guidService = new GuidService();
-            using (FerryFieldForm kff = new FerryFieldForm(null, null, null, FieldType.Text, 1, PlaceholderHandling.Default, ".", false, null, null, EntryStringNames()))
+            using (FerryFieldForm kff = new FerryFieldForm(null, null, null, FieldType.Text, 1, ".", false, null, null, EntryStringNames()))
             {
                 if (kff.ShowDialog() == DialogResult.OK)
                 {
@@ -623,8 +623,7 @@ namespace KeePassFerry.Forms
                 Uuid = uuid,
                 Type = kff.Type,
                 MatcherConfigs = new[] { FieldMatcherConfig.ForSingleClientMatch(kff.Id, kff.Name, kff.HtmlType, kff.QuerySelector) },
-                Value = kff.ValuePath == "." && !string.IsNullOrEmpty(kff.Value) ? kff.Value : null,
-                PlaceholderHandling = kff.PlaceholderHandling == PlaceholderHandling.Default ? (PlaceholderHandling?)null : kff.PlaceholderHandling
+                Value = kff.ValuePath == "." && !string.IsNullOrEmpty(kff.Value) ? kff.Value : null
             };
         }
 

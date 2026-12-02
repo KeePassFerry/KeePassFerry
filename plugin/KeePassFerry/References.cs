@@ -1,0 +1,97 @@
+using System;
+using System.Text.RegularExpressions;
+using KeePass.Util.Spr;
+using KeePassLib;
+using KeePassLib.Security;
+using KeePassLib.Utility;
+
+namespace KeePassFerry
+{
+    /// <summary>
+    /// Feldreferenzen ({REF:P@I:…}) und Platzhalter in Werten, die an den Browser gehen (#62).
+    /// Aufgelöst werden immer nur Feldinhalte des Eintrags und Referenzen (SprCompileFlags.Deref), nichts, was einen
+    /// Dialog öffnet, den Eintrag ändert oder ein Programm startet. Wie KeePassXC (BrowserService::prepareEntry).
+    /// </summary>
+    internal static class References
+    {
+        // Ganzer Wert ist genau eine Referenz über die UUID, so wie "Eintrag duplizieren" mit Referenzen sie anlegt
+        private static readonly Regex UuidReference =
+            new Regex(@"^\{REF:([TUPAN])@I:([0-9A-Fa-f]{32})\}$", RegexOptions.CultureInvariant);
+
+        public static string Resolve(PwEntry pwe, string value, PwDatabase db)
+        {
+            if (string.IsNullOrEmpty(value) || value.IndexOf('{') < 0) return value;
+            return SprEngine.Compile(value, new SprContext(pwe, db, SprCompileFlags.Deref, false, false));
+        }
+
+        // Vom Browser kommende Werte dürfen keine Referenz enthalten: Sonst könnte eine Seite z. B. den Benutzernamen
+        // "{REF:P@T:Bank}" speichern lassen und bekäme beim nächsten Ausfüllen das Passwort eines anderen Eintrags
+        public static bool ContainsReference(string value)
+        {
+            return value != null && value.IndexOf("{REF:", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        public static void RejectFromBrowser(string value)
+        {
+            if (ContainsReference(value))
+                throw new ArgumentException("Values from the browser must not contain a KeePass field reference ({REF:…}).");
+        }
+
+        /// <summary>
+        /// Ziel einer Referenz im ganzen Wert: Eintrag und Feldname, sonst null. Folgt Ketten (Referenz auf eine
+        /// Referenz) bis zum Eintrag, der den Wert wirklich enthält, wie KeePassXC (BrowserService::updateEntry).
+        /// </summary>
+        public static PwEntry FindTarget(PwEntry pwe, string fieldName, PwDatabase db, out string targetField)
+        {
+            targetField = null;
+            PwEntry current = pwe;
+            string field = fieldName;
+            for (int depth = 0; depth < 12; depth++)
+            {
+                Match m = UuidReference.Match(current.Strings.ReadSafe(field));
+                if (!m.Success) return current == pwe ? null : SetTarget(current, field, out targetField);
+                PwEntry next = db.RootGroup.FindEntry(new PwUuid(MemUtil.HexStringToByteArray(m.Groups[2].Value)), true);
+                if (next == null || next == pwe) return null;
+                current = next;
+                field = FieldOf(m.Groups[1].Value[0]);
+            }
+            return null;
+        }
+
+        private static PwEntry SetTarget(PwEntry entry, string field, out string targetField)
+        {
+            targetField = field;
+            return entry;
+        }
+
+        private static string FieldOf(char wanted)
+        {
+            switch (wanted)
+            {
+                case 'T': return PwDefs.TitleField;
+                case 'U': return PwDefs.UserNameField;
+                case 'P': return PwDefs.PasswordField;
+                case 'A': return PwDefs.UrlField;
+                default: return PwDefs.NotesField;
+            }
+        }
+
+        /// <summary>
+        /// Neuer Wert für ein Feld, das eine Referenz sein kann: Die Referenz bleibt, der Wert landet im Original.
+        /// true, wenn er dort geschrieben wurde (oder schon stand); false, wenn das Feld keine auflösbare Referenz ist.
+        /// </summary>
+        public static bool WriteThrough(PwEntry pwe, string fieldName, string newValue, PwDatabase db, bool protect)
+        {
+            string targetField;
+            PwEntry target = FindTarget(pwe, fieldName, db, out targetField);
+            if (target == null) return false;
+            if (target.Strings.ReadSafe(targetField) == newValue) return true;
+            target.CreateBackup(db);
+            ProtectedString old = target.Strings.Get(targetField);
+            target.Strings.Set(targetField, new ProtectedString(old != null ? old.IsProtected : protect, newValue));
+            if (targetField == PwDefs.PasswordField) HibpChecker.Invalidate(target);
+            target.Touch(true, false);
+            return true;
+        }
+    }
+}

@@ -55,15 +55,11 @@ namespace KeePassFerry
             foreach (string additionalUrl in Extensions.AllAdditionalUrls(pwe.Strings, conf))
                 if (!URLs.Contains(additionalUrl)) URLs.Add(additionalUrl);
 
-            bool dbDefaultPlaceholderHandlingEnabled =
-                db.GetFerryConfig().DefaultPlaceholderHandling == PlaceholderHandling.Enabled;
-
             foreach (Field ff in conf.Fields)
             {
                 if (!fullDetails && ff.ValuePath != PwDefs.UserNameField)
                     continue;
 
-                bool enablePlaceholders = false;
                 string displayName = ff.Name;
                 string ffValue = ff.Value;
                 string htmlName = "";
@@ -93,14 +89,6 @@ namespace KeePassFerry
                     }
                 }
 
-                var fieldPlaceholderHandling = ff.PlaceholderHandling.GetValueOrDefault(PlaceholderHandling.Default);
-                if (fieldPlaceholderHandling == PlaceholderHandling.Enabled ||
-                    (fieldPlaceholderHandling == PlaceholderHandling.Default &&
-                     dbDefaultPlaceholderHandlingEnabled))
-                {
-                    enablePlaceholders = true;
-                }
-
                 if (ff.Type == FieldType.Password && ff.ValuePath == PwDefs.PasswordField)
                 {
                     displayName = "KeePass password";
@@ -114,9 +102,8 @@ namespace KeePassFerry
 
                 ffValue = ff.ValuePath == "." ? ff.Value : _keePassRpcPlugin.GetPwEntryString(pwe, ff.ValuePath, db);
 
-                string derefValue = enablePlaceholders
-                    ? _keePassRpcPlugin.GetPwEntryStringFromDereferencableValue(pwe, ffValue, db)
-                    : ffValue;
+                // Referenzen und Feld-Platzhalter immer auflösen (#62)
+                string derefValue = References.Resolve(pwe, ffValue, db);
 
                 if (fullDetails)
                 {
@@ -330,6 +317,9 @@ namespace KeePassFerry
 
             // Go through each form field, mostly just making a copy but with occasional tweaks such as default username and password selection
             // by convention, we'll always have the first text field as the username when both reading and writing from the EntryConfig
+            foreach (FormField kpff in login.FormFieldList)
+                References.RejectFromBrowser(kpff.Value);
+
             foreach (FormField kpff in login.FormFieldList)
             {
                 if (kpff.Type == FormFieldType.FFTpassword && !firstPasswordFound)

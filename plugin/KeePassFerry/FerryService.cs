@@ -567,13 +567,20 @@ namespace KeePassFerry
                 _host.Database.MemoryProtection.ProtectTitle, source.Strings.ReadSafe("Title")));
             destConfig.HttpRealm = sourceConfig.HttpRealm;
             MergeIcon(destination, source);
-            destination.Strings.Set("UserName", new ProtectedString(
-                _host.Database.MemoryProtection.ProtectUserName, source.Strings.ReadSafe("UserName")));
-            destination.Strings.Set("Password", new ProtectedString(
-                _host.Database.MemoryProtection.ProtectPassword, source.Strings.ReadSafe("Password")));
+            // Referenzen (#62) bleiben stehen, wie bei KeePassXC: ein neues Passwort landet im Original, ein Benutzername
+            // als Referenz bleibt unverändert
+            string userName = source.Strings.ReadSafe("UserName");
+            string userNameTarget;
+            if (References.FindTarget(destination, PwDefs.UserNameField, db, out userNameTarget) == null)
+                destination.Strings.Set("UserName", new ProtectedString(
+                    _host.Database.MemoryProtection.ProtectUserName, userName));
+            string password = source.Strings.ReadSafe("Password");
+            if (!References.WriteThrough(destination, PwDefs.PasswordField, password, db, _host.Database.MemoryProtection.ProtectPassword))
+                destination.Strings.Set("Password", new ProtectedString(
+                    _host.Database.MemoryProtection.ProtectPassword, password));
             Field[] previousFields = destConfig.Fields;
             destConfig.Fields = sourceConfig.Fields;
-            MoveExtraFieldsToStrings(destination, destConfig.Fields, previousFields);
+            MoveExtraFieldsToStrings(destination, destConfig.Fields, previousFields, db);
 
             // This algorithm could probably be made more efficient (lots of O(n) operations
             // but we're dealing with pretty small n so I've gone with the conceptually

@@ -24,7 +24,6 @@ namespace KeePassFerry.Forms
         public string Id;
         public FieldType Type;
         public int Page;
-        public PlaceholderHandling PlaceholderHandling;
         public string HtmlType;
         public string QuerySelector;
         // Herkunft des Werts: PwDefs.UserNameField, PwDefs.PasswordField, Name eines Stringfelds oder "." (im Feld)
@@ -63,12 +62,11 @@ namespace KeePassFerry.Forms
             string htmlType = cm != null && cm.Types != null ? cm.Types.FirstOrDefault() ?? "" : "";
             string querySelector = cm != null && cm.Queries != null ? cm.Queries.FirstOrDefault() ?? "" : "";
 
-            return new FerryFieldForm(name, field.Value, id, field.Type, field.Page,
-                field.PlaceholderHandling.GetValueOrDefault(PlaceholderHandling.Default), field.ValuePath, true,
+            return new FerryFieldForm(name, field.Value, id, field.Type, field.Page, field.ValuePath, true,
                 htmlType, querySelector, stringFields);
         }
 
-        public FerryFieldForm(string name, string value, string id, FieldType type, int page, PlaceholderHandling phh,
+        public FerryFieldForm(string name, string value, string id, FieldType type, int page,
             string valuePath, bool editing, string htmlType, string querySelector, IList<string> stringFields)
         {
             InitializeComponent();
@@ -110,7 +108,6 @@ namespace KeePassFerry.Forms
             // Nicht im Dialog, aber unverändert gespeichert
             Page = page;
             QuerySelector = querySelector;
-            PlaceholderHandling = phh;
             HtmlType = htmlType;
             // Ältere Felder ohne HTML-Typ: aus der gespeicherten Art vorbelegen, damit sie sich beim Speichern nicht ändert
             if (string.IsNullOrEmpty(htmlType) && type == FieldType.Password) htmlType = "password";

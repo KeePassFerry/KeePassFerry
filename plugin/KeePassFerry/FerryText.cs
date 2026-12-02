@@ -146,11 +146,6 @@ namespace KeePassFerry
             { "Please change the value of this form field. {USERNAME} and {PASSWORD} are reserved for internal use by KeePassFerry.",
               "Bitte ändere den Wert dieses Formularfelds. {USERNAME} und {PASSWORD} sind für KeePassFerry reserviert." },
 
-            // Platzhalter
-            { "KeePass placeholders", "KeePass-Platzhalter" },
-            { "Replace KeePass placeholders such as {USERNAME} or {S:Field} in form fields with their values before filling.",
-              "KeePass-Platzhalter wie {USERNAME} oder {S:Feld} in Formularfeldern vor dem Ausfüllen durch ihre Werte ersetzen." },
-
             // Datenbankeinstellungen
             { "Domain", "Domain" },
             { "Hostname", "Hostname" },

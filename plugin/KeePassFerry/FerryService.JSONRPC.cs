@@ -851,7 +851,7 @@ namespace KeePassFerry
                     {
                         string entryUserName = pwe.Strings.ReadSafe(PwDefs.UserNameField);
                         entryUserName =
-                            _keePassRpcPlugin.GetPwEntryStringFromDereferencableValue(pwe, entryUserName, db);
+                            References.Resolve(pwe, entryUserName, db);
                         if (EntryIsInRecycleBin(pwe, db) || IsHiddenExpired(pwe))
                             continue; // ignore if it's in the recycle bin (or expired and hidden)
 
@@ -1318,7 +1318,7 @@ namespace KeePassFerry
                     {
                         string entryUserName = pwe.Strings.ReadSafe(PwDefs.UserNameField);
                         entryUserName =
-                            _keePassRpcPlugin.GetPwEntryStringFromDereferencableValue(pwe, entryUserName, db);
+                            References.Resolve(pwe, entryUserName, db);
                         if (EntryIsInRecycleBin(pwe, db) || IsHiddenExpired(pwe))
                             continue; // ignore if it's in the recycle bin (or expired and hidden)
 

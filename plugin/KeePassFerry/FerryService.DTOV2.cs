@@ -52,26 +52,17 @@ namespace KeePassFerry
             foreach (string additionalUrl in Extensions.AllAdditionalUrls(pwe.Strings, conf))
                 if (!urls.Contains(additionalUrl)) urls.Add(additionalUrl);
 
-            bool dbDefaultPlaceholderHandlingEnabled =
-                db.GetFerryConfig().DefaultPlaceholderHandling == PlaceholderHandling.Enabled;
-
             foreach (Field field in conf.Fields)
             {
                 if (!fullDetails && field.ValuePath != PwDefs.UserNameField)
                     continue;
-                
-                var fieldPlaceholderHandling = field.PlaceholderHandling.GetValueOrDefault(PlaceholderHandling.Default);
-                bool enablePlaceholders = fieldPlaceholderHandling == PlaceholderHandling.Enabled ||
-                                          (fieldPlaceholderHandling == PlaceholderHandling.Default &&
-                                           dbDefaultPlaceholderHandlingEnabled);
 
                 string ffValue = field.ValuePath == "."
                     ? field.Value
                     : _keePassRpcPlugin.GetPwEntryString(pwe, field.ValuePath, db);
 
-                string derefValue = enablePlaceholders
-                    ? _keePassRpcPlugin.GetPwEntryStringFromDereferencableValue(pwe, ffValue, db)
-                    : ffValue;
+                // Referenzen und Feld-Platzhalter immer auflösen (#62)
+                string derefValue = References.Resolve(pwe, ffValue, db);
 
                 if (fullDetails)
                 {
@@ -177,6 +168,9 @@ namespace KeePassFerry
                 (new EntryConfigv1(MatchAccuracySettings.Default))
                 .ConvertToV2(new GuidService());
             List<Field> fields = new List<Field>();
+
+            foreach (ResolvedField incomingField in entry.Fields)
+                References.RejectFromBrowser(incomingField.Value);
 
             foreach (ResolvedField incomingField in entry.Fields)
             {

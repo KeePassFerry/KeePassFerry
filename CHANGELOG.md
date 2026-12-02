@@ -7,6 +7,15 @@ English · [Deutsch](#deutsch)
 - Pages with a single matching entry are filled automatically again (#60). Since 1.0.42 the matches arrive without
   their passwords, and the check whether enough fields of the form match the entry no longer counted the password
   field, so the entry was only filled after clicking the field icon.
+- Field references such as `{REF:P@I:…}` (for example from "Duplicate entry" with "Replace user names and passwords by
+  references") are now always resolved: pages get the user name and password of the referenced entry instead of the
+  reference text (#62). Like KeePassXC, the plugin resolves only field values and references, nothing that opens a
+  dialog or changes an entry. The setting "Placeholder handling" (database settings, KeePassFerry tab) is removed.
+- Saving a new password into an entry whose password is such a reference updates the referenced entry and keeps the
+  reference. A user name that is a reference stays as it is.
+- Values sent by a page or the extension must not contain a field reference: otherwise a page could get a user name
+  such as `{REF:P@T:Bank}` saved and receive another entry's password the next time. Requires the plugin of this
+  version.
 
 ## 1.0.42 – 2026-11-27
 
@@ -727,6 +736,16 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 - Seiten mit genau einem passenden Eintrag werden wieder automatisch ausgefüllt (#60). Seit 1.0.42 kommen die Treffer
   ohne Passwort, und die Prüfung, ob genug Felder des Formulars zum Eintrag passen, zählte das Passwortfeld nicht mehr
   mit. Der Eintrag wurde deshalb erst nach einem Klick auf das Feldsymbol ausgefüllt.
+- Feldreferenzen wie `{REF:P@I:…}` (etwa aus „Eintrag duplizieren“ mit „Benutzernamen und Passwörter durch Referenzen
+  ersetzen“) werden jetzt immer aufgelöst: Seiten bekommen Benutzername und Passwort des referenzierten Eintrags statt
+  des Referenz-Texts (#62). Wie bei KeePassXC löst das Plugin nur Feldinhalte und Referenzen auf, nichts, was einen
+  Dialog öffnet oder einen Eintrag ändert. Die Einstellung „Platzhalter“ (Datenbank-Einstellungen, Reiter KeePassFerry)
+  entfällt.
+- Wird ein neues Passwort in einen Eintrag gespeichert, dessen Passwort eine solche Referenz ist, ändert sich der
+  referenzierte Eintrag, und die Referenz bleibt. Ein Benutzername, der eine Referenz ist, bleibt unverändert.
+- Werte von einer Seite oder aus der Erweiterung dürfen keine Feldreferenz enthalten: Sonst könnte eine Seite z. B. den
+  Benutzernamen `{REF:P@T:Bank}` speichern lassen und beim nächsten Mal das Passwort eines anderen Eintrags bekommen.
+  Braucht das Plugin dieser Version.
 
 ## 1.0.42 – 27.11.2026
 
