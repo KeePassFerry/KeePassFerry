@@ -11,6 +11,20 @@ English · [Deutsch](#deutsch)
 - The list at the field icon sometimes opened empty: since 1.0.45 every click on a page with a hidden password field
   started a new search, which briefly cleared the list. Pages are now searched again only when a field of a login form
   is actually shown or hidden (reported by the browser), also for login forms behind a "Sign in" menu.
+- Placeholders are resolved again (#66), always and without a setting, with the same set as KeePassXC: entry fields,
+  references, `{TIMEOTP}`, date/time and text transformations (`{T-CONV}`, `{T-REPLACE-RX}`), e.g. `{TIMEOTP}` in an
+  extra field for a code field or single digits of the code for separate inputs. Not resolved: anything that opens a
+  dialog (`{PICKCHARS}`), changes the entry (`{NEWPASSWORD}`, `{HMACOTP}`), starts a program (`{CMD}`) or would hand
+  local paths or environment variables to web pages. Correction: 1.0.43 said KeePassXC resolves only field values and
+  references; it resolves this set, and 1.0.43 had dropped it.
+- Filling in and copying always use the calculated value (also the context menu, the list at the field icon and copying
+  under "In this entry"); editing and saving always use the stored value with its placeholder. The extension does not
+  offer "Update" for a password calculated from a placeholder (e.g. `secret{TIMEOTP}`), because the code changes by
+  itself. In the popup such fields are marked "calculated"; the tooltip names the placeholder (not for passwords).
+- Edit window of an existing entry: only user name and password at the top; all other fields only below under "In this
+  entry", with their stored value. Fields taken from the page with "Add this field to the entry" appear there as new
+  or changed until saved. Removing a stored field there also removes its assignment to the page field. Requires the
+  plugin of this version.
 
 ## 1.0.45 – 2026-12-02
 
@@ -784,6 +798,20 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 - Die Liste am Feldsymbol war manchmal leer: Seit 1.0.45 startete auf Seiten mit verstecktem Passwortfeld jeder Klick
   eine neue Suche, die die Liste kurz leerte. Neu gesucht wird jetzt nur, wenn ein Feld eines Anmeldeformulars
   tatsächlich ein- oder ausgeblendet wird (meldet der Browser), auch bei Formularen hinter einem „Anmelden“-Menü.
+- Platzhalter werden wieder aufgelöst (#66), immer und ohne Einstellung, mit demselben Satz wie bei KeePassXC: Felder
+  des Eintrags, Referenzen, `{TIMEOTP}`, Datum/Uhrzeit und Textumwandlungen (`{T-CONV}`, `{T-REPLACE-RX}`), z. B.
+  `{TIMEOTP}` in einem Zusatzfeld für ein Codefeld oder einzelne Ziffern des Codes für getrennte Eingabefelder. Nicht
+  aufgelöst wird, was einen Dialog öffnet (`{PICKCHARS}`), den Eintrag ändert (`{NEWPASSWORD}`, `{HMACOTP}`), ein
+  Programm startet (`{CMD}`) oder lokale Pfade bzw. Umgebungsvariablen an Webseiten gäbe. Berichtigung: In 1.0.43 hieß
+  es, KeePassXC löse nur Feldinhalte und Referenzen auf; es löst diesen Satz auf, und 1.0.43 hatte ihn gestrichen.
+- Ausfüllen und Kopieren nehmen immer den berechneten Wert (auch Kontextmenü, Liste am Feldsymbol und Kopieren unter
+  „Im Eintrag“), Bearbeiten und Speichern immer den gespeicherten Wert mit Platzhalter. Für ein aus Platzhaltern
+  berechnetes Passwort (z. B. `geheim{TIMEOTP}`) bietet die Erweiterung kein „Aktualisieren“ an, weil sich der Code
+  von selbst ändert. Im Popup tragen solche Felder „berechnet“; der Tooltip nennt den Platzhalter (nicht bei Passwörtern).
+- Bearbeiten-Fenster eines vorhandenen Eintrags: oben nur noch Benutzername und Passwort, alle anderen Felder nur unten
+  unter „Im Eintrag“ mit ihrem gespeicherten Wert. Mit „Dieses Feld zum Eintrag hinzufügen“ übernommene Felder stehen
+  dort bis zum Speichern als neu bzw. geändert. Wird dort ein gespeichertes Feld entfernt, entfällt auch seine
+  Zuordnung zum Feld der Seite. Braucht das Plugin dieser Version.
 
 ## 1.0.45 – 02.12.2026
 

@@ -731,6 +731,7 @@ namespace KeePassFerry
                 if (f == null || string.IsNullOrEmpty(f.Value)) continue;
                 if (f.Type != FormFieldType.FFTpassword && !f.Protected) continue;
                 f.Value = "";
+                f.StoredValue = null;
                 f.ValueOmitted = true;
             }
         }

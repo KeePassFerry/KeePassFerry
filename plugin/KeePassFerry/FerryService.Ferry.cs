@@ -218,11 +218,14 @@ namespace KeePassFerry
             foreach (var kv in entry.Strings)
             {
                 if (IsReservedStringName(kv.Key)) continue;
+                string value = kv.Value.IsProtected ? null : kv.Value.ReadString();
                 fields.Add(new EntryExtraField
                 {
                     name = kv.Key,
                     isProtected = kv.Value.IsProtected,
-                    value = kv.Value.IsProtected ? null : kv.Value.ReadString(),
+                    value = value,
+                    // Aus Platzhaltern berechnet (#66): angezeigt wird der berechnete Wert, bearbeitet der gespeicherte
+                    computedValue = value != null && References.IsComputed(entry, value, db) ? References.Resolve(entry, value, db) : null,
                     linked = linked.Contains(kv.Key)
                 });
             }
@@ -329,16 +332,20 @@ namespace KeePassFerry
             }
         }
 
-        /// <summary>Wert eines eigenen Felds, auch eines geschützten (Auge im Browser); null bei Standard- und internen Feldern</summary>
+        /// <summary>
+        /// Wert eines eigenen Felds, auch eines geschützten (Auge im Browser); null bei Standard- und internen Feldern.
+        /// resolved: zum Ausfüllen und Kopieren mit aufgelösten Platzhaltern (#66), sonst der gespeicherte Wert zum Bearbeiten
+        /// </summary>
         [JsonRpcMethod]
-        public string GetEntryFieldValue(string uuid, string dbFileName, string name)
+        public string GetEntryFieldValue(string uuid, string dbFileName, string name, bool resolved)
         {
             if (!EnsureDBisOpen() || string.IsNullOrEmpty(name) || IsReservedStringName(name)) return null;
             PwDatabase db;
             PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
             if (entry == null) return null;
             var value = entry.Strings.Get(name);
-            return value == null ? null : value.ReadString();
+            if (value == null) return null;
+            return resolved ? References.Resolve(entry, value.ReadString(), db) : value.ReadString();
         }
 
         /// <summary>
@@ -1081,6 +1088,8 @@ namespace KeePassFerry
         public string name;
         public bool isProtected;
         public string value;
+        // Berechneter Wert, wenn value Platzhalter enthält (#66); null sonst und bei geschützten Feldern
+        public string computedValue;
         // Ein Formularfeld des Eintrags verweist auf dieses Stringfeld
         public bool linked;
     }

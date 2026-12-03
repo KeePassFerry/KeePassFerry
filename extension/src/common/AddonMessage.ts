@@ -40,6 +40,9 @@ export interface AddonMessage {
     fieldHintsResult?: { ids: string[]; names: string[] };
     entries?: Entry[];
     action?: Action;
+    // UpdateEntry aus dem Bearbeiten-Fenster, das danach selbst zur Liste zurückkehrt und seinen Zustand verwirft: der
+    // Hintergrund schreibt den Bearbeiten-Zustand nicht zurück (sonst öffnete ihn der veraltete Stand erneut)
+    editorResetsState?: boolean;
     selectedEntryIndex?: number;
     passwordProfiles?: PasswordProfile[];
     generatedPassword?: string;

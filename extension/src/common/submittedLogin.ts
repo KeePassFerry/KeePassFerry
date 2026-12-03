@@ -17,6 +17,8 @@ export interface LoginCandidate {
     username: string;
     password: string;
     passwordFrom?: string;
+    // Passwort wird beim Ausfüllen berechnet (#66): nicht vergleichbar, nie "aktualisieren"
+    passwordComputed?: boolean;
 }
 
 export type SubmittedLoginMatch =
@@ -68,13 +70,18 @@ export function matchSubmittedLogin(
 ): SubmittedLoginMatch {
     const { username, password } = submittedCredentials(fields ?? []);
     if (!password && !username) return { kind: "new" };
-    const known = entries.some(e => (!username || usernameMatches(username, e.username)) && (!password || e.password === password));
+    // Ein berechnetes Passwort (z. B. "geheim{TIMEOTP}") ändert sich von selbst: es zählt als bekannt, sonst böte die
+    // Erweiterung an, den Platzhalter durch den einmal berechneten Wert zu ersetzen (#66)
+    const known = entries.some(
+        e => (!username || usernameMatches(username, e.username)) && (!password || e.password === password || e.passwordComputed)
+    );
     if (known) return { kind: "known" };
     if (!password) return { kind: "new" };
 
     const isLastFilled = (e: LoginCandidate) => !!lastFilled && e.uuid === lastFilled.uuid && e.dbFileName === lastFilled.dbFileName;
     if (!username) {
         const filled = entries.find(isLastFilled);
+        if (filled?.passwordComputed) return { kind: "known" };
         return filled ? { kind: "passwordChanged", entry: filled } : { kind: "new" };
     }
     // Derselbe Eintrag kann mehrfach geliefert werden (z. B. über mehrere Adressen): einmal zählen

@@ -41,7 +41,7 @@
                     </div>
                 </div>
                 <FieldEditor
-                    v-for="f of saveState.newEntry.fields" :key="f.uuid" :field="f" :removed="pendingRemoval.includes(f.uuid)"
+                    v-for="f of topFields" :key="f.uuid" :field="f" :removed="pendingRemoval.includes(f.uuid)"
                     @field-value-changed="fieldValueChanged" @field-deleted="fieldDeleted" />
             </div>
             <!-- Option "Ablaufdaten prüfen": neues Ablaufdatum (KeePass "Gültig bis") gleich beim Speichern -->
@@ -67,7 +67,10 @@
             <EntryAddition
                 v-if="editingExisting" ref="addition"
                 :uuid="saveState.newEntry.uuid" :db-file-name="saveState.newEntry.database.fileName"
-                :title="saveState.newEntry.title" :not-created-yet="!!createOnSave" @changed="additionsChanged = $event" />
+                :title="saveState.newEntry.title" :not-created-yet="!!createOnSave" :page-fields="pageFields"
+                :removed-page-fields="pendingRemoval" @changed="additionsChanged = $event"
+                @page-field-changed="fieldValueChanged" @page-field-toggled="fieldDeleted({ uuid: $event })"
+                @stored-field-toggled="storedFieldToggled" />
         </div>
         <!-- Eintrag löschen: nur in den Papierkorb von KeePass. Die Rückfrage steht als Kasten an der Stelle der
              Aktionsleiste, also immer unten sichtbar (das Popup ist höchstens 600 px hoch) -->
@@ -141,6 +144,11 @@ import GroupSelectorTree from "./GroupSelectorTree.vue";
 import { EXPIRY_PRESETS, ExpiryChoice, addPreset, defaultExpiryChoice, formatExpiryDate, newExpiryTime } from "../../common/expiry";
 import { GroupListItem } from "./TreeItem.vue";
 
+// Benutzername und Passwort des Eintrags (Namen wie vom Plugin bzw. withStandardFields)
+function isStandardField(f: Field): boolean {
+    return f.name === "KeePass username" || f.name === "KeePass password";
+}
+
 export default {
     components: {
         FieldEditor,
@@ -191,6 +199,22 @@ export default {
                 this.saveState.titleResetValue !==
                 this.saveState.newEntry.title
             );
+        },
+        // Oben stehen bei einem vorhandenen Eintrag nur Benutzername und Passwort; alle anderen Felder stehen unten unter
+        // "Im Eintrag" (gespeicherter Wert, dort bearbeiten). Ein neuer Eintrag hat diese Liste nicht bzw. legt sie erst
+        // beim Speichern an (createOnSave): dort wie bisher alle Felder oben
+        fieldsBelow: function (): boolean {
+            return !!this.editingExisting && !this.createOnSave;
+        },
+        topFields: function (): Field[] {
+            const fields = (this.saveState as SaveState).newEntry.fields as Field[];
+            // Alte Formularfelder ohne eigenes Stringfeld (aus Kee) gibt es unten nicht: die bleiben oben
+            return this.fieldsBelow ? fields.filter(f => isStandardField(f) || (!f.inString && !f.fromPage)) : fields;
+        },
+        // Von der Seite übernommene, noch nicht gespeicherte Felder: stehen unten als neu bzw. geändert
+        pageFields: function (): Field[] {
+            if (!this.fieldsBelow) return [];
+            return ((this.saveState as SaveState).newEntry.fields as Field[]).filter(f => f.fromPage && !isStandardField(f));
         },
         // Titel, Benutzername, Passwort o. Ä. geändert oder ein Feld entfernt
         entryChanged: function () {
@@ -365,7 +389,9 @@ export default {
             Port.postMessage({ action: Action.CreateEntry } as AddonMessage);
             window.close();
         },
-        // Ein Speichern für alles: erst Hinzugefügtes/Entferntes (direkt im Plugin), dann geänderte Eintragsfelder
+        // Ein Speichern für alles: erst Hinzugefügtes/Entferntes (direkt im Plugin), dann geänderte Eintragsfelder.
+        // Danach zurück zur Liste wie bei "Abbrechen" (sie lädt nach dem Speichern neu), statt das Popup zu schließen.
+        // UpdateEntry liest der Hintergrund sofort beim Empfang, vor dem Zurücksetzen des Fensters (gleicher Port)
         saveAll: async function () {
             this.saving = true;
             const additions = this.$refs.addition as any;
@@ -377,24 +403,16 @@ export default {
                 this.saving = false;
                 if (!ok) return;
                 this.$emit("saved-additions-only");
-                await this.$nextTick();
-                window.close();
                 return;
             }
             const ok = additions ? await additions.commit() : true;
             if (this.entryChanged) {
                 this.applyPendingRemovals();
-                Port.postMessage({ action: Action.UpdateEntry } as AddonMessage);
+                Port.postMessage({ action: Action.UpdateEntry, editorResetsState: true } as AddonMessage);
             }
             this.saving = false;
             if (!ok) return;
-            // Nur Zusätze gespeichert: kein UpdateEntry, das den Bearbeiten-Zustand beendet, also hier verwerfen
-            // (sonst öffnet das Popup beim nächsten Mal wieder "Bearbeiten" ohne Änderungen)
-            if (!this.entryChanged) {
-                this.$emit("saved-additions-only");
-                await this.$nextTick();
-            }
-            window.close();
+            this.$emit("saved-additions-only");
         },
         // In den Papierkorb von KeePass (nie endgültig); danach wie Abbrechen: Bearbeiten beenden, Popup schließen
         deleteEntry: async function () {
@@ -479,6 +497,14 @@ export default {
             this.pendingRemoval = this.pendingRemoval.includes(field.uuid)
                 ? this.pendingRemoval.filter((u: string) => u !== field.uuid)
                 : [...this.pendingRemoval, field.uuid];
+        },
+        // Unten ein gespeichertes Feld entfernt (oder zurückgenommen): seine Zuordnung zu einem Feld der Seite ebenso
+        storedFieldToggled: function (change: { name: string; removed: boolean }) {
+            const uuids = ((this.saveState as SaveState).newEntry.fields as Field[])
+                .filter(f => !f.fromPage && !isStandardField(f) && f.name === change.name)
+                .map(f => f.uuid);
+            const others = this.pendingRemoval.filter((u: string) => !uuids.includes(u));
+            this.pendingRemoval = change.removed ? [...others, ...uuids] : others;
         },
         // Vorgemerkte Felder jetzt wirklich entfernen (vor Anlegen/Aktualisieren des Eintrags)
         applyPendingRemovals: function () {

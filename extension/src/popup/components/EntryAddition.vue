@@ -72,7 +72,7 @@
             </div>
             <div class="ferry-add-row">
                 <v-checkbox
-                    v-if="editing.type === 'field' && (editing.isNew || protectionSupported)" v-model="editProtect"
+                    v-if="editing.type === 'field' && !editing.pageFieldUuid && (editing.isNew || protectionSupported)" v-model="editProtect"
                     :label="$i18n('ferry_add_protect')" hide-details />
                 <v-spacer />
                 <v-btn variant="tonal" color="primary" :disabled="!canApplyEdit" @click="applyEdit">
@@ -158,6 +158,7 @@ import {
 import { mapActions, mapState } from "pinia";
 import useStore from "../../store";
 import type { AdditionDraft, SaveState } from "../../common/SaveState";
+import type { Field } from "../../common/model/Field";
 
 // "Hinzufügen" im Bearbeiten-Fenster: Wiederherstellungscode, Zwei-Faktor-Schlüssel, Notiz, eigenes Feld oder Bild.
 // Hinzugefügtes und Entferntes wird nur vorgemerkt (Liste "Im Eintrag" mit Neu/Wird entfernt) und erst mit
@@ -185,6 +186,8 @@ interface Row {
     newValue?: string;
     // Geänderter Schutz eines vorhandenen Felds (wird mit "Speichern" geschrieben)
     newProtect?: boolean;
+    // Von der Seite übernommenes Feld (Field.fromPage): Wert und Entfernen gehören dem Bearbeiten-Fenster
+    pageFieldUuid?: string;
 }
 
 let nextKey = 1;
@@ -192,8 +195,10 @@ let nextKey = 1;
 export default {
     components: { AttachmentPaste, ExtraPreview },
     // notCreatedYet: neuer Eintrag, den erst "Speichern" anlegt; commit() bekommt dann den angelegten Eintrag
-    props: ["uuid", "dbFileName", "title", "notCreatedYet"],
-    emits: ["changed"],
+    // pageFields: von der Seite übernommene, noch nicht gespeicherte Felder (Field.fromPage), removedPageFields deren
+    // zum Entfernen vorgemerkte uuids; beides verwaltet das Bearbeiten-Fenster (Save1stParty)
+    props: ["uuid", "dbFileName", "title", "notCreatedYet", "pageFields", "removedPageFields"],
+    emits: ["changed", "page-field-changed", "page-field-toggled", "stored-field-toggled"],
     data: () => ({
         // Meist wird ein eigenes Feld hinzugefügt (Kundennummer, Sicherheitsfrage …)
         kind: "custom",
@@ -236,8 +241,31 @@ export default {
                 { title: this.$i18n("ferry_add_kind_image"), value: "image" }
             ].sort((a, b) => a.title.localeCompare(b.title));
         },
+        // Von der Seite übernommene Felder als "Neu" bzw. "Geändert"; ein gespeichertes Feld gleichen Namens steht
+        // dann nicht noch einmal mit dem alten Wert da
+        pageRows: function (): Row[] {
+            const removed: string[] = this.removedPageFields ?? [];
+            return ((this.pageFields ?? []) as Field[]).map(f => {
+                const secret = f.type === "password" || !!f.isProtected;
+                const changedExisting = !!f.resetValue && f.resetValue !== f.value;
+                return {
+                    key: "page:" + f.uuid,
+                    type: "field" as RowType,
+                    name: f.name,
+                    sub: secret ? "••••••••" : (f.value ?? "").slice(0, 60),
+                    isProtected: secret,
+                    isNew: !changedExisting,
+                    value: changedExisting ? f.resetValue : f.value,
+                    newValue: changedExisting ? f.value : undefined,
+                    removed: removed.includes(f.uuid),
+                    pageFieldUuid: f.uuid
+                };
+            });
+        },
         rows: function (): Row[] {
-            return [...this.existing, ...this.staged];
+            const pageNames = new Set((this.pageRows as Row[]).map(r => r.name));
+            const existing = (this.existing as Row[]).filter(r => !(r.type === "field" && pageNames.has(r.name)));
+            return [...existing, ...this.pageRows, ...this.staged];
         },
         totpUri: function (): string {
             return this.uriFor(this.value);
@@ -607,7 +635,7 @@ export default {
         // Geschützter Wert (z. B. Wiederherstellungscodes) in der Vorschau
         showProtected: async function (r: Row) {
             this.error = null;
-            const value = this.currentValue(r) ?? (await loadFieldValue(this.uuid, this.dbFileName, r.name));
+            const value = this.currentValue(r) ?? (await loadFieldValue(this.uuid, this.dbFileName, r.name, false));
             if (value === null || value === undefined) {
                 this.error = this.$i18n("ferry_extras_load_failed");
                 return;
@@ -645,7 +673,7 @@ export default {
             this.renaming = null;
             let value = this.currentValue(r);
             if (value === undefined) {
-                value = await loadFieldValue(this.uuid, this.dbFileName, r.name);
+                value = await loadFieldValue(this.uuid, this.dbFileName, r.name, false);
                 if (value === null || value === undefined) {
                     this.error = this.$i18n("ferry_extras_load_failed");
                     return;
@@ -662,6 +690,11 @@ export default {
             const r: Row = this.editing;
             if (!r || !this.canApplyEdit) return;
             const value = this.editValue.trim();
+            if (r.pageFieldUuid) {
+                this.$emit("page-field-changed", { uuid: r.pageFieldUuid, value });
+                this.editing = null;
+                return;
+            }
             if (r.isNew) r.value = value;
             else if (value === (r.value ?? "").trim()) r.newValue = undefined;
             else r.newValue = value;
@@ -679,8 +712,17 @@ export default {
         },
         toggleRow: function (r: Row) {
             if (this.editing === r) this.editing = null;
+            if (r.pageFieldUuid) {
+                this.$emit("page-field-toggled", r.pageFieldUuid);
+                return;
+            }
             if (r.isNew) this.staged = this.staged.filter(x => x !== r);
-            else r.removed = !r.removed;
+            else {
+                r.removed = !r.removed;
+                // Ein gespeichertes Feld kann einem Feld der Seite zugeordnet sein: die Zuordnung mit entfernen, sonst
+                // legt das nächste Speichern des Eintrags es wieder an
+                if (r.type === "field") this.$emit("stored-field-toggled", { name: r.name, removed: r.removed });
+            }
         },
         // Vorgemerktes ins Plugin schreiben; liefert true, wenn alles geklappt hat
         commit: async function (target?: { uuid: string; dbFileName: string }): Promise<boolean> {

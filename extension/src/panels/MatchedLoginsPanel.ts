@@ -214,10 +214,9 @@ export class MatchedLoginsPanel {
         for (const f of extras?.fields ?? []) {
             if (!f?.name || known.has(f.name.toLowerCase())) continue;
             if (!f.isProtected && !f.value) continue;
+            // Immer beim Plugin holen, aufgelöst: die Liste enthält gespeicherte Werte, also auch Platzhalter (#66)
             const value = async (): Promise<string> =>
-                f.isProtected
-                    ? await chrome.runtime.sendMessage({ keepassferry: "getEntryFieldValue", ...ref, name: f.name }).catch(() => null)
-                    : f.value;
+                await chrome.runtime.sendMessage({ keepassferry: "getEntryFieldValue", ...ref, name: f.name, resolved: true }).catch(() => null);
             rows.push({
                 icon: ICON_FIELD,
                 label: f.name,

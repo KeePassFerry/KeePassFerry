@@ -60,12 +60,27 @@ export default {
         secret: function (): boolean {
             return this.field.type === "password" || !!this.field.isProtected;
         },
+        // Wert entsteht beim Ausfüllen aus Platzhaltern (#66)
+        isComputed: function (): boolean {
+            return this.field.storedValue !== undefined;
+        },
         tooltip: function () {
+            // Platzhalter nur bei offenen Feldern zeigen: bei Passwörtern stünde z. B. "geheim{TIMEOTP}" im Klartext da
+            if (this.isComputed) {
+                return this.secret
+                    ? this.$i18n("ferry_value_computed_hint_secret")
+                    : this.$i18n("ferry_value_computed_hint", [this.field.storedValue]);
+            }
             return Field.getDisplayTooltip(this.field, this.revealed);
         },
         // Name eigener Felder; nicht bei Benutzername/Passwort und nicht bei internen Kennungen alter Felder
         label: function (): string {
             if (this.source) return this.$i18n("ferry_value_from", [this.source]);
+            const name = this.fieldName;
+            if (this.isComputed) return name ? name + " · " + this.$i18n("ferry_value_computed") : this.$i18n("ferry_value_computed");
+            return name;
+        },
+        fieldName: function (): string {
             const name: string = this.field.name ?? "";
             if (!name || name === "KeePass username" || name === "KeePass password" || this.kind === "username") return "";
             if (/^[A-Za-z0-9+/]{22}==$/.test(name)) return "";

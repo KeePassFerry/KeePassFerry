@@ -73,6 +73,8 @@ export class Entry {
     // Benutzername bzw. Passwort sind eine Feldreferenz: Titel des Eintrags, aus dem sie stammen (#62)
     readonly userNameFrom: string;
     readonly passwordFrom: string;
+    // Passwort wird beim Ausfüllen berechnet (Platzhalter wie {TIMEOTP}): kein "Aktualisieren" anbieten (#66)
+    readonly passwordComputed: boolean;
 
     constructor(e: Partial<Entry>) {
         this.alwaysAutoFill = e.alwaysAutoFill || false;
@@ -106,6 +108,17 @@ export class Entry {
         this.secretsOmitted = !!e.secretsOmitted || this.fields.some(f => f.valueOmitted);
         this.userNameFrom = e.userNameFrom ?? null;
         this.passwordFrom = e.passwordFrom ?? null;
+        this.passwordComputed = !!e.passwordComputed;
+    }
+
+    // Zum Bearbeiten und Speichern: berechnete Felder mit ihrem gespeicherten Wert (Platzhalter), damit beim Speichern
+    // nicht der einmal berechnete Wert im Eintrag landet (#66)
+    public static withStoredValues(entry: Entry): Entry {
+        if (!entry) return entry;
+        const fields = (entry.fields ?? []).map(f =>
+            f.storedValue !== undefined ? new Field({ ...f, value: f.storedValue, resetValue: f.storedValue, storedValue: undefined }) : f
+        );
+        return new Entry({ ...entry, fields });
     }
 
     public static getUsernameField(entry: Entry) {
@@ -164,7 +177,8 @@ export class Entry {
             expiryTime: entryDto.expiryTime,
             expiryIntervalDays: entryDto.expiryIntervalDays,
             userNameFrom: entryDto.userNameFrom,
-            passwordFrom: entryDto.passwordFrom
+            passwordFrom: entryDto.passwordFrom,
+            passwordComputed: entryDto.passwordComputed
         });
 
         return entry;

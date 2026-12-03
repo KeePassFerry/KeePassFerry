@@ -587,6 +587,18 @@
         "message": "Dafür braucht es das KeePassFerry-Plugin ab Version 1.0.44.",
         "description": "KeePassFerry"
     },
+    "ferry_value_computed": {
+        "message": "berechnet",
+        "description": "KeePassFerry"
+    },
+    "ferry_value_computed_hint": {
+        "message": "Wird beim Ausfüllen aus dem Platzhalter $1 berechnet",
+        "description": "KeePassFerry"
+    },
+    "ferry_value_computed_hint_secret": {
+        "message": "Wird beim Ausfüllen aus einem Platzhalter berechnet",
+        "description": "KeePassFerry"
+    },
     "ferry_value_from": {
         "message": "aus „$1“",
         "description": "KeePassFerry"

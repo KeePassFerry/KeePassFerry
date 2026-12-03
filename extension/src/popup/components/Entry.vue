@@ -237,9 +237,11 @@ export default {
         tabindex: function () {
             return "0"; //this.isFirstInAList ? "0" : "-1"; // new treeview component needs this to be 0 for everything
         },
+        // Benutzername, Passwort und alte Formularfelder ohne eigenes Stringfeld; Felder unter "Erweitert" stehen unten
+        // in der Liste "Im Eintrag" (EntryExtras)
         allFields: function () {
             const e = this.details as Entry;
-            return e.fields;
+            return e.fields.filter(f => !f.inString);
         },
         // Internationale Domains lesbar (Option, Issue #33)
         displayTitle: function (): string {
@@ -290,6 +292,19 @@ export default {
         }
     },
     watch: {
+        // Nach dem Speichern eines Eintrags lädt die Erweiterung die Datenbanken neu: selbst geholte Details auch
+        // Aufgeklappt: neu holen und erst dann austauschen (kein Flackern); zugeklappt: beim nächsten Aufklappen holen
+        KeePassDatabases: async function () {
+            if (!this.loadedDetails) return;
+            if (!this.expanded) {
+                this.loadedDetails = null;
+                return;
+            }
+            const raw = await chrome.runtime
+                .sendMessage({ keepassferry: "findEntryForEdit", uuid: this.entrySummary.uuid, dbFileName: this.entrySummary.dbFileName })
+                .catch(() => null);
+            if (raw) this.loadedDetails = new Entry(raw);
+        },
         iconSrc: {
             immediate: true,
             handler: async function (src: string) {

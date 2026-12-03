@@ -114,6 +114,8 @@ namespace KeePassFerry
                         // Wert aus einem geschützten Feld des Eintrags (Stringfeld, Benutzername, Passwort): verdeckt anzeigen (#50)
                         var source = ff.ValuePath != "." && !string.IsNullOrEmpty(ff.ValuePath) ? pwe.Strings.Get(ff.ValuePath) : null;
                         formField.Protected = source != null && source.IsProtected;
+                        if (References.IsComputed(pwe, ffValue, db)) formField.StoredValue = ffValue;
+                        formField.InString = ff.ValuePath != "." && !string.IsNullOrEmpty(ff.ValuePath) && !PwDefs.IsStandardField(ff.ValuePath);
                         formFieldList.Add(formField);
                     }
                 }
@@ -209,6 +211,7 @@ namespace KeePassFerry
             target.PasswordLeakCount = leakCount;
             target.UserNameFrom = ReferenceSourceTitle(pwe, PwDefs.UserNameField, db);
             target.PasswordFrom = ReferenceSourceTitle(pwe, PwDefs.PasswordField, db);
+            target.PasswordComputed = References.IsComputed(pwe, pwe.Strings.ReadSafe(PwDefs.PasswordField), db);
             if (pwe.Expires)
             {
                 target.ExpiryTime = pwe.ExpiryTime.ToUniversalTime()

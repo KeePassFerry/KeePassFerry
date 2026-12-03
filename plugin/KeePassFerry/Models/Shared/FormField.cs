@@ -15,6 +15,12 @@ namespace KeePassFerry.Models.Shared
         public bool Protected;
         // Wert vorhanden, aber nicht mitgeschickt (FindLoginsWithoutSecrets, #56): die Erweiterung holt ihn erst beim Ausfüllen
         public bool ValueOmitted;
+        // Gespeicherter Wert, wenn er beim Ausfüllen berechnet wird (Platzhalter wie {TIMEOTP}, #66); Value ist dann der
+        // berechnete Wert. Zum Bearbeiten und Speichern nimmt die Erweiterung StoredValue, zum Ausfüllen und Kopieren Value
+        public string StoredValue;
+        // Der Wert liegt in einem eigenen Stringfeld des Eintrags (Reiter "Erweitert"): die Erweiterung zeigt das Feld dort
+        // ("Im Eintrag") statt bei Benutzername und Passwort
+        public bool InString;
 
         public FormField() { }
 

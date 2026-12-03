@@ -353,7 +353,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             work = ferry.rpc.openEntryNotesExternally(msg.uuid, msg.dbFileName, msg.fileName ?? "");
             break;
         case "getEntryFieldValue":
-            work = ferry.rpc.getEntryFieldValue(msg.uuid, msg.dbFileName, msg.name);
+            work = ferry.rpc.getEntryFieldValue(msg.uuid, msg.dbFileName, msg.name, msg.resolved === true);
             break;
         case "removeEntryExtra":
             work = ferry.rpc.removeEntryExtra(msg.uuid, msg.dbFileName, msg.kind, msg.name);

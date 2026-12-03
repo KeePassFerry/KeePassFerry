@@ -323,9 +323,12 @@ export default {
             updated.additionDraft = null;
             this.updateSaveState(updated);
         },
+        // Gespeichert: Popup schließen (aus der Seite gekommen, nicht aus der Liste). Das Bearbeiten-Fenster schließt
+        // seit der Rückkehr zur Liste nicht mehr selbst; ohne window.close bliebe hier ein leeres Fenster stehen
         finish: function () {
             chrome.runtime.sendMessage({ keepassferry: "discardSelectionSave" });
             this.resetSaveState();
+            this.$nextTick(() => window.close());
         },
         cancel: function () {
             chrome.runtime.sendMessage({ keepassferry: "discardSelectionSave" });

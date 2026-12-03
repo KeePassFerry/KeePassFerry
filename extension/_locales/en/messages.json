@@ -587,6 +587,18 @@
     "message": "This needs the KeePassFerry plugin 1.0.44 or later.",
     "description": "KeePassFerry"
   },
+  "ferry_value_computed": {
+    "message": "calculated",
+    "description": "KeePassFerry"
+  },
+  "ferry_value_computed_hint": {
+    "message": "Calculated from the placeholder $1 when filling in",
+    "description": "KeePassFerry"
+  },
+  "ferry_value_computed_hint_secret": {
+    "message": "Calculated from a placeholder when filling in",
+    "description": "KeePassFerry"
+  },
   "ferry_value_from": {
     "message": "from \"$1\"",
     "description": "KeePassFerry"

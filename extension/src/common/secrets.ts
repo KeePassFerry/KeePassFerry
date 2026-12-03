@@ -15,7 +15,7 @@ export function omitSecrets(entry: Entry): Entry {
     if (!entry) return entry;
     const fields = (entry.fields ?? []).map(f => {
         if (!f.value || (f.type !== "password" && !f.isProtected)) return f;
-        return new Field({ ...f, value: "", resetValue: "", valueOmitted: true });
+        return new Field({ ...f, value: "", resetValue: "", storedValue: undefined, valueOmitted: true });
     });
     return new Entry({ ...entry, fields });
 }

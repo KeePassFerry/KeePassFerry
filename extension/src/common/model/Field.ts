@@ -36,6 +36,18 @@ export class Field {
     // Wert vorhanden, aber nicht mitgeschickt (Suche für Seiten ohne Passwörter, #56): erst beim Ausfüllen holen
     readonly valueOmitted?: boolean;
 
+    // Gespeicherter Wert, wenn value beim Ausfüllen aus Platzhaltern berechnet wird (z. B. {TIMEOTP}, #66). Ausfüllen
+    // und Kopieren nehmen value, Bearbeiten und Speichern den gespeicherten Wert (Entry.withStoredValues)
+    readonly storedValue?: string;
+
+    // Über "Dieses Feld zum Eintrag hinzufügen" von der Seite übernommen und noch nicht gespeichert: das
+    // Bearbeiten-Fenster zeigt es unten unter "Im Eintrag" als neu bzw. geändert
+    readonly fromPage?: boolean;
+
+    // Wert liegt in einem eigenen Stringfeld des Eintrags ("Erweitert"): Popup und Bearbeiten-Fenster zeigen das Feld
+    // unten unter "Im Eintrag", nicht bei Benutzername und Passwort
+    readonly inString?: boolean;
+
     constructor(field: Partial<Field>) {
         this.name = field.name || "";
         this.value = field.value || "";
@@ -45,6 +57,9 @@ export class Field {
         this.locators = field.locators || [];
         this.isProtected = !!field.isProtected;
         this.valueOmitted = !!field.valueOmitted;
+        this.storedValue = field.storedValue ?? undefined;
+        this.fromPage = !!field.fromPage;
+        this.inString = !!field.inString;
     }
 
     private static getDisplayValueInternal(
@@ -162,6 +177,8 @@ export class Field {
             resetValue: f.value,
             isProtected: !!f.protected,
             valueOmitted: !!f.valueOmitted,
+            storedValue: f.storedValue ?? undefined,
+            inString: !!f.inString,
             type: type,
             locators: [
                 new Locator({

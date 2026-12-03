@@ -729,7 +729,8 @@ class Ferry {
                 title: e.title,
                 username: Entry.getUsernameField(e)?.value ?? "",
                 password: Entry.getPasswordField(e)?.value ?? "",
-                passwordFrom: e.passwordFrom ?? undefined
+                passwordFrom: e.passwordFrom ?? undefined,
+                passwordComputed: e.passwordComputed || undefined
             }));
             // Gerade in diesem Tab ausgefüllter Eintrag derselben Website (für Formulare ohne Benutzerfeld)
             const last = this.persistentTabStates.get(tabId)?.lastFilledEntry;

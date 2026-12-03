@@ -8,9 +8,11 @@ using KeePassLib.Utility;
 namespace KeePassFerry
 {
     /// <summary>
-    /// Feldreferenzen ({REF:P@I:…}) und Platzhalter in Werten, die an den Browser gehen (#62).
-    /// Aufgelöst werden immer nur Feldinhalte des Eintrags und Referenzen (SprCompileFlags.Deref), nichts, was einen
-    /// Dialog öffnet, den Eintrag ändert oder ein Programm startet. Wie KeePassXC (BrowserService::prepareEntry).
+    /// Feldreferenzen ({REF:P@I:…}) und Platzhalter in Werten, die an den Browser gehen (#62, #66).
+    /// Aufgelöst wird immer derselbe Satz wie bei KeePassXC (Entry::resolvePlaceholderRecursive): Felder des Eintrags,
+    /// Referenzen, Einmalcode ({TIMEOTP}), Datum/Uhrzeit und Textumwandlungen ({T-CONV}, {T-REPLACE-RX}). Nicht
+    /// aufgelöst wird, was einen Dialog öffnet ({PICKCHARS}), den Eintrag ändert ({NEWPASSWORD}, {HMACOTP}), ein Programm
+    /// startet ({CMD}) oder lokale Pfade bzw. Umgebungsvariablen an Webseiten gäbe.
     /// </summary>
     internal static class References
     {
@@ -18,10 +20,24 @@ namespace KeePassFerry
         private static readonly Regex UuidReference =
             new Regex(@"^\{REF:([TUPAN])@I:([0-9A-Fa-f]{32})\}$", RegexOptions.CultureInvariant);
 
+        internal const SprCompileFlags BrowserFlags = SprCompileFlags.Deref | SprCompileFlags.OtpNonActive
+            | SprCompileFlags.DateTime | SprCompileFlags.TextTransforms;
+
         public static string Resolve(PwEntry pwe, string value, PwDatabase db)
         {
             if (string.IsNullOrEmpty(value) || value.IndexOf('{') < 0) return value;
-            return SprEngine.Compile(value, new SprContext(pwe, db, SprCompileFlags.Deref, false, false));
+            return SprEngine.Compile(value, new SprContext(pwe, db, BrowserFlags, false, false));
+        }
+
+        /// <summary>
+        /// Wert wird beim Ausfüllen berechnet (Platzhalter wie {TIMEOTP}, außer einer reinen Referenz über die UUID, die
+        /// WriteThrough ins Original schreibt). Beim Aktualisieren nicht überschreiben: Sonst stünde danach der einmal
+        /// berechnete Wert im Eintrag und der Platzhalter wäre verloren (#66).
+        /// </summary>
+        public static bool IsComputed(PwEntry pwe, string value, PwDatabase db)
+        {
+            if (string.IsNullOrEmpty(value) || value.IndexOf('{') < 0 || UuidReference.IsMatch(value)) return false;
+            return Resolve(pwe, value, db) != value;
         }
 
         // Vom Browser kommende Werte dürfen keine Referenz enthalten: Sonst könnte eine Seite z. B. den Benutzernamen

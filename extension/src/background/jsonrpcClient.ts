@@ -249,10 +249,11 @@ export class jsonrpcClient {
         return responses?.[0]?.resultWrapper?.result ?? null;
     }
 
-    async getEntryFieldValue(uuid: string, dbFileName: string, name: string): Promise<string> {
+    // resolved: zum Ausfüllen und Kopieren mit aufgelösten Platzhaltern, sonst der gespeicherte Wert zum Bearbeiten (#66)
+    async getEntryFieldValue(uuid: string, dbFileName: string, name: string, resolved: boolean): Promise<string> {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return null;
-        const responses = await this.pluginClient.request([sessionManager], "GetEntryFieldValue", [uuid, dbFileName, name]);
+        const responses = await this.pluginClient.request([sessionManager], "GetEntryFieldValue", [uuid, dbFileName, name, resolved]);
         return responses?.[0]?.resultWrapper?.result ?? null;
     }
 

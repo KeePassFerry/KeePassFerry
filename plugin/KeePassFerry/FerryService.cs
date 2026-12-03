@@ -550,6 +550,23 @@ namespace KeePassFerry
             destination.CustomIconUuid = source.CustomIconUuid;
         }
 
+        /// <summary>
+        /// Benutzername und Passwort beim Aktualisieren übernehmen. Referenzen (#62) bleiben stehen, wie bei KeePassXC:
+        /// ein neues Passwort landet im Original, ein Benutzername als Referenz bleibt unverändert. Berechnete Werte
+        /// (#66) schickt die Erweiterung zum Speichern als gespeicherten Wert (StoredValue) zurück: übernommen wird, was ankommt.
+        /// </summary>
+        internal static void MergeCredentials(PwEntry destination, PwEntry source, PwDatabase db, bool protectUserName,
+            bool protectPassword)
+        {
+            string userName = source.Strings.ReadSafe(PwDefs.UserNameField);
+            string userNameTarget;
+            if (References.FindTarget(destination, PwDefs.UserNameField, db, out userNameTarget) == null)
+                destination.Strings.Set(PwDefs.UserNameField, new ProtectedString(protectUserName, userName));
+            string password = source.Strings.ReadSafe(PwDefs.PasswordField);
+            if (!References.WriteThrough(destination, PwDefs.PasswordField, password, db, protectPassword))
+                destination.Strings.Set(PwDefs.PasswordField, new ProtectedString(protectPassword, password));
+        }
+
         private void MergeEntries(PwEntry destination, PwEntry source, int urlMergeMode, PwDatabase db)
         {
             // We're updating the entry so can always convert the entry to v2 config format
@@ -567,17 +584,8 @@ namespace KeePassFerry
                 _host.Database.MemoryProtection.ProtectTitle, source.Strings.ReadSafe("Title")));
             destConfig.HttpRealm = sourceConfig.HttpRealm;
             MergeIcon(destination, source);
-            // Referenzen (#62) bleiben stehen, wie bei KeePassXC: ein neues Passwort landet im Original, ein Benutzername
-            // als Referenz bleibt unverändert
-            string userName = source.Strings.ReadSafe("UserName");
-            string userNameTarget;
-            if (References.FindTarget(destination, PwDefs.UserNameField, db, out userNameTarget) == null)
-                destination.Strings.Set("UserName", new ProtectedString(
-                    _host.Database.MemoryProtection.ProtectUserName, userName));
-            string password = source.Strings.ReadSafe("Password");
-            if (!References.WriteThrough(destination, PwDefs.PasswordField, password, db, _host.Database.MemoryProtection.ProtectPassword))
-                destination.Strings.Set("Password", new ProtectedString(
-                    _host.Database.MemoryProtection.ProtectPassword, password));
+            MergeCredentials(destination, source, db, _host.Database.MemoryProtection.ProtectUserName,
+                _host.Database.MemoryProtection.ProtectPassword);
             Field[] previousFields = destConfig.Fields;
             destConfig.Fields = sourceConfig.Fields;
             MoveExtraFieldsToStrings(destination, destConfig.Fields, previousFields, db);

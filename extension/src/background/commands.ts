@@ -114,7 +114,7 @@ export class KFCommands {
                 const found: Entry[] = (await ferry.findLogins(null, null, a.uuid, a.dbFileName, null, null)) ?? [];
                 value = Entry.getPasswordField(found.find(e => e.uuid === a.uuid))?.value ?? null;
             }
-            else value = await ferry.rpc.getEntryFieldValue(a.uuid, a.dbFileName, a.name);
+            else value = await ferry.rpc.getEntryFieldValue(a.uuid, a.dbFileName, a.name, true);
         } catch (e) {
             FerryLog.warn("Context menu value failed: " + e);
         }

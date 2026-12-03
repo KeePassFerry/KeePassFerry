@@ -4,7 +4,7 @@
              mit "Speichern", danach kommt der Schlüssel hinein -->
         <div v-if="editing" class="ferry-shell">
             <main class="ferry-body">
-                <Save1stParty :create-on-save="createOnSave" @cancel-clicked="cancelEditor" @saved-additions-only="resetSaveState" />
+                <Save1stParty :create-on-save="createOnSave" @cancel-clicked="cancelEditor" @saved-additions-only="editorSaved" />
             </main>
         </div>
         <v-main v-else>
@@ -311,6 +311,12 @@ export default {
             updated.pendingCreate = null;
             updated.additionDraft = null;
             this.updateSaveState(updated);
+        },
+        // Gespeichert: Popup schließen wie bisher (das Bearbeiten-Fenster schließt seit der Rückkehr zur Liste nicht
+        // mehr selbst; ohne window.close bliebe ein leeres Fenster stehen)
+        editorSaved: function () {
+            this.resetSaveState();
+            this.$nextTick(() => window.close());
         },
         // Abbrechen im Bearbeiten-Fenster: zurück zur Auswahl, der gefundene Schlüssel bleibt vorgemerkt
         cancelEditor: function () {

@@ -10,8 +10,9 @@ Plugin nur bei Einträgen mit dem Standard-Schlüssel (#43).
 */
 
 // Kopie des Eintrags mit neuem Passwort, in der Form, die das Plugin beim Aktualisieren erwartet
+// Übrige Felder mit ihrem gespeicherten Wert, damit berechnete Felder (Platzhalter, #66) nicht überschrieben werden
 export function entryWithNewPassword(entry: Entry, password: string, favicon: string = null): Entry {
-    const fields = (entry.fields ?? []).map(f => new Field({ ...f }));
+    const fields = (Entry.withStoredValues(entry).fields ?? []).map(f => new Field({ ...f }));
     const index = fields.findIndex(f => f.name === "KeePass password");
     const target = index >= 0 ? index : fields.findIndex(f => f.type === "password");
     if (target >= 0) {

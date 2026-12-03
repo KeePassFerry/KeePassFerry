@@ -16,9 +16,11 @@
                 <tabler-text-caption v-else class="ferry-ico" />
             </span>
             <span class="ferry-extra-open" role="button" tabindex="0" @click="showField(f)" @keyup.enter.stop="showField(f)">
-                <span class="ferry-extra-name">{{ f.name }}</span>
-                <span class="ferry-extra-value" :class="{ secret: f.isProtected }">{{ f.isProtected ? "••••••••" : f.value }}</span>
-                <v-tooltip location="top" activator="parent">{{ $i18n("ferry_attachment_show") }}</v-tooltip>
+                <span class="ferry-extra-name">{{ f.computedValue != null ? f.name + " · " + $i18n("ferry_value_computed") : f.name }}</span>
+                <span class="ferry-extra-value" :class="{ secret: f.isProtected }">{{ f.isProtected ? "••••••••" : f.computedValue ?? f.value }}</span>
+                <v-tooltip location="top" activator="parent">
+                    {{ f.computedValue != null ? $i18n("ferry_value_computed_hint", [f.value]) : $i18n("ferry_attachment_show") }}
+                </v-tooltip>
             </span>
             <button type="button" class="ferry-ib" :class="{ ok: copied === f.name }" :aria-label="$i18n('copy_value_to_clipboard')" @click="copyField(f)">
                 <tabler-check v-if="copied === f.name" class="ferry-ico" />
@@ -44,6 +46,8 @@
 
 <script lang="ts">
 import ExtraPreview from "./ExtraPreview.vue";
+import { mapState } from "pinia";
+import useStore from "../../store";
 import { copyStringToClipboard } from "../../common/copyStringToClipboard";
 import {
     canOpenExternally, formatSize, isImageName, loadAttachment, loadFieldValue, openAttachmentExternally, openNotesExternally, saveBlob
@@ -57,7 +61,7 @@ export default {
     emits: ["edit-extra"],
     data: () => ({
         notes: "",
-        fields: [] as { name: string; isProtected: boolean; value: string }[],
+        fields: [] as { name: string; isProtected: boolean; value: string; computedValue?: string }[],
         attachments: [] as { name: string; size: number }[],
         copied: null as string,
         error: null as string,
@@ -66,23 +70,33 @@ export default {
         preview: { open: false, title: "", blob: null as Blob, text: null as string, external: false, editKey: null as string }
     }),
     computed: {
+        ...mapState(useStore, ["KeePassDatabases"]),
         notesPreview: function (): string {
             const first = (this.notes ?? "").split(/\r?\n/).find(l => l.trim()) ?? "";
             return first.length > 80 ? first.slice(0, 80) + " …" : first;
         }
     },
-    mounted: async function () {
-        try {
-            const r = await chrome.runtime.sendMessage({ keepassferry: "getEntryExtras", uuid: this.uuid, dbFileName: this.dbFileName });
-            this.notes = (r?.notes ?? "").trim();
-            // Stringfelder, auf die ein Formularfeld verweist, stehen schon oben bei den Feldern zum Ausfüllen
-            this.fields = (r?.fields ?? []).filter((f: { linked?: boolean }) => !f.linked);
-            this.attachments = r?.attachments ?? [];
-        } catch (e) {
-            // ohne Zusatzbereich
+    // Nach dem Speichern eines Eintrags lädt die Erweiterung die Datenbanken neu: dann auch diese Liste
+    watch: {
+        KeePassDatabases: function () {
+            this.load();
         }
     },
+    mounted: function () {
+        this.load();
+    },
     methods: {
+        load: async function () {
+            try {
+                const r = await chrome.runtime.sendMessage({ keepassferry: "getEntryExtras", uuid: this.uuid, dbFileName: this.dbFileName });
+                this.notes = (r?.notes ?? "").trim();
+                // Alle Felder unter "Erweitert", auch die einem Feld der Seite zugeordneten (oben stehen nur Benutzername/Passwort)
+                this.fields = r?.fields ?? [];
+                this.attachments = r?.attachments ?? [];
+            } catch (e) {
+                // ohne Zusatzbereich
+            }
+        },
         isImage: isImageName,
         canOpenExternally,
         size: formatSize,
@@ -92,7 +106,8 @@ export default {
             setTimeout(() => (this.copied = null), 1500);
         },
         copyField: async function (f: { name: string; isProtected: boolean; value: string }) {
-            const value = f.isProtected ? await loadFieldValue(this.uuid, this.dbFileName, f.name) : f.value;
+            // Kopieren: immer der aufgelöste Wert, auch bei Platzhaltern (#66)
+            const value = await loadFieldValue(this.uuid, this.dbFileName, f.name, true);
             if (value === null || value === undefined) {
                 this.error = this.$i18n("ferry_extras_load_failed");
                 return;
@@ -131,7 +146,7 @@ export default {
         // Geschützte Werte (z. B. Wiederherstellungscodes) erst jetzt aus KeePass holen
         showField: async function (f: { name: string; isProtected: boolean; value: string }) {
             this.error = null;
-            const value = f.isProtected ? await loadFieldValue(this.uuid, this.dbFileName, f.name) : f.value ?? "";
+            const value = f.isProtected ? await loadFieldValue(this.uuid, this.dbFileName, f.name, false) : f.value ?? "";
             if (value === null || value === undefined) {
                 this.error = this.$i18n("ferry_extras_load_failed");
                 return;

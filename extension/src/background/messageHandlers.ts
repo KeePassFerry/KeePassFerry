@@ -121,7 +121,7 @@ export async function browserPopupMessageHandler(this: chrome.runtime.Port, msg:
                 configManager.current.saveFavicons && saveState.favicon && sameSite(faviconDomain, entryDomain)
                     ? saveState.favicon
                     : null;
-            if (saveState.favicon || saveState.faviconPageUrl) {
+            if ((saveState.favicon || saveState.faviconPageUrl) && !msg.editorResetsState) {
                 ferry.store.updateSaveState({ ...saveState, favicon: null, faviconPageUrl: null });
             }
 
