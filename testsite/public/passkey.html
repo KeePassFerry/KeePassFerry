@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <link rel="icon" href="favicon.png" type="image/png">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Passkey – Spielwiese</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="kopf">
+        <a class="marke" href="index.html">Spielwiese</a>
+        <nav>
+            <a href="index.html">Übersicht</a>
+            <a href="login.html">Anmelden</a>
+            <a href="registrieren.html">Registrieren</a>
+            <a href="konto.html">Kundenkonto</a>
+        </nav>
+    </header>
+    <p class="warnung">Nur zum Testen auf diesem Rechner – hier keine echten Zugangsdaten eingeben.</p>
+    <main>
+        <section class="karte">
+            <h1>Passkey</h1>
+            <p class="leise">Wie eine Website mit Passkeys: registrieren legt einen Passkey an, anmelden fragt ohne
+                Benutzernamen nach einem (wie „Mit Passkey anmelden“). Die Seite prüft die Antwort selbst, wie es ein
+                Server täte: Signatur, Herausforderung und Herkunft. Die Passkeys dieser Seite stehen nur in diesem
+                Browser (localStorage).</p>
+            <p id="adresse-falsch" class="meldung" style="background:#fdecea;color:var(--fehler)" hidden>
+                Passkeys gehen nicht unter einer IP-Adresse. Öffne die Seite unter
+                <a id="adresse-link" href="#"></a>.</p>
+
+            <h2>Registrieren</h2>
+            <form id="registrieren">
+                <label for="name">E-Mail-Adresse</label>
+                <input type="email" id="name" name="username" autocomplete="username" value="passkey@spielwiese.test" required>
+                <div><button type="submit">Passkey anlegen</button></div>
+            </form>
+
+            <h2>Anmelden</h2>
+            <div><button type="button" id="anmelden" class="haupt">Mit Passkey anmelden</button></div>
+
+            <p id="hinweis" class="meldung" role="status" hidden></p>
+            <p id="fehler" class="meldung" role="alert" hidden></p>
+
+            <h2>Passkeys dieser Seite</h2>
+            <table>
+                <thead><tr><th>Benutzer</th><th>Angelegt</th><th>Zuletzt benutzt</th><th></th></tr></thead>
+                <tbody id="liste"></tbody>
+            </table>
+            <p class="leise">RP-ID (Website-Kennung): <code id="rpid"></code></p>
+        </section>
+    </main>
+    <script>
+        const SPEICHER = "spielwiese-passkeys";
+        const rpId = location.hostname;
+        const $ = s => document.querySelector(s);
+
+        // IP-Adressen sind als RP-ID verboten; localhost und *.localhost gelten ohne HTTPS als sichere Herkunft
+        if (/^\d+\.\d+\.\d+\.\d+$/.test(rpId) || rpId.includes(":")) {
+            const ziel = location.protocol + "//spielwiese.localhost:" + location.port + location.pathname;
+            $("#adresse-link").href = ziel;
+            $("#adresse-link").textContent = ziel;
+            $("#adresse-falsch").hidden = false;
+        }
+        $("#rpid").textContent = rpId;
+
+        const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        const fromB64url = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")), c => c.charCodeAt(0));
+        const zufall = n => crypto.getRandomValues(new Uint8Array(n));
+        const laden = () => { try { return JSON.parse(localStorage.getItem(SPEICHER) ?? "[]"); } catch (e) { return []; } };
+        const speichern = l => localStorage.setItem(SPEICHER, JSON.stringify(l));
+        const zeit = t => t ? new Date(t).toLocaleString("de-DE") : "–";
+
+        function melden(text, fehler) {
+            $("#hinweis").hidden = !!fehler;
+            $("#fehler").hidden = !fehler;
+            (fehler ? $("#fehler") : $("#hinweis")).textContent = text;
+        }
+
+        function zeigen() {
+            const liste = laden();
+            $("#liste").innerHTML = "";
+            if (!liste.length) {
+                $("#liste").innerHTML = '<tr><td colspan="4" class="leise">Noch keiner angelegt.</td></tr>';
+                return;
+            }
+            for (const p of liste) {
+                const tr = document.createElement("tr");
+                tr.innerHTML = "<td></td><td></td><td></td><td><button type='button'>Entfernen</button></td>";
+                tr.children[0].textContent = p.name;
+                tr.children[1].textContent = zeit(p.angelegt);
+                tr.children[2].textContent = zeit(p.benutzt);
+                tr.querySelector("button").onclick = () => {
+                    speichern(laden().filter(x => x.id !== p.id));
+                    melden("Passkey von " + p.name + " auf der Seite entfernt (in KeePass bleibt er).", false);
+                    zeigen();
+                };
+                $("#liste").appendChild(tr);
+            }
+        }
+
+        $("#registrieren").addEventListener("submit", async e => {
+            e.preventDefault();
+            const name = $("#name").value.trim();
+            try {
+                const cred = await navigator.credentials.create({
+                    publicKey: {
+                        rp: { id: rpId, name: "Spielwiese" },
+                        user: { id: zufall(16), name, displayName: name },
+                        challenge: zufall(32),
+                        pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+                        authenticatorSelection: { residentKey: "required", userVerification: "preferred" },
+                        excludeCredentials: laden().map(p => ({ type: "public-key", id: fromB64url(p.id) })),
+                        timeout: 120000
+                    }
+                });
+                const spki = cred.response.getPublicKey?.();
+                const alg = cred.response.getPublicKeyAlgorithm?.();
+                if (!spki || (alg !== -7 && alg !== -257)) throw new Error("Antwort ohne öffentlichen Schlüssel (getPublicKey)");
+                const liste = laden();
+                liste.push({ id: b64url(cred.rawId), name, publicKey: b64url(spki), alg, angelegt: Date.now(), benutzt: null });
+                speichern(liste);
+                melden("Passkey für " + name + " angelegt.", false);
+                zeigen();
+            } catch (err) {
+                melden("Registrieren fehlgeschlagen: " + (err?.name ? err.name + " – " : "") + (err?.message ?? err), true);
+            }
+        });
+
+        // ECDSA-Signaturen kommen DER-kodiert; WebCrypto erwartet r‖s mit je 32 Byte
+        function derZuRoh(der) {
+            let i = 2;
+            const teil = () => {
+                if (der[i++] !== 0x02) throw new Error("Signatur nicht lesbar");
+                const len = der[i++];
+                let v = der.slice(i, i + len);
+                i += len;
+                while (v.length > 32 && v[0] === 0) v = v.slice(1);
+                const out = new Uint8Array(32);
+                out.set(v, 32 - v.length);
+                return out;
+            };
+            const r = teil();
+            const s = teil();
+            const raw = new Uint8Array(64);
+            raw.set(r, 0);
+            raw.set(s, 32);
+            return raw;
+        }
+
+        $("#anmelden").addEventListener("click", async () => {
+            const challenge = zufall(32);
+            try {
+                const cred = await navigator.credentials.get({
+                    publicKey: { challenge, rpId, userVerification: "preferred", timeout: 120000 }
+                });
+                const liste = laden();
+                const p = liste.find(x => x.id === b64url(cred.rawId));
+                if (!p) throw new Error("Diesen Passkey kennt die Seite nicht (hier nicht registriert)");
+                const client = JSON.parse(new TextDecoder().decode(cred.response.clientDataJSON));
+                if (client.type !== "webauthn.get") throw new Error("falscher Typ: " + client.type);
+                if (client.challenge !== b64url(challenge)) throw new Error("Herausforderung passt nicht");
+                if (client.origin !== location.origin) throw new Error("Herkunft passt nicht: " + client.origin);
+                const authData = new Uint8Array(cred.response.authenticatorData);
+                const rpHash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rpId)));
+                if (rpHash.some((b, k) => b !== authData[k])) throw new Error("RP-ID-Prüfsumme passt nicht");
+                if (!(authData[32] & 0x01)) throw new Error("Benutzer nicht anwesend (UP fehlt)");
+                const clientHash = new Uint8Array(await crypto.subtle.digest("SHA-256", cred.response.clientDataJSON));
+                const signiert = new Uint8Array(authData.length + clientHash.length);
+                signiert.set(authData, 0);
+                signiert.set(clientHash, authData.length);
+                const sig = new Uint8Array(cred.response.signature);
+                const ok = p.alg === -7
+                    ? await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" },
+                        await crypto.subtle.importKey("spki", fromB64url(p.publicKey), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]),
+                        derZuRoh(sig), signiert)
+                    : await crypto.subtle.verify({ name: "RSASSA-PKCS1-v1_5" },
+                        await crypto.subtle.importKey("spki", fromB64url(p.publicKey), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]),
+                        sig, signiert);
+                if (!ok) throw new Error("Signatur ungültig");
+                p.benutzt = Date.now();
+                speichern(liste);
+                melden("Angemeldet als " + p.name + " – Signatur, Herausforderung und Herkunft geprüft.", false);
+                zeigen();
+            } catch (err) {
+                melden("Anmelden fehlgeschlagen: " + (err?.name ? err.name + " – " : "") + (err?.message ?? err), true);
+            }
+        });
+
+        zeigen();
+    </script>
+</body>
+</html>
