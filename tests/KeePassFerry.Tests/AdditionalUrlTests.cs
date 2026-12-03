@@ -27,6 +27,16 @@ namespace KeePassFerry.Tests
             return FerryService.BestMatchAccuracyForAnyURL(entry, new EntryConfigv2(), pageUrl, URLSummary.FromURL(pageUrl), method);
         }
 
+        // #65: Eintrag mit www, Seite ohne www (cryptopro.ru)
+        [TestMethod]
+        public void WwwEntry_MatchesPageWithoutWww_AtDomainAccuracy()
+        {
+            PwEntry entry = Entry("https://www.cryptopro.ru/");
+            const string page = "https://cryptopro.ru/update/csp/50/13840/CryptoPro-5.0.13840.exe";
+            Assert.AreEqual(MatchAccuracy.Domain, Match(entry, page, MatchAccuracyMethod.Domain));
+            Assert.AreEqual(MatchAccuracy.None, Match(entry, page, MatchAccuracyMethod.Hostname));
+        }
+
         [TestMethod]
         public void ReadsKp2aAndUrlPrefixedFields_ButNotTheMainUrlOrOtherFields()
         {

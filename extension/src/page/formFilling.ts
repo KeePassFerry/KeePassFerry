@@ -23,6 +23,7 @@ import { findInputsInOpenShadowRoots, isHostedInForm } from "./shadowDom";
 import { httpsEntryOnHttpPage } from "../common/insecurePage";
 import { isEditable } from "./OtpFields";
 import { passwordStepHidden } from "./hiddenPasswordStep";
+import { isVisible as isReallyVisible } from "./visibility";
 import { pageDiag } from "./ferryDiagPage";
 import { utils } from "../common/utils";
 import { fieldHasValue } from "../common/secrets";
@@ -63,11 +64,32 @@ export class FormFilling {
 
     // Should really make this private and call indirectly but I'm wary of all performance overheads wrt DOM mutation observers
     public formFinderTimer: number = null;
-    // Automatisches Ausfüllen wartet auf ein noch unsichtbares Anmeldeformular (z. B. hinter "Anmelden"):
-    // die Seite sucht dann nach Klicks erneut (page.ts)
-    public hiddenLoginPending = false;
-    // Letzte Suche fand ein Formular, dessen Passwortfeld noch unsichtbar ist (#63): nach Klicks erneut suchen
-    public hiddenPasswordPending = false;
+    // Felder der Formulare beim letzten Suchen und ob sie sichtbar waren. Neue oder entfernte Felder meldet der
+    // MutationObserver (page.ts). Dass ein vorhandenes Feld nur ein- oder ausgeblendet wird (z. B. das Passwortfeld nach
+    // "Weiter", #63, oder ein "Anmelden"-Menü) meldet der IntersectionObserver; dann neu suchen, wenn sich die
+    // Sichtbarkeit wirklich geändert hat (Scrollen löst ihn auch aus, ändert sie aber nicht)
+    private watchedFields: { el: HTMLElement; visible: boolean }[] = [];
+    private visibilityObserver: IntersectionObserver = null;
+    private visibilityCheckTimer: number = null;
+
+    private watchFieldVisibility() {
+        this.visibilityObserver?.disconnect();
+        this.visibilityObserver = null;
+        if (typeof IntersectionObserver === "undefined" || this.watchedFields.length === 0) return;
+        this.visibilityObserver = new IntersectionObserver(() => {
+            if (this.visibilityCheckTimer !== null) return;
+            this.visibilityCheckTimer = window.setTimeout(() => {
+                this.visibilityCheckTimer = null;
+                if (this.formFinderTimer === null && this.fieldVisibilityChanged()) this.findMatchesInThisFrame();
+            }, 300);
+        });
+        for (const f of this.watchedFields) this.visibilityObserver.observe(f.el);
+    }
+
+    public fieldVisibilityChanged(): boolean {
+        return this.watchedFields.some(f => f.el.isConnected && isReallyVisible(f.el) !== f.visible);
+    }
+
 
     private semanticWhitelistCache;
     private semanticBlacklistCache;
@@ -296,11 +318,11 @@ export class FormFilling {
             score += 30;
         }
 
-        if (
-            isVisible === undefined &&
-            this.formUtils.isDOMElementVisible(matchedField.DOMelement)
-        ) {
-            isVisible = true;
+        // Sichtbar wie überall sonst (visibility.ts): ein Feld außerhalb des Bildschirms oder durchsichtig bekommt keinen
+        // Bonus. Sonst landete der Benutzername bei gleicher Punktzahl im unsichtbaren Köderfeld vor dem echten Feld
+        // (signin.ea.com, #63); wie Bitwarden (dom-element-visibility.service.ts: außerhalb des Bildschirms, Deckkraft < 0,1)
+        if (isVisible === undefined) {
+            isVisible = isReallyVisible(matchedField.DOMelement as HTMLElement);
         }
 
         score += isVisible ? 35 : 0;
@@ -631,7 +653,7 @@ export class FormFilling {
 
         this.initMatchResult(behaviour);
         this.matchResult.forms = forms;
-        this.hiddenPasswordPending = false;
+        this.watchedFields = [];
 
         const conf = configManager.siteConfigFor(url.href);
 
@@ -665,13 +687,14 @@ export class FormFilling {
             }
             const usernameIndex = scanResult.actualUsernameIndex;
             const otherFields = scanResult.otherFields;
-            // Passwortfeld erst nach "Weiter" eingeblendet (#63): erster Schritt ohne Passwort, nach Klicks neu suchen
+            for (const f of [...(otherFields ?? []), ...(scanResult.pwFields ?? [])]) {
+                const el = f?.DOMelement as HTMLElement;
+                if (el instanceof HTMLElement) this.watchedFields.push({ el, visible: isReallyVisible(el) });
+            }
+            // Passwortfeld erst nach "Weiter" eingeblendet (#63): erster Schritt ohne Passwort
             let passwordFields = scanResult.pwFields;
             const firstStep = passwordStepHidden(passwordFields, otherFields, usernameIndex);
-            if (firstStep) {
-                passwordFields = [];
-                this.hiddenPasswordPending = true;
-            }
+            if (firstStep) passwordFields = [];
 
             // We want to fill in this form if we find a password field but first
             // we check whether any whitelist or blacklist entries must override that behaviour
@@ -751,6 +774,8 @@ export class FormFilling {
                 this.findLoginOp.formIndexes.push(i);
             }
         } // end of form for loop
+
+        this.watchFieldVisibility();
 
         // Search for matching entries for the relevant URL. This request is asynchronous.
         // Nach der Schleife, damit die Sichtbarkeit aller Formulare bekannt ist
@@ -1306,7 +1331,6 @@ export class FormFilling {
                         this.Logger.info("Not auto-filling an invisible login form (yet)");
                         action.fill = false;
                         action.submit = false;
-                        this.hiddenLoginPending = true;
                     }
                 }
 
@@ -1323,7 +1347,6 @@ export class FormFilling {
                 }
 
                 if (action.fill || matchResult.mustAutoFillForm) {
-                    this.hiddenLoginPending = false;
                     this.Logger.debug("Going to auto-fill a form");
 
                     const features = this.store.state.KeePassDatabases.find(
@@ -1350,6 +1373,13 @@ export class FormFilling {
                         automated,
                         locatorOnly
                     );
+                    // Welche Felder gefüllt wurden (ohne Inhalt): zeigt, ob ein Wert in einem unsichtbaren Feld gelandet ist
+                    const describeFilled = (f: FilledField) => ({ id: f.id, name: f.name, sichtbar: isReallyVisible(f.DOMelement as HTMLElement) });
+                    pageDiag("ausgefüllt", {
+                        automatisch: automated,
+                        felder: (lastFilledOther ?? []).map(describeFilled),
+                        passwortfelder: (lastFilledPasswords ?? []).map(describeFilled)
+                    });
                     matchResult.formReadyForSubmit = true;
                     matchResult.lastFilledPasswords = lastFilledPasswords;
                     matchResult.lastFilledOther = lastFilledOther;

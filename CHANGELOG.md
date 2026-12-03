@@ -2,6 +2,16 @@
 
 English · [Deutsch](#deutsch)
 
+## Unreleased
+
+- signin.ea.com (#63): the user name sometimes went into an invisible decoy field placed off-screen before the real
+  email field, so choosing the entry in the list filled nothing visible. Fields outside the screen or fully transparent
+  no longer count as visible when choosing where to fill (as in Bitwarden); they only receive a value if the entry
+  stores them as its target. The diagnostic log now lists which fields were filled (without contents).
+- The list at the field icon sometimes opened empty: since 1.0.45 every click on a page with a hidden password field
+  started a new search, which briefly cleared the list. Pages are now searched again only when a field of a login form
+  is actually shown or hidden (reported by the browser), also for login forms behind a "Sign in" menu.
+
 ## 1.0.45 – 2026-12-02
 
 - Sign-in pages whose password field is already in the form but only shown after "Next" (e.g. signin.ea.com): the
@@ -763,6 +773,17 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## Unveröffentlicht
+
+- signin.ea.com (#63): Der Benutzername landete manchmal in einem unsichtbaren Köderfeld außerhalb des Bildschirms vor
+  dem echten E-Mail-Feld, deshalb füllte die Auswahl des Eintrags in der Liste nichts Sichtbares aus. Felder außerhalb
+  des Bildschirms oder ganz durchsichtig gelten bei der Wahl des Zielfelds nicht mehr als sichtbar (wie bei Bitwarden);
+  sie bekommen nur noch einen Wert, wenn der Eintrag sie als Ziel gespeichert hat. Das Diagnoseprotokoll nennt jetzt,
+  welche Felder ausgefüllt wurden (ohne Inhalt).
+- Die Liste am Feldsymbol war manchmal leer: Seit 1.0.45 startete auf Seiten mit verstecktem Passwortfeld jeder Klick
+  eine neue Suche, die die Liste kurz leerte. Neu gesucht wird jetzt nur, wenn ein Feld eines Anmeldeformulars
+  tatsächlich ein- oder ausgeblendet wird (meldet der Browser), auch bei Formularen hinter einem „Anmelden“-Menü.
 
 ## 1.0.45 – 02.12.2026
 

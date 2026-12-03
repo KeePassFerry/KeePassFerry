@@ -132,15 +132,6 @@ if (document.body) {
         );
     }
 
-    // Ein noch unsichtbares Anmeldeformular wird oft erst nach einem Klick eingeblendet (z. B. "Anmelden"-Menü):
-    // dann erneut suchen und, sobald es sichtbar ist, ausfüllen
-    const onInteraction = () => {
-        if (!(formFilling?.hiddenLoginPending || formFilling?.hiddenPasswordPending) || formFilling.formFinderTimer !== null) return;
-        formFilling.formFinderTimer = window.setTimeout(() => formFilling.findMatchesInThisFrame(), 800);
-    };
-    document.addEventListener("click", onInteraction, true);
-    document.addEventListener("focusin", onInteraction, true);
-
     function matchFinder(uri: string, visible: boolean) {
         Port.postMessage({ findMatches: { uri, visible } });
         // Gesperrt: nicht von selbst entsperren, sondern Gesperrt-Symbol an den Anmeldefeldern zeigen
