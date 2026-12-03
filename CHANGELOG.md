@@ -2,7 +2,7 @@
 
 English · [Deutsch](#deutsch)
 
-## Unreleased
+## 1.0.46 – 2026-12-03
 
 - #64: Fields added to an entry (e.g. customer number, postcode) now also get the "Fill into page" button in the
   popup when the page shows the field they belong to, as user name, password and code already did. Protected values
@@ -791,7 +791,7 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 
 # Deutsch
 
-## Unveröffentlicht
+## 1.0.46 – 03.12.2026
 
 - #64: Eigene Felder eines Eintrags (z. B. Kundennummer, Postleitzahl) bekommen im Popup jetzt ebenfalls den Knopf
   „In die Seite eintragen“, sobald die Seite das zugehörige Feld zeigt – wie bisher Benutzername, Passwort und Code.

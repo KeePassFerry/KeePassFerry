@@ -2232,6 +2232,30 @@
     "message": "After unlocking, the entries appear right away. \"Start KeePass\" also unlocks, and after closing KeePass the popup offers \"Start KeePass\" again.",
     "description": "KeePassFerry"
   },
+  "ferry_news_1_0_46_1_title": {
+    "message": "Placeholders resolved again",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_46_1_text": {
+    "message": "Placeholders such as {TIMEOTP} or {T-CONV} are calculated again when filling in and copying, as in KeePassXC. Editing keeps the stored placeholder; the popup marks such values as \"calculated\".",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_46_2_title": {
+    "message": "Fill your own fields into the page",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_46_2_text": {
+    "message": "Fields you added to an entry (e.g. customer number, postcode) now also have the \"Fill into page\" button in the popup as soon as the page shows the field.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_46_3_title": {
+    "message": "More reliable filling",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_46_3_text": {
+    "message": "Hidden decoy fields outside the screen no longer receive the user name (e.g. EA), and the list at the field icon no longer stays empty.",
+    "description": "KeePassFerry"
+  },
   "ferry_news_1_0_40_1_title": {
     "message": "First pairing only when unlocked",
     "description": "KeePassFerry"

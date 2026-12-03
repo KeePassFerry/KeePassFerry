@@ -2232,6 +2232,30 @@
         "message": "Nach dem Entsperren erscheinen die Einträge sofort. „KeePass starten“ entsperrt gleich mit, und nach dem Beenden bietet das Popup wieder „KeePass starten“ an.",
         "description": "KeePassFerry"
     },
+    "ferry_news_1_0_46_1_title": {
+        "message": "Platzhalter wieder aufgelöst",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_46_1_text": {
+        "message": "Platzhalter wie {TIMEOTP} oder {T-CONV} werden beim Ausfüllen und Kopieren wieder berechnet, wie in KeePassXC. Bearbeitet wird der gespeicherte Platzhalter; im Popup steht „berechnet“ dabei.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_46_2_title": {
+        "message": "Eigene Felder in die Seite eintragen",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_46_2_text": {
+        "message": "Felder, die du einem Eintrag hinzugefügt hast (z. B. Kundennummer, PLZ), haben im Popup jetzt auch den Knopf „In die Seite eintragen“, sobald die Seite das Feld zeigt.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_46_3_title": {
+        "message": "Ausfüllen zuverlässiger",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_46_3_text": {
+        "message": "Versteckte Köderfelder außerhalb des Bildschirms bekommen keinen Benutzernamen mehr (z. B. EA), und die Liste am Feldsymbol bleibt nicht mehr leer.",
+        "description": "KeePassFerry"
+    },
     "ferry_news_1_0_40_1_title": {
         "message": "Erste Kopplung nur entsperrt",
         "description": "KeePassFerry"
