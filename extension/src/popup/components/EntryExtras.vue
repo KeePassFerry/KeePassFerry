@@ -22,6 +22,11 @@
                     {{ f.computedValue != null ? $i18n("ferry_value_computed_hint", [f.value]) : $i18n("ferry_attachment_show") }}
                 </v-tooltip>
             </span>
+            <button v-if="onPage.includes(f.name)" type="button" class="ferry-ib" :class="{ ok: filled === f.name }" :aria-label="$i18n('ferry_fill_into_page')" @click="fillField(f)">
+                <tabler-check v-if="filled === f.name" class="ferry-ico" />
+                <tabler-arrow-bar-to-down v-else class="ferry-ico" />
+                <v-tooltip location="start" activator="parent">{{ $i18n("ferry_fill_into_page") }}</v-tooltip>
+            </button>
             <button type="button" class="ferry-ib" :class="{ ok: copied === f.name }" :aria-label="$i18n('copy_value_to_clipboard')" @click="copyField(f)">
                 <tabler-check v-if="copied === f.name" class="ferry-ico" />
                 <tabler-copy v-else class="ferry-ico" />
@@ -52,6 +57,7 @@ import { copyStringToClipboard } from "../../common/copyStringToClipboard";
 import {
     canOpenExternally, formatSize, isImageName, loadAttachment, loadFieldValue, openAttachmentExternally, openNotesExternally, saveBlob
 } from "../extras";
+import { fillCustomField, pageHasTargets } from "../pageFields";
 
 // Aufgeklappter Eintrag: Notiz, eigene Felder (z. B. Wiederherstellungscodes) und Anhänge des Eintrags.
 // Geschützte Werte und Anhänge werden erst auf Klick aus KeePass geholt.
@@ -61,7 +67,10 @@ export default {
     emits: ["edit-extra"],
     data: () => ({
         notes: "",
-        fields: [] as { name: string; isProtected: boolean; value: string; computedValue?: string }[],
+        fields: [] as { name: string; isProtected: boolean; value: string; computedValue?: string; fieldId?: string; fieldName?: string }[],
+        // Felder, deren zugeordnetes Feld die Seite gerade sichtbar hat: dort "In die Seite eintragen" (#64)
+        onPage: [] as string[],
+        filled: null as string,
         attachments: [] as { name: string; size: number }[],
         copied: null as string,
         error: null as string,
@@ -93,6 +102,9 @@ export default {
                 // Alle Felder unter "Erweitert", auch die einem Feld der Seite zugeordneten (oben stehen nur Benutzername/Passwort)
                 this.fields = r?.fields ?? [];
                 this.attachments = r?.attachments ?? [];
+                const linked = this.fields.filter(f => f.fieldId || f.fieldName);
+                const found = await pageHasTargets(linked.map(f => ({ id: f.fieldId, name: f.fieldName })));
+                this.onPage = linked.filter((_, i) => found[i]).map(f => f.name);
             } catch (e) {
                 // ohne Zusatzbereich
             }
@@ -104,6 +116,15 @@ export default {
             await copyStringToClipboard(value);
             this.copied = key;
             setTimeout(() => (this.copied = null), 1500);
+        },
+        fillField: async function (f: { name: string; fieldId?: string; fieldName?: string }) {
+            this.error = null;
+            if (!(await fillCustomField(this.uuid, this.dbFileName, f.name, { id: f.fieldId, name: f.fieldName }))) {
+                this.error = this.$i18n("ferry_extras_load_failed");
+                return;
+            }
+            this.filled = f.name;
+            setTimeout(() => (this.filled = null), 1500);
         },
         copyField: async function (f: { name: string; isProtected: boolean; value: string }) {
             // Kopieren: immer der aufgelöste Wert, auch bei Platzhaltern (#66)

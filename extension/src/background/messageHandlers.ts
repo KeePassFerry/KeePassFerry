@@ -635,7 +635,7 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
         onContextField(msg.queryId, msg.contextField);
     }
     if (msg.fieldsAvailable && msg.queryId) {
-        onFieldsAvailable(msg.queryId, msg.fieldsAvailable);
+        onFieldsAvailable(msg.queryId, msg.fieldsAvailable, msg.targetsFound);
     }
     if (msg.action === Action.DismissOtpSetup) {
         dismissOtpSetup(this.sender.tab.id);

@@ -207,18 +207,16 @@ namespace KeePassFerry
             PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
             if (entry == null) return null;
 
-            // Stringfelder, auf die ein Formularfeld verweist: Die Erweiterung zeigt sie schon bei den Feldern zum Ausfüllen
-            var linked = new System.Collections.Generic.HashSet<string>();
-            EntryConfigv2 conf = entry.GetFerryConfigNormalised(MatchAccuracySettings.Default);
-            if (conf != null && conf.Fields != null)
-                foreach (Field f in conf.Fields)
-                    if (f != null && !string.IsNullOrEmpty(f.ValuePath) && f.ValuePath != ".") linked.Add(f.ValuePath);
+            var linked = PageFieldsByString(entry.GetFerryConfigNormalised(MatchAccuracySettings.Default));
 
             var fields = new System.Collections.Generic.List<EntryExtraField>();
             foreach (var kv in entry.Strings)
             {
                 if (IsReservedStringName(kv.Key)) continue;
                 string value = kv.Value.IsProtected ? null : kv.Value.ReadString();
+                Field pageField;
+                string fieldId = null, fieldName = null;
+                if (linked.TryGetValue(kv.Key, out pageField)) FieldTarget(pageField, out fieldId, out fieldName);
                 fields.Add(new EntryExtraField
                 {
                     name = kv.Key,
@@ -226,7 +224,9 @@ namespace KeePassFerry
                     value = value,
                     // Aus Platzhaltern berechnet (#66): angezeigt wird der berechnete Wert, bearbeitet der gespeicherte
                     computedValue = value != null && References.IsComputed(entry, value, db) ? References.Resolve(entry, value, db) : null,
-                    linked = linked.Contains(kv.Key)
+                    linked = pageField != null,
+                    fieldId = fieldId,
+                    fieldName = fieldName
                 });
             }
             var attachments = new System.Collections.Generic.List<EntryExtraAttachment>();
@@ -677,6 +677,20 @@ namespace KeePassFerry
             return null;
         }
 
+        /// <summary>
+        /// Stringfelder unter "Erweitert", denen ein Feld der Seite zugeordnet ist, mit diesem Feld. An dessen Kennung
+        /// (id/name) zeigt die Erweiterung "In die Seite eintragen" (#64).
+        /// </summary>
+        internal static System.Collections.Generic.Dictionary<string, Field> PageFieldsByString(EntryConfigv2 conf)
+        {
+            var linked = new System.Collections.Generic.Dictionary<string, Field>();
+            if (conf == null || conf.Fields == null) return linked;
+            foreach (Field f in conf.Fields)
+                if (f != null && !string.IsNullOrEmpty(f.ValuePath) && f.ValuePath != "." && !linked.ContainsKey(f.ValuePath))
+                    linked.Add(f.ValuePath, f);
+            return linked;
+        }
+
         private static bool SameFieldTarget(Field a, Field b)
         {
             string aId, aName, bId, bName;
@@ -685,7 +699,7 @@ namespace KeePassFerry
             return (!string.IsNullOrEmpty(aId) && aId == bId) || (!string.IsNullOrEmpty(aName) && aName == bName);
         }
 
-        private static void FieldTarget(Field field, out string id, out string name)
+        internal static void FieldTarget(Field field, out string id, out string name)
         {
             id = null;
             name = null;
@@ -1092,6 +1106,9 @@ namespace KeePassFerry
         public string computedValue;
         // Ein Formularfeld des Eintrags verweist auf dieses Stringfeld
         public bool linked;
+        // Kennung des zugeordneten Feldes der Seite (HTML id bzw. name), null ohne Zuordnung
+        public string fieldId;
+        public string fieldName;
     }
 
     public class EntryExtraAttachment

@@ -286,11 +286,13 @@ export function kpfFilledHow(el: HTMLInputElement): string {
     return filled && el.value && filled.value === el.value ? filled.how : null;
 }
 
-export function setValue(el: HTMLInputElement, value: string, how = "popup") {
-    markKpfFilled(el, value, how);
+export function setValue(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, value: string, how = "popup") {
+    markKpfFilled(el as HTMLInputElement, value, how);
     el.focus();
-    // Über den nativen Setter, damit React/Vue die Änderung mitbekommen
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    // Über den nativen Setter des jeweiligen Elementtyps, damit React/Vue die Änderung mitbekommen
+    const proto =
+        el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
     if (setter) setter.call(el, value);
     else el.value = value;
     el.dispatchEvent(new Event("input", { bubbles: true }));

@@ -103,6 +103,10 @@ export interface AddonMessage {
     contextField?: ContextFieldResult;
     fillKind?: PageFieldKind;
     fillValue?: string;
+    // Eigene Felder des Eintrags (#64): welche davon die Seite sichtbar hat, und eines davon füllen
+    queryTargets?: PageFieldTarget[];
+    targetsFound?: boolean[];
+    fillTarget?: PageFieldTarget;
     // Passwort-Generator per Rechtsklick in ein Eingabefeld geöffnet: "Einsetzen" anbieten bzw. ausführen
     canInsert?: boolean;
     insertGeneratedPassword?: string;
@@ -117,3 +121,8 @@ export interface ContextFieldResult {
 
 export type PageFieldKind = "username" | "password" | "otp";
 export type PageFieldKinds = Record<PageFieldKind, boolean>;
+// Feld der Seite, dem ein eigenes Feld des Eintrags zugeordnet ist (HTML id bzw. name)
+export interface PageFieldTarget {
+    id?: string;
+    name?: string;
+}

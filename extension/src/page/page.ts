@@ -12,7 +12,7 @@ import { Port } from "../common/port";
 import { showSaveNotice, hideSaveNotice } from "./SaveNotice";
 import { offerPasswordUpdateNotice, cancelPasswordUpdateNotice, withdrawSaveNotice } from "./passwordUpdateNotice";
 import { OtpFields } from "./OtpFields";
-import { availableFieldKinds, describeContextTarget, fillContextTarget, fillFieldKind, trackContextTarget } from "./fieldFill";
+import { availableFieldKinds, describeContextTarget, fillContextTarget, fillFieldKind, fillTargetField, findTargetField, trackContextTarget } from "./fieldFill";
 import { pageDiag } from "./ferryDiagPage";
 import { capturePageAnalysis } from "./pageAnalysis";
 import NonReactiveStore from "../store/NonReactiveStore";
@@ -411,9 +411,15 @@ if (document.body) {
 
             // Popup: welche Felder hat dieser Frame, und einzelnes Feld füllen
             if (m.action == Action.QueryFields) {
-                Port.postMessage({ queryId: m.queryId, fieldsAvailable: availableFieldKinds(otpFields.hasTarget()) } as AddonMessage);
+                Port.postMessage({
+                    queryId: m.queryId,
+                    fieldsAvailable: availableFieldKinds(otpFields.hasTarget()),
+                    targetsFound: (m.queryTargets ?? []).map(t => !!findTargetField(t))
+                } as AddonMessage);
             }
-            if (m.action == Action.FillField && m.fillKind) {
+            if (m.action == Action.FillField && m.fillTarget) {
+                fillTargetField(m.fillTarget, m.fillValue);
+            } else if (m.action == Action.FillField && m.fillKind) {
                 if (m.fillKind === "otp") {
                     if (m.otpCode) otpFields.fillFromPopup(m.otpCode, m.otpRemaining, m.otpPeriod);
                 } else {

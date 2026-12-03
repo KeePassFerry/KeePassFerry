@@ -390,10 +390,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
                 : Promise.resolve({ status: "invalid" });
             break;
         case "pageFields":
-            work = queryPageFields(ferry.foregroundTabId);
+            work = queryPageFields(ferry.foregroundTabId, msg.targets ?? []);
             break;
         case "fillField":
-            work = fillPageField(ferry.foregroundTabId, msg.kind, msg.uuid, msg.dbFileName, msg.value);
+            work = fillPageField(ferry.foregroundTabId, msg.kind, msg.uuid, msg.dbFileName, msg.value, msg.custom);
             break;
         case "retryPairing":
             ferry.rpc.pluginClient.nativeSessionManager.retryPairing();

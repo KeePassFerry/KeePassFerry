@@ -4,6 +4,9 @@ English · [Deutsch](#deutsch)
 
 ## Unreleased
 
+- #64: Fields added to an entry (e.g. customer number, postcode) now also get the "Fill into page" button in the
+  popup when the page shows the field they belong to, as user name, password and code already did. Protected values
+  and placeholders are filled resolved.
 - signin.ea.com (#63): the user name sometimes went into an invisible decoy field placed off-screen before the real
   email field, so choosing the entry in the list filled nothing visible. Fields outside the screen or fully transparent
   no longer count as visible when choosing where to fill (as in Bitwarden); they only receive a value if the entry
@@ -790,6 +793,9 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 
 ## Unveröffentlicht
 
+- #64: Eigene Felder eines Eintrags (z. B. Kundennummer, Postleitzahl) bekommen im Popup jetzt ebenfalls den Knopf
+  „In die Seite eintragen“, sobald die Seite das zugehörige Feld zeigt – wie bisher Benutzername, Passwort und Code.
+  Geschützte Werte und Platzhalter werden aufgelöst eingetragen.
 - signin.ea.com (#63): Der Benutzername landete manchmal in einem unsichtbaren Köderfeld außerhalb des Bildschirms vor
   dem echten E-Mail-Feld, deshalb füllte die Auswahl des Eintrags in der Liste nichts Sichtbares aus. Felder außerhalb
   des Bildschirms oder ganz durchsichtig gelten bei der Wahl des Zielfelds nicht mehr als sichtbar (wie bei Bitwarden);
