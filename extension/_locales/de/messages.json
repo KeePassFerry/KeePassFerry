@@ -2300,6 +2300,30 @@
         "message": "Versteckte Köderfelder außerhalb des Bildschirms bekommen keinen Benutzernamen mehr (z. B. EA), und die Liste am Feldsymbol bleibt nicht mehr leer.",
         "description": "KeePassFerry"
     },
+    "ferry_news_1_0_47_1_title": {
+        "message": "Datenleck-Prüfung ohne Datenbank-Änderungen",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_47_1_text": {
+        "message": "Die Prüfung schreibt keine Zeitstempel mehr in deine Einträge. Geteilte Datenbanken zeigen beim Abgleich keine Änderungen mehr, die niemand gemacht hat. Einzelne Einträge (z. B. Testkonten) kannst du im Popup von der Prüfung ausnehmen.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_47_2_title": {
+        "message": "Zwei-Faktor-Schlüssel und Passkeys bearbeiten",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_47_2_text": {
+        "message": "Im Bearbeiten-Fenster änderst du den Zwei-Faktor-Schlüssel mit dem Stift oder löschst ihn bzw. einen Passkey. Der alte Stand bleibt in der KeePass-Chronik, deshalb geht das nur, wenn die Datenbank eine Chronik führt.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_47_3_title": {
+        "message": "Bearbeiten aufgeräumt",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_47_3_text": {
+        "message": "Neues Feld „Website“. Bild und Zwei-Faktor-Schlüssel fügst du gleich ein: aus der Zwischenablage, als Datei oder per Ziehen. Das Fenster springt beim Bearbeiten nicht mehr zur Liste zurück.",
+        "description": "KeePassFerry"
+    },
     "ferry_news_1_0_40_1_title": {
         "message": "Erste Kopplung nur entsperrt",
         "description": "KeePassFerry"

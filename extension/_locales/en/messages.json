@@ -2300,6 +2300,30 @@
     "message": "Hidden decoy fields outside the screen no longer receive the user name (e.g. EA), and the list at the field icon no longer stays empty.",
     "description": "KeePassFerry"
   },
+  "ferry_news_1_0_47_1_title": {
+    "message": "Breach check without database changes",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_47_1_text": {
+    "message": "The check no longer writes timestamps into your entries. Shared databases no longer show changes nobody made when synchronising. You can exclude single entries (e.g. test accounts) from the check in the popup.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_47_2_title": {
+    "message": "Edit two-factor keys and passkeys",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_47_2_text": {
+    "message": "In the edit view, change the two-factor key with the pencil or delete it or a passkey. The previous state stays in the KeePass history, so this works only if the database keeps history.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_47_3_title": {
+    "message": "Editing tidied up",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_47_3_text": {
+    "message": "New \"Website\" field. Image and two-factor key are added the same way: from the clipboard, as a file or by dragging. The view no longer jumps back to the list while you edit.",
+    "description": "KeePassFerry"
+  },
   "ferry_news_1_0_40_1_title": {
     "message": "First pairing only when unlocked",
     "description": "KeePassFerry"
