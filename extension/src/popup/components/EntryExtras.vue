@@ -181,7 +181,7 @@ export default {
                 this.error = this.$i18n("ferry_extras_load_failed");
                 return;
             }
-            if (isImageName(a.name)) this.preview = { open: true, title: a.name, blob, text: null, external: true, editKey: "a:" + a.name };
+            if (isImageName(a.name)) this.preview = { open: true, title: a.name, blob, text: null, external: true, editKey: null };
             else saveBlob(blob, a.name);
         }
     }

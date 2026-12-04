@@ -2,8 +2,7 @@
     <div ref="group" class="ferry-group">
         <div class="ferry-group-title">{{ $i18n("ferry_extras_heading") }}</div>
         <div
-            v-for="r of rows" :key="r.key" class="ferry-extra" :class="{ removed: r.removed, highlight: highlighted === r.key }"
-            :data-key="r.key">
+            v-for="r of rows" :key="r.key" class="ferry-extra" :class="{ removed: r.removed }">
             <span class="ferry-extra-icon">
                 <tabler-paperclip v-if="r.type === 'attachment'" class="ferry-ico" />
                 <tabler-shield-lock v-else-if="r.type === 'totp' || r.type === 'otp'" class="ferry-ico" />
@@ -274,8 +273,6 @@ export default {
         renaming: null as string,
         renameValue: "",
         editing: null as Row,
-        // Kurz hervorgehobene Zeile (Sprung aus der Bildvorschau: dort z. B. löschen)
-        highlighted: null as string,
         editValue: "",
         // Entwurf (#54): Änderungen vorhandener Zeilen, angewendet sobald diese geladen sind; Zeitgeber fürs Merken
         pendingChanges: [] as { key: string; removed?: boolean; newValue?: string; newProtect?: boolean }[],
@@ -640,8 +637,7 @@ export default {
                 // Aus der Vorschau des aufgeklappten Eintrags mit dem Stift gekommen: gleich bearbeiten
                 const pendingKey = takeExtraEdit(this.uuid);
                 const pendingRow = pendingKey ? list.find(x => x.key === pendingKey) : null;
-                if (pendingRow?.type === "attachment") this.highlightRow(pendingRow);
-                else if (pendingRow) await this.startEdit(pendingRow);
+                if (pendingRow && pendingRow.type !== "attachment") await this.startEdit(pendingRow);
             } catch (e) {
                 this.existing = [];
             }
@@ -764,16 +760,6 @@ export default {
                 return;
             }
             this.preview = { open: true, title: r.name, blob: null, text: value, external: false, editKey: r.key };
-        },
-        highlightRow: function (r: Row) {
-            this.highlighted = r.key;
-            this.$nextTick(() => {
-                const rows = (this.$refs.group as HTMLElement)?.querySelectorAll<HTMLElement>("[data-key]") ?? [];
-                Array.from(rows).find(el => el.dataset.key === r.key)?.scrollIntoView({ block: "nearest" });
-            });
-            setTimeout(() => {
-                if (this.highlighted === r.key) this.highlighted = null;
-            }, 3000);
         },
         editFromPreview: function () {
             const row = this.rows.find((x: Row) => x.key === this.preview.editKey);
@@ -952,15 +938,6 @@ export default {
     align-items: center;
     gap: 10px;
     min-height: 42px;
-}
-/* Sanft auslaufende Hervorhebung (wie in den Einstellungen) */
-.ferry-extra {
-    border-radius: 8px;
-    transition: background-color 1.2s ease;
-}
-.ferry-extra.highlight {
-    background: rgba(var(--v-theme-primary), 0.16);
-    transition: none;
 }
 .ferry-extra.removed .ferry-extra-text {
     opacity: 0.5;
