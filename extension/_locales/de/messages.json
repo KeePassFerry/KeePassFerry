@@ -1160,7 +1160,7 @@
         "description": "KeePassFerry"
     },
     "ferry_add_kind_note": {
-        "message": "Notizen",
+        "message": "Kommentare",
         "description": "KeePassFerry"
     },
     "ferry_add_kind_custom": {
@@ -1921,11 +1921,11 @@
         "description": "KeePassFerry"
     },
     "ferry_extras_notes": {
-        "message": "Notizen",
+        "message": "Kommentare",
         "description": "KeePassFerry"
     },
     "ferry_extras_has_notes": {
-        "message": "Mit Notizen",
+        "message": "Mit Kommentaren",
         "description": "KeePassFerry"
     },
     "ferry_extras_has_passkey": {
@@ -2025,7 +2025,7 @@
         "description": "KeePassFerry"
     },
     "ferry_extras_notes_cleared": {
-        "message": "Leer übernehmen entfernt die Notizen.",
+        "message": "Leer übernehmen entfernt die Kommentare.",
         "description": "KeePassFerry"
     },
     "ferry_group_expand": {
@@ -2041,7 +2041,7 @@
         "description": "KeePassFerry"
     },
     "ferry_notes_file_name": {
-        "message": "$1 – Notizen",
+        "message": "$1 – Kommentare",
         "description": "KeePassFerry"
     },
     "ferry_related_domain": {

@@ -858,8 +858,9 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
   Zwischenablage einfügen“ gibt es nur noch bei Bild und Zwei-Faktor-Schlüssel und ist nur aktiv, wenn dort ein
   passendes Bild, ein QR-Code oder ein Schlüssel liegt (geprüft, sobald sich die Zwischenablage ändert).
   Zwei-Faktor-Schlüssel und Bild funktionieren gleich: einfügen, Datei auswählen oder Bild hineinziehen, dann
-  „Hinzufügen“. Text kommt mit Strg+V oder über das Kontextmenü. Vorhandene Notizen ändert der Stift; „Hinzufügen“
-  bietet „Notizen“ nur an, solange der Eintrag keine hat.
+  „Hinzufügen“. Text kommt mit Strg+V oder über das Kontextmenü. Vorhandene Kommentare ändert der Stift; „Hinzufügen“
+  bietet „Kommentare“ nur an, solange der Eintrag keine hat (wie in KeePass heißt das Feld jetzt überall
+  „Kommentare“).
 - Aufgeklappter Eintrag im Popup: nutzt die volle Breite, Abschnitte durch kurze Linien getrennt; Datenleck-Warnung
   als eine Zeile mit Schalter; „Adresse passt nicht zum Eintrag“ nur auf Seiten mit Anmeldeformular, als eine Zeile,
   deren Knopf vor dem Hinzufügen nachfragt; die Unterzeile zeigt Benutzer und Gruppe getrennt (die Wurzelgruppe
