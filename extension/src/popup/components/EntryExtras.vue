@@ -46,7 +46,7 @@
     <ExtraPreview
         :open="preview.open" :title="preview.title" :blob="preview.blob" :text="preview.text" :file-name="preview.title"
         :external="preview.external" :editable="!!preview.editKey" @close="closePreview" @edit="editFromPreview"
-        @open-external="preview.blob ? openExternal(preview.title) : openNotesExternal()" />
+        @open-external="openExternal(preview.title)" />
 </template>
 
 <script lang="ts">
@@ -55,7 +55,7 @@ import { mapState } from "pinia";
 import useStore from "../../store";
 import { copyStringToClipboard } from "../../common/copyStringToClipboard";
 import {
-    canOpenExternally, formatSize, isImageName, loadAttachment, loadFieldValue, openAttachmentExternally, openNotesExternally, saveBlob
+    canOpenExternally, formatSize, isImageName, loadAttachment, loadFieldValue, openAttachmentExternally, saveBlob
 } from "../extras";
 import { fillCustomField, pageHasTargets } from "../pageFields";
 
@@ -74,7 +74,7 @@ export default {
         attachments: [] as { name: string; size: number }[],
         copied: null as string,
         error: null as string,
-        // external: Knopf "Mit Standardprogramm öffnen" in der Vorschau (Notizen, Bilder)
+        // external: Knopf "Mit Standardprogramm öffnen" in der Vorschau (gespeicherte Bilder)
         // editKey: Zusatz, zu dem der Stift im Bearbeiten-Fenster springt ("notes", "f:<Feldname>", "a:<Anhang>")
         preview: { open: false, title: "", blob: null as Blob, text: null as string, external: false, editKey: null as string }
     }),
@@ -144,14 +144,6 @@ export default {
             }
             this.preview.open = false;
         },
-        openNotesExternal: async function () {
-            this.error = null;
-            if (!(await openNotesExternally(this.uuid, this.dbFileName, this.title))) {
-                this.error = this.$i18n("ferry_extras_load_failed");
-                return;
-            }
-            this.preview.open = false;
-        },
         // Beim Schließen auch den (evtl. geschützten) Text vergessen
         closePreview: function () {
             this.preview = { open: false, title: "", blob: null, text: null, external: false, editKey: null };
@@ -162,7 +154,7 @@ export default {
             this.$emit("edit-extra", key);
         },
         showNotes: function () {
-            this.preview = { open: true, title: this.$i18n("ferry_extras_notes"), blob: null, text: this.notes, external: true, editKey: "notes" };
+            this.preview = { open: true, title: this.$i18n("ferry_extras_notes"), blob: null, text: this.notes, external: false, editKey: "notes" };
         },
         // Geschützte Werte (z. B. Wiederherstellungscodes) erst jetzt aus KeePass holen
         showField: async function (f: { name: string; isProtected: boolean; value: string }) {

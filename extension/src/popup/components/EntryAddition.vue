@@ -178,7 +178,7 @@
     <div v-if="error" class="ferry-hint err">{{ error }}</div>
     <ExtraPreview
         :open="preview.open" :title="preview.title" :blob="preview.blob" :text="preview.text" :external="preview.external" :editable="!!preview.editKey" @edit="editFromPreview"
-        @close="closePreview" @open-external="preview.blob ? openExternal(preview.title) : openNotesExternal()" />
+        @close="closePreview" @open-external="openExternal(preview.title)" />
 </template>
 
 <script lang="ts">
@@ -188,7 +188,7 @@ import { fillPageField, pageFieldKinds } from "../pageFields";
 import { decodeOtpQr } from "../otpQr";
 import { readClipboard, watchClipboard } from "../clipboard";
 import {
-    canOpenExternally, formatSize, takeAddition, takeExtraEdit, isImageName, loadAttachment, loadFieldValue, openAttachmentExternally, openNotesExternally, saveBlob
+    canOpenExternally, formatSize, takeAddition, takeExtraEdit, isImageName, loadAttachment, loadFieldValue, openAttachmentExternally, saveBlob
 } from "../extras";
 import { mapActions, mapState } from "pinia";
 import useStore from "../../store";
@@ -731,9 +731,7 @@ export default {
                 return;
             }
             if (r.type === "notes" || r.type === "field") {
-                // Im Standard-Editor nur gespeicherte, unveränderte Notizen (das Plugin öffnet den Stand in KeePass)
-                const external = r.type === "notes" && !r.isNew && r.newValue === undefined;
-                this.preview = { open: true, title: r.name, blob: null, text: this.currentValue(r), external, editKey: r.key };
+                this.preview = { open: true, title: r.name, blob: null, text: this.currentValue(r), external: false, editKey: r.key };
                 return;
             }
             // Gespeicherte PDF/Text-Anhänge wie im aufgeklappten Eintrag direkt im Standardprogramm
@@ -748,14 +746,6 @@ export default {
             }
             if (this.isImage(r)) this.preview = { open: true, title: r.name, blob, text: null, external: !r.isNew, editKey: null };
             else saveBlob(blob, r.name);
-        },
-        openNotesExternal: async function () {
-            this.error = null;
-            if (!(await openNotesExternally(this.uuid, this.dbFileName, this.title))) {
-                this.error = this.$i18n("ferry_extras_load_failed");
-                return;
-            }
-            this.preview.open = false;
         },
         openExternal: async function (name: string) {
             this.error = null;

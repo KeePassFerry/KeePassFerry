@@ -349,9 +349,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case "openEntryAttachmentExternally":
             work = ferry.rpc.openEntryAttachmentExternally(msg.uuid, msg.dbFileName, msg.name);
             break;
-        case "openEntryNotesExternally":
-            work = ferry.rpc.openEntryNotesExternally(msg.uuid, msg.dbFileName, msg.fileName ?? "");
-            break;
         case "getEntryOtpUri":
             work = ferry.rpc.getEntryOtpUri(msg.uuid, msg.dbFileName);
             break;
