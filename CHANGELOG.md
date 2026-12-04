@@ -34,7 +34,8 @@ English · [Deutsch](#deutsch)
   image, then "Add". Text is pasted with Ctrl+V or the context menu. Existing notes are changed with the pencil;
   "Add" offers "Notes" only while the entry has none.
 - Expanded entry in the popup: uses the full width, sections separated by short lines; breach warning as one row with
-  a switch; "Address doesn't match the entry" only on pages with a login form, as one row whose button asks before
+  a switch, expiry ("Password expired" / "expires soon") as one row as well, both together with the address row in
+  one block between two lines; "Address doesn't match the entry" only on pages with a login form, as one row whose button asks before
   adding the address; the sub line shows user and group separately (the root group is left out).
 - Popup: the same font and sizes everywhere (fields, labels, checkboxes, tooltips, notes, drop-down lists).
 
@@ -862,7 +863,8 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
   bietet „Kommentare“ nur an, solange der Eintrag keine hat (wie in KeePass heißt das Feld jetzt überall
   „Kommentare“).
 - Aufgeklappter Eintrag im Popup: nutzt die volle Breite, Abschnitte durch kurze Linien getrennt; Datenleck-Warnung
-  als eine Zeile mit Schalter; „Adresse passt nicht zum Eintrag“ nur auf Seiten mit Anmeldeformular, als eine Zeile,
+  als eine Zeile mit Schalter, Ablauf („Passwort abgelaufen“ / „läuft bald ab“) ebenfalls als eine Zeile, beide
+  zusammen mit der Adresszeile in einem Block zwischen zwei Linien; „Adresse passt nicht zum Eintrag“ nur auf Seiten mit Anmeldeformular, als eine Zeile,
   deren Knopf vor dem Hinzufügen nachfragt; die Unterzeile zeigt Benutzer und Gruppe getrennt (die Wurzelgruppe
   entfällt).
 - Popup: überall dieselbe Schrift und Größen (Felder, Beschriftungen, Kästchen, Tooltips, Hinweise, Auswahllisten).

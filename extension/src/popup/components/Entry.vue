@@ -150,17 +150,20 @@
                     </button>
                 </span>
             </div>
-            <hr v-if="addUrlOffer || entrySummary.passwordLeaked || leakExcluded" class="ferry-sep" />
-            <!-- Option "Ablaufdaten prüfen": KeePass "Gültig bis" bald erreicht bzw. überschritten -->
-            <div v-if="expiry" class="ferry-note ferry-leak-note" :class="expiry.kind === 'expired' ? 'danger' : 'warn ferry-expiry-soon'">
-                <tabler-clock-x v-if="expiry.kind === 'expired'" class="ferry-ico" />
-                <tabler-clock-exclamation v-else class="ferry-ico" />
-                <div class="ferry-note-text">
-                    <p class="ferry-leak-title">{{ expiryTitle }}</p>
-                    <p class="ferry-leak-hint">{{ expiryHint }}</p>
-                </div>
+            <!-- Option "Ablaufdaten prüfen": KeePass "Gültig bis" überschritten (rot) bzw. bald erreicht (gelb), eine Zeile
+                 wie die Datenleck-Prüfung; was zu tun ist, steht im Tooltip -->
+            <div v-if="expiry" class="ferry-row ferry-leak-row" :class="expiry.kind === 'expired' ? 'danger' : 'warn'">
+                <span class="ferry-row-icon">
+                    <tabler-clock-x v-if="expiry.kind === 'expired'" class="ferry-ico" />
+                    <tabler-clock-exclamation v-else class="ferry-ico" />
+                </span>
+                <span class="ferry-row-value ferry-leak-row-text">
+                    {{ expiryTitle }}
+                    <v-tooltip location="top" activator="parent" max-width="280">{{ expiryHint }}</v-tooltip>
+                </span>
             </div>
-            <hr v-if="expiry" class="ferry-sep" />
+            <!-- Eine Linie unter dem Block Adresse / Datenleck / Ablauf -->
+            <hr v-if="addUrlOffer || entrySummary.passwordLeaked || leakExcluded || expiry" class="ferry-sep" />
             <Field
                 v-for="f of allFields" :key="f.uuid" :field="f" :kind="fillKind(f)" :source="referenceSource(f)"
                 :uuid="entrySummary.uuid" :db-file-name="entrySummary.dbFileName" />
@@ -765,8 +768,7 @@ export default {
 .ferry-entry-mark.ferry-entry-leak {
     color: rgb(var(--v-theme-error));
 }
-.ferry-entry-mark.ferry-entry-expiring,
-.ferry-expiry-soon .ferry-leak-title {
+.ferry-entry-mark.ferry-entry-expiring {
     color: rgb(var(--v-theme-warning));
 }
 /* Symbol und Text auf einer Linie mit den Feldzeilen (Innenabstand 12 px + Außenabstand 32 px = 44 px) */
@@ -779,6 +781,13 @@ export default {
     color: rgb(var(--v-theme-error));
 }
 .ferry-leak-row.danger .ferry-leak-row-text {
+    font-weight: 600;
+}
+.ferry-leak-row.warn,
+.ferry-leak-row.warn .ferry-row-icon {
+    color: rgb(var(--v-theme-warning));
+}
+.ferry-leak-row.warn .ferry-leak-row-text {
     font-weight: 600;
 }
 .ferry-switch-cell {
