@@ -126,7 +126,8 @@ export default {
     align-items: center;
     gap: 6px;
     min-height: 36px;
-    padding-left: 44px;
+    /* Aufgeklappter Eintrag setzt das kleiner (Symbole unter der Kachel) */
+    padding-left: var(--ferry-row-indent, 44px);
 }
 .ferry-row-icon {
     display: inline-flex;

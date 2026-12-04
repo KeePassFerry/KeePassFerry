@@ -6,7 +6,8 @@
             :data-key="r.key">
             <span class="ferry-extra-icon">
                 <tabler-paperclip v-if="r.type === 'attachment'" class="ferry-ico" />
-                <tabler-shield-lock v-else-if="r.type === 'totp'" class="ferry-ico" />
+                <tabler-shield-lock v-else-if="r.type === 'totp' || r.type === 'otp'" class="ferry-ico" />
+                <tabler-fingerprint v-else-if="r.type === 'passkey'" class="ferry-ico" />
                 <tabler-note v-else-if="r.type === 'notes'" class="ferry-ico" />
                 <tabler-lock v-else-if="shownProtected(r)" class="ferry-ico" />
                 <tabler-text-caption v-else class="ferry-ico" />
@@ -23,7 +24,7 @@
                 <span class="ferry-extra-name">
                     {{ r.name }}
                     <span v-if="r.isNew" class="ferry-badge">{{ $i18n("ferry_extras_new") }}</span>
-                    <span v-else-if="r.newValue !== undefined && !r.removed" class="ferry-badge">{{ $i18n("ferry_extras_changed") }}</span>
+                    <span v-else-if="(r.newValue !== undefined || r.replacedBy) && !r.removed" class="ferry-badge">{{ $i18n("ferry_extras_changed") }}</span>
                     <span v-if="r.removed" class="ferry-badge warn">{{ $i18n("ferry_extras_removed") }}</span>
                 </span>
                 <span v-if="r.sub" class="ferry-extra-sub">
@@ -38,18 +39,27 @@
                 <v-tooltip location="start" activator="parent">{{ $i18n("ferry_extras_rename") }}</v-tooltip>
             </button>
             <button
+                v-if="r.type === 'otp' && !r.removed" type="button" class="ferry-ib"
+                :class="{ active: replacingOtp, blocked: !r.replacedBy && !historyKept }"
+                :aria-disabled="!r.replacedBy && !historyKept ? 'true' : undefined" :aria-label="replaceTooltip(r)"
+                @click="startReplaceOtp(r)">
+                <tabler-pencil class="ferry-ico" />
+                <v-tooltip location="start" activator="parent" max-width="260">{{ replaceTooltip(r) }}</v-tooltip>
+            </button>
+            <button
                 v-if="(r.type === 'notes' || r.type === 'field') && !r.removed" type="button" class="ferry-ib"
                 :class="{ active: editing === r }" :aria-label="$i18n('ferry_extras_edit')" @click="startEdit(r)">
                 <tabler-pencil class="ferry-ico" />
                 <v-tooltip location="start" activator="parent">{{ $i18n("ferry_extras_edit") }}</v-tooltip>
             </button>
             <button
-                type="button" class="ferry-ib" :class="{ danger: !r.removed }"
-                :aria-label="r.removed ? $i18n('ferry_extras_undo') : $i18n('ferry_extras_remove')" @click="toggleRow(r)">
-                <tabler-arrow-back-up v-if="r.removed" class="ferry-ico" />
+                type="button" class="ferry-ib" :class="{ danger: !r.removed && !r.replacedBy && !blocked(r), blocked: blocked(r) }"
+                :aria-disabled="blocked(r) ? 'true' : undefined"
+                :aria-label="removeTooltip(r)" @click="toggleRow(r)">
+                <tabler-arrow-back-up v-if="r.removed || r.replacedBy" class="ferry-ico" />
                 <tabler-trash v-else class="ferry-ico" />
-                <v-tooltip location="start" activator="parent">
-                    {{ r.removed ? $i18n("ferry_extras_undo") : $i18n("ferry_extras_remove") }}
+                <v-tooltip location="start" activator="parent" max-width="260">
+                    {{ removeTooltip(r) }}
                 </v-tooltip>
             </button>
         </div>
@@ -86,16 +96,16 @@
             {{ $i18n("ferry_add_open") }}
         </button>
 
-        <div v-else-if="adding && !editing" class="ferry-add-form">
+        <div v-else-if="adding && !editing" class="ferry-add-form" @pointerenter="checkClipboard">
             <div class="ferry-add-head">
-                <span class="ferry-add-title">{{ $i18n("ferry_add_heading") }}</span>
+                <span class="ferry-add-title">{{ $i18n(replacingOtp ? "ferry_add_totp_replace_heading" : "ferry_add_heading") }}</span>
                 <button type="button" class="ferry-ib" :aria-label="$i18n('cancel')" @click="closeAdd">
                     <tabler-x class="ferry-ico" />
                     <v-tooltip location="bottom" activator="parent">{{ $i18n("cancel") }}</v-tooltip>
                 </button>
             </div>
             <v-select
-                v-model="kind" :items="kindItems" :label="$i18n('ferry_add_kind')" hide-details class="mb-2"
+                v-if="!replacingOtp" v-model="kind" :items="kindItems" :label="$i18n('ferry_add_kind')" hide-details class="mb-2"
                 @update:model-value="kindChanged" />
             <v-text-field
                 v-if="kind === 'image'" v-model="imageName" :label="$i18n('ferry_add_image_name')"
@@ -103,10 +113,16 @@
             <AttachmentPaste
                 v-if="kind === 'image'"
                 :uuid="uuid" :db-file-name="dbFileName" :title="title" :initial-file="pendingImage"
-                @staged-image="stageImage" @staged-totp="stageTotp" />
+                @ready="readyImage = $event" />
+            <div v-if="kind === 'image'" class="ferry-add-row">
+                <v-spacer />
+                <v-btn variant="tonal" color="primary" :disabled="!readyImage" @click="stageImage(readyImage)">
+                    {{ $i18n("ferry_add_button") }}
+                </v-btn>
+            </div>
             <template v-else>
                 <v-text-field
-                    v-if="kind === 'custom' || kind === 'recovery'" v-model="name"
+                    v-if="kind === 'custom'" v-model="name"
                     :label="$i18n('ferry_add_name')" hide-details class="mb-2" />
                 <div @paste="onValuePaste">
                     <v-textarea
@@ -114,10 +130,29 @@
                         :placeholder="$i18n(kind === 'totp' ? 'ferry_add_totp_paste_hint' : 'ferry_add_paste_hint')"
                         rows="2" auto-grow hide-details class="ferry-compact-text" @update:model-value="onValueChanged" />
                 </div>
-                <v-btn size="small" variant="text" color="primary" class="ferry-paste-btn" @click="pasteText">
-                    <tabler-clipboard-text class="ferry-ico mr-1" />
-                    {{ $i18n("ferry_paste_clipboard") }}
-                </v-btn>
+                <!-- Nur beim Zwei-Faktor-Schlüssel (wie bei "Bild"): Zwischenablage, Datei oder Hineinziehen, Bilder werden
+                     auf einen QR-Code geprüft. Text fügen Strg+V und das Kontextmenü ein. "Aus Zwischenablage" gesperrt,
+                     wenn dort nachweislich kein Schlüssel/QR-Code liegt (ohne Erlaubnis unbekannt: aktiv) -->
+                <div
+                    v-if="kind === 'totp'" class="ferry-qr-zone" :class="{ active: dropActive }" tabindex="0" role="group"
+                    :aria-label="$i18n('ferry_add_totp_zone_hint')" @paste="onValuePaste" @pointerenter="checkClipboard"
+                    @dragover.prevent="dropActive = true" @dragleave="dropActive = false" @drop.prevent="onValueDrop">
+                    <tabler-qrcode class="ferry-ico ferry-qr-zone-icon" />
+                    <div class="ferry-qr-zone-body">
+                        <span>{{ $i18n("ferry_add_totp_zone_hint") }}</span>
+                        <div class="ferry-paste-actions">
+                            <v-btn size="small" variant="text" color="primary" :disabled="clipboardHasKey === false" @click="pasteText">
+                                <tabler-clipboard-text class="ferry-ico mr-1" />
+                                {{ $i18n("ferry_paste_clipboard") }}
+                            </v-btn>
+                            <v-btn size="small" variant="text" color="primary" @click="($refs.qrFile as HTMLInputElement).click()">
+                                <tabler-folder-open class="ferry-ico mr-1" />
+                                {{ $i18n("ferry_choose_file") }}
+                            </v-btn>
+                        </div>
+                    </div>
+                    <input ref="qrFile" type="file" accept="image/*" hidden @change="onQrFileChosen" />
+                </div>
                 <div v-if="clipboardNotice" class="ferry-hint">{{ clipboardNotice }}</div>
                 <div v-if="kind === 'totp' && value && !totpUri" class="ferry-hint err">{{ $i18n("ferry_add_totp_invalid") }}</div>
                 <div v-else-if="looksLikeTotp" class="ferry-hint">
@@ -129,11 +164,11 @@
                 </div>
                 <div class="ferry-add-row">
                     <v-checkbox
-                        v-if="kind === 'recovery' || kind === 'custom'" v-model="protect"
+                        v-if="kind === 'custom'" v-model="protect"
                         :label="$i18n('ferry_add_protect')" hide-details />
                     <v-spacer />
                     <v-btn variant="tonal" color="primary" :disabled="!canAdd" @click="addText">
-                        {{ $i18n("ferry_add_button") }}
+                        {{ $i18n(replacingOtp ? "ferry_extras_apply" : "ferry_add_button") }}
                     </v-btn>
                 </div>
             </template>
@@ -150,8 +185,8 @@
 import AttachmentPaste from "./AttachmentPaste.vue";
 import ExtraPreview from "./ExtraPreview.vue";
 import { fillPageField, pageFieldKinds } from "../pageFields";
-import { readClipboard } from "../clipboard";
 import { decodeOtpQr } from "../otpQr";
+import { readClipboard, watchClipboard } from "../clipboard";
 import {
     canOpenExternally, formatSize, takeAddition, takeExtraEdit, isImageName, loadAttachment, loadFieldValue, openAttachmentExternally, openNotesExternally, saveBlob
 } from "../extras";
@@ -166,7 +201,8 @@ import type { Field } from "../../common/model/Field";
 const OTPAUTH_RE = /^otpauth:\/\/totp\/\S+$/i;
 const SECRET_RE = /^[A-Z2-7]{16,128}=*$/;
 
-type RowType = "field" | "attachment" | "notes" | "totp";
+// otp/passkey: vorhandener Zwei-Faktor-Schlüssel bzw. Passkey (nur entfernbar), totp: neu hinzugefügter Schlüssel
+type RowType = "field" | "attachment" | "notes" | "totp" | "otp" | "passkey";
 
 interface Row {
     key: string;
@@ -188,6 +224,9 @@ interface Row {
     newProtect?: boolean;
     // Von der Seite übernommenes Feld (Field.fromPage): Wert und Entfernen gehören dem Bearbeiten-Fenster
     pageFieldUuid?: string;
+    // Vorhandener Zwei-Faktor-Schlüssel, den ein neu hinzugefügter (key der vorgemerkten Zeile) ersetzt: eine Zeile
+    // "Geändert" statt zwei
+    replacedBy?: string;
 }
 
 let nextKey = 1;
@@ -210,14 +249,27 @@ export default {
         protectionSupported: false,
         editProtect: false,
         pendingImage: null as File,
+        // Bild aus der Einfügezone, bereit für "Hinzufügen"
+        readyImage: null as { fileName: string; data: string; size: number; blob: Blob },
         adding: false,
         keepValueOnKindChange: false,
         // Älteres Plugin ohne GetEntryExtras/AddEntryText: Bereich nur mit Hinweis
         unsupported: false,
+        // Datenbank führt eine Chronik: nur dann lassen sich Zwei-Faktor-Schlüssel und Passkey entfernen
+        historyKept: false,
         existing: [] as Row[],
         staged: [] as Row[],
         error: null as string,
         clipboardNotice: null as string,
+        // Zwischenablage enthält einen Zwei-Faktor-Schlüssel (QR-Code, Link, Base32); null = unbekannt (ohne Erlaubnis)
+        clipboardHasKey: null as boolean,
+        clipboardImageSig: "",
+        stopClipboardWatch: null as () => void,
+        // "Hinzufügen" dient gerade dem Ersetzen des vorhandenen Zwei-Faktor-Schlüssels (Stift an seiner Zeile)
+        replacingOtp: false,
+        // Link des vorhandenen Schlüssels beim Öffnen: unverändert = nichts zu übernehmen
+        otpOriginal: "",
+        dropActive: false,
         imageName: "",
         renaming: null as string,
         renameValue: "",
@@ -232,10 +284,14 @@ export default {
     }),
     computed: {
         // Alphabetisch in der jeweiligen Sprache
+        // Höchstens ein Zwei-Faktor-Schlüssel: ist einer da (oder vorgemerkt), wird er über den Stift ersetzt
+        totpTaken: function (): boolean {
+            return (this.existing as Row[]).some(r => r.type === "otp" && !r.removed) || (this.staged as Row[]).some(r => r.type === "totp");
+        },
         kindItems: function () {
             return [
                 { title: this.$i18n("ferry_add_kind_recovery"), value: "recovery" },
-                { title: this.$i18n("ferry_add_kind_totp"), value: "totp" },
+                ...(this.totpTaken ? [] : [{ title: this.$i18n("ferry_add_kind_totp"), value: "totp" }]),
                 { title: this.$i18n("ferry_add_kind_note"), value: "note" },
                 { title: this.$i18n("ferry_add_kind_custom"), value: "custom" },
                 { title: this.$i18n("ferry_add_kind_image"), value: "image" }
@@ -264,20 +320,26 @@ export default {
         },
         rows: function (): Row[] {
             const pageNames = new Set((this.pageRows as Row[]).map(r => r.name));
-            const existing = (this.existing as Row[]).filter(r => !(r.type === "field" && pageNames.has(r.name)));
-            return [...existing, ...this.pageRows, ...this.staged];
+            const newKey = (this.staged as Row[]).find(r => r.type === "totp");
+            const merge = !!newKey && (this.existing as Row[]).some(r => r.type === "otp" && !r.removed);
+            const existing = (this.existing as Row[])
+                .filter(r => !(r.type === "field" && pageNames.has(r.name)))
+                .map(r => (merge && r.type === "otp" && !r.removed ? { ...r, replacedBy: newKey.key } : r));
+            const staged = merge ? (this.staged as Row[]).filter(r => r !== newKey) : this.staged;
+            return [...existing, ...this.pageRows, ...staged];
         },
         totpUri: function (): string {
             return this.uriFor(this.value);
         },
         looksLikeTotp: function (): boolean {
             const t = (this.value ?? "").trim();
-            return (this.kind === "recovery" || this.kind === "note" || this.kind === "custom") && !!this.uriFor(t) && /[2-7]/.test(t);
+            return !this.totpTaken && (this.kind === "recovery" || this.kind === "note" || this.kind === "custom") && !!this.uriFor(t) && /[2-7]/.test(t);
         },
         canAdd: function (): boolean {
             if (!(this.value ?? "").trim()) return false;
+            if (this.replacingOtp && this.value.trim() === this.otpOriginal) return false;
             if (this.kind === "totp") return !!this.totpUri;
-            if (this.kind === "custom" || this.kind === "recovery") return !!(this.name ?? "").trim();
+            if (this.kind === "custom") return !!(this.name ?? "").trim();
             return true;
         },
         ...mapState(useStore, ["saveState"]),
@@ -321,7 +383,14 @@ export default {
             }
         }
     },
+    beforeUnmount: function () {
+        window.removeEventListener("focus", this.checkClipboard);
+        this.stopClipboardWatch?.();
+    },
     mounted: function () {
+        window.addEventListener("focus", this.checkClipboard);
+        // Ein QR-Code kann bei offenem Popup in die Zwischenablage kommen, ohne dass es den Fokus verliert
+        this.stopClipboardWatch = watchClipboard(() => this.checkClipboard());
         // Entwurf von vorher (Popup war zu): wiederherstellen statt neu zu beginnen
         const d = (this.saveState as SaveState)?.additionDraft;
         if (d && d.uuid === this.uuid) {
@@ -392,7 +461,29 @@ export default {
             const label = encodeURIComponent(this.title || "KeePass");
             return `otpauth://totp/${label}?secret=${secret.replace(/=+$/, "")}&issuer=${label}`;
         },
+        // Beim Öffnen von "Hinzufügen", Wechsel der Art und Rückkehr ins Popup nachsehen, ob ein Schlüssel bereitliegt
+        checkClipboard: async function () {
+            if (!this.adding || this.kind !== "totp") return;
+            const content = await readClipboard(false);
+            if (content === "denied" || content === "unknown") this.clipboardHasKey = null;
+            else if (content === "empty") this.clipboardHasKey = false;
+            else if (content.text !== undefined) this.clipboardHasKey = !!this.uriFor(content.text);
+            else {
+                // QR-Code nur neu auslesen, wenn sich das Bild geändert hat
+                const sig = content.image.type + ":" + content.image.size;
+                if (sig === this.clipboardImageSig) return;
+                this.clipboardImageSig = sig;
+                try {
+                    this.clipboardHasKey = !!(await decodeOtpQr(content.image));
+                } catch (e) {
+                    this.clipboardHasKey = false;
+                }
+            }
+        },
+
         kindChanged: function () {
+            this.readyImage = null;
+            this.checkClipboard();
             // Markierter Text aus dem Kontextmenü bleibt beim Wechsel der Art erhalten
             if (!this.keepValueOnKindChange) this.value = "";
             this.error = null;
@@ -404,6 +495,7 @@ export default {
         },
         openAdd: function () {
             this.adding = true;
+            this.checkClipboard();
             this.focusValue();
         },
         closeAdd: function () {
@@ -411,8 +503,11 @@ export default {
             this.keepValueOnKindChange = false;
             this.value = "";
             this.pendingImage = null;
+            this.readyImage = null;
+            this.replacingOtp = false;
             this.imageName = "";
-            if (this.kind === "image") this.kind = "custom";
+            // Bild und Zwei-Faktor-Schlüssel (danach vorhanden, also nicht mehr wählbar): wieder die übliche Art
+            if (this.kind === "image" || this.kind === "totp") this.kind = "custom";
         },
         switchToTotp: function () {
             this.kind = "totp";
@@ -425,7 +520,7 @@ export default {
         // Wiederherstellungscode sein, dafür nur ein Vorschlag (looksLikeTotp)
         onValueChanged: function () {
             this.error = null;
-            if (this.kind !== "totp" && OTPAUTH_RE.test((this.value ?? "").trim())) this.kind = "totp";
+            if (this.kind !== "totp" && !this.totpTaken && OTPAUTH_RE.test((this.value ?? "").trim())) this.kind = "totp";
         },
         // Screenshot eines QR-Codes: nur der Schlüssel daraus wird vorgemerkt, das Bild nie gespeichert
         stageTotpFromImage: async function (image: File) {
@@ -435,39 +530,69 @@ export default {
             } catch (e) {
                 uri = null;
             }
-            if (uri) this.stageTotp(uri);
+            if (uri) this.showKey(uri);
             else this.clipboardNotice = this.$i18n("ferry_add_totp_no_qr");
         },
-        // Strg+V im Feld bei "Zwei-Faktor-Schlüssel": Bild wie beim Knopf prüfen; Text fügt das Feld selbst ein
+        // Strg+V im Feld: Text fügt das Feld selbst ein; ein Bild wird beim Zwei-Faktor-Schlüssel auf einen QR-Code
+        // geprüft, bei den anderen Arten wechselt die Art zu "Bild". Beim Zwei-Faktor-Schlüssel kommt nur ein gültiger
+        // Schlüssel (otpauth-Link oder Base32) ins Feld, sonst bleibt es wie es ist und ein Hinweis erscheint.
         onValuePaste: function (e: ClipboardEvent) {
-            if (this.kind !== "totp") return;
+            this.clipboardNotice = null;
             const image = Array.from(e.clipboardData?.items ?? [])
                 .find(i => i.kind === "file" && i.type.startsWith("image/"))
                 ?.getAsFile();
-            if (!image) return;
+            if (!image && this.kind !== "totp") return;
             e.preventDefault();
-            this.clipboardNotice = null;
-            this.stageTotpFromImage(image);
+            this.acceptPasted(image ? { image } : { text: e.clipboardData?.getData("text/plain") ?? "" });
         },
-        // "Aus Zwischenablage einfügen" bei einer Textart: Bild beim Zwei-Faktor-Schlüssel auf einen QR-Code prüfen,
-        // bei den anderen Arten zu "Bild" wechseln
+        onQrFileChosen: function (e: Event) {
+            const input = e.target as HTMLInputElement;
+            const file = input.files?.[0];
+            input.value = "";
+            if (file) this.acceptPasted({ image: file });
+        },
+        // Bild (QR-Code) oder Text auf das Feld gezogen: nur beim Zwei-Faktor-Schlüssel
+        onValueDrop: function (e: DragEvent) {
+            this.dropActive = false;
+            if (this.kind !== "totp") return;
+            const file = Array.from(e.dataTransfer?.files ?? []).find(f => f.type.startsWith("image/"));
+            this.acceptPasted(file ? { image: file } : { text: e.dataTransfer?.getData("text/plain") ?? "" });
+        },
+        // Wie bei den anderen Arten: erst ins Feld, vorgemerkt wird mit "Hinzufügen"
+        showKey: function (text: string) {
+            this.value = text;
+            this.onValueChanged();
+            this.focusValue();
+        },
+        // "Aus Zwischenablage einfügen": nur, was zur gewählten Art passt
         pasteText: async function () {
             this.clipboardNotice = null;
             const content = await readClipboard();
-            if (content === "denied") {
-                this.clipboardNotice = this.$i18n("ferry_clipboard_denied");
-            } else if (content === "empty") {
-                this.clipboardNotice = this.$i18n("ferry_clipboard_empty");
-            } else if (content.image && this.kind === "totp") {
-                await this.stageTotpFromImage(content.image);
-            } else if (content.image) {
-                this.pendingImage = content.image;
-                this.kind = "image";
-            } else {
-                this.value = content.text;
-                this.onValueChanged();
-                this.focusValue();
+            if (content === "denied") this.clipboardNotice = this.$i18n("ferry_clipboard_denied");
+            else if (content === "empty" || content === "unknown") this.clipboardNotice = this.$i18n("ferry_clipboard_empty");
+            else this.acceptPasted(content);
+        },
+        // Zwei-Faktor-Schlüssel: QR-Code im Bild oder otpauth-Link/Base32 als Text, sonst Hinweis.
+        // Andere Textarten: nur Text; ein Bild gehört zur Art "Bild".
+        acceptPasted: async function (content: { image?: File; text?: string }) {
+            this.clipboardNotice = null;
+            if (this.kind === "totp") {
+                if (content.image) {
+                    await this.stageTotpFromImage(content.image);
+                    return;
+                }
+                const uri = this.uriFor(content.text);
+                if (uri) this.showKey(content.text.trim());
+                else this.clipboardNotice = this.$i18n("ferry_add_totp_not_a_key");
+                return;
             }
+            if (content.image || !(content.text ?? "").trim()) {
+                this.clipboardNotice = this.$i18n("ferry_clipboard_no_text");
+                return;
+            }
+            this.value = content.text.trim();
+            this.onValueChanged();
+            this.focusValue();
         },
         loadExisting: async function () {
             try {
@@ -491,6 +616,11 @@ export default {
                 for (const a of r?.attachments ?? []) {
                     list.push({ key: "a:" + a.name, type: "attachment", name: a.name, sub: formatSize(a.size) });
                 }
+                if (r?.hasOtp) list.push({ key: "otp", type: "otp", name: this.$i18n("ferry_add_kind_totp"), sub: "" });
+                if (r?.passkey !== undefined && r?.passkey !== null) {
+                    list.push({ key: "passkey", type: "passkey", name: this.$i18n("ferry_extras_passkey"), sub: r.passkey });
+                }
+                this.historyKept = !!r?.historyKept;
                 // Vorgemerkte Änderungen aus dem Entwurf (Popup war zu) wieder anwenden
                 for (const c of this.pendingChanges as AdditionDraft["changes"]) {
                     const row = list.find(x => x.key === c.key);
@@ -517,6 +647,11 @@ export default {
             } else if (this.kind === "note") {
                 this.staged.push({ key: "n" + nextKey++, type: "notes", name: this.$i18n("ferry_add_kind_note"), sub: value.slice(0, 60), isNew: true, value });
             } else {
+                // Wiederherstellungscode: fester Name (das Plugin hängt bei Gleichnamigen eine Nummer an), immer geschützt
+                if (this.kind === "recovery") {
+                    this.name = this.$i18n("ferry_add_kind_recovery");
+                    this.protect = true;
+                }
                 this.staged.push({
                     key: "s" + nextKey++,
                     type: "field",
@@ -531,20 +666,12 @@ export default {
             this.adding = false;
             this.keepValueOnKindChange = false;
         },
-        stageTotp: async function (uri: string) {
+        stageTotp: function (uri: string) {
             if (!uri) return;
             this.staged = this.staged.filter(r => r.type !== "totp");
             const row: Row = { key: "t" + nextKey++, type: "totp", name: this.$i18n("ferry_add_kind_totp"), sub: "", isNew: true, uri };
             this.staged.push(row);
             this.closeAdd();
-            // Hinweis, wenn der Eintrag schon einen Schlüssel hat (der alte bleibt in der Eintragshistorie)
-            try {
-                const current = await chrome.runtime.sendMessage({ keepassferry: "getTotp", uuid: this.uuid, dbFileName: this.dbFileName });
-                const shown = this.staged.find(r => r.key === row.key);
-                if (current?.code && shown) shown.sub = this.$i18n("ferry_add_totp_replaces");
-            } catch (e) {
-                // ohne Hinweis
-            }
         },
         stageImage: function (img: { fileName: string; data: string; size: number; blob: Blob }) {
             this.pendingImage = null;
@@ -710,7 +837,46 @@ export default {
             }
             this.editing = null;
         },
+        // Zwei-Faktor-Schlüssel und Passkey lassen sich nicht neu erzeugen: entfernen nur, wenn die Chronik den alten
+        // Stand behält
+        blocked: function (r: Row): boolean {
+            return (r.type === "otp" || r.type === "passkey") && !r.removed && !r.replacedBy && !this.historyKept;
+        },
+        // Ersetzen überschreibt den alten Schlüssel: wie Entfernen nur mit Chronik
+        replaceTooltip: function (r: Row): string {
+            return !r.replacedBy && !this.historyKept ? this.$i18n("ferry_add_totp_replace_needs_history") : this.$i18n("ferry_add_totp_replace");
+        },
+        // Vorhandenen Schlüssel (bzw. den schon vorgemerkten neuen) als Link ins Feld: ändern, neu einfügen oder QR-Code
+        startReplaceOtp: async function (r: Row) {
+            if (!r.replacedBy && !this.historyKept) return;
+            this.editing = null;
+            this.error = null;
+            this.clipboardNotice = null;
+            this.keepValueOnKindChange = false;
+            let current: string = (this.staged as Row[]).find(x => x.key === r.replacedBy)?.uri ?? null;
+            if (!current) {
+                current = await chrome.runtime
+                    .sendMessage({ keepassferry: "getEntryOtpUri", uuid: this.uuid, dbFileName: this.dbFileName })
+                    .catch(() => null);
+            }
+            this.otpOriginal = current ?? "";
+            this.value = current ?? "";
+            this.kind = "totp";
+            this.replacingOtp = true;
+            this.openAdd();
+        },
+        removeTooltip: function (r: Row): string {
+            if (r.removed || r.replacedBy) return this.$i18n("ferry_extras_undo");
+            if (this.blocked(r)) return this.$i18n("ferry_extras_remove_needs_history");
+            if (r.type === "otp" || r.type === "passkey") return this.$i18n("ferry_extras_remove_kept_in_history");
+            return this.$i18n("ferry_extras_remove");
+        },
         toggleRow: function (r: Row) {
+            if (this.blocked(r)) return;
+            if (r.replacedBy) {
+                this.staged = this.staged.filter(x => x.key !== r.replacedBy);
+                return;
+            }
             if (this.editing === r) this.editing = null;
             if (r.pageFieldUuid) {
                 this.$emit("page-field-toggled", r.pageFieldUuid);
@@ -733,8 +899,8 @@ export default {
             let ok = true;
             let totpSaved = false;
             for (const r of this.existing.filter(x => x.removed)) {
-                const kind = r.type === "attachment" ? "attachment" : r.type === "notes" ? "notes" : "field";
-                const name = r.type === "notes" ? "Notes" : r.name;
+                const kind = r.type === "attachment" || r.type === "notes" || r.type === "otp" || r.type === "passkey" ? r.type : "field";
+                const name = r.type === "notes" ? "Notes" : r.type === "otp" || r.type === "passkey" ? r.type : r.name;
                 if (!(await send({ keepassferry: "removeEntryExtra", kind, name }).catch(() => false))) ok = false;
             }
             for (const r of this.existing.filter(x => !x.removed && x.newValue !== undefined)) {
@@ -803,6 +969,10 @@ export default {
 .ferry-extra.removed .ferry-extra-text {
     opacity: 0.5;
     text-decoration: line-through;
+}
+.ferry-ib.blocked {
+    opacity: 0.4;
+    cursor: default;
 }
 .ferry-extra-icon {
     display: inline-flex;
@@ -907,9 +1077,45 @@ export default {
     gap: 8px;
     margin-top: 8px;
 }
-.ferry-paste-btn {
-    margin-top: 4px;
-    margin-left: -8px;
+.ferry-paste-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 4px;
+    margin: 2px 0 0 -8px;
+}
+/* Knopfsymbole bündig mit dem Text darüber: Innenabstand 8 px, um genau so viel nach links gerückt */
+.ferry-paste-actions :deep(.v-btn) {
+    padding: 0 8px;
+}
+/* QR-Code-Kasten beim Zwei-Faktor-Schlüssel: wie die Einfügezone bei "Bild" (AttachmentPaste) */
+.ferry-qr-zone {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0 4px;
+    padding: 10px 12px;
+    border: 1.5px dashed rgba(var(--v-theme-on-surface), 0.28);
+    border-radius: 10px;
+    font-size: 12.5px;
+    color: rgba(var(--v-theme-on-surface), 0.75);
+}
+.ferry-qr-zone:focus-visible {
+    outline: 2px solid rgb(var(--v-theme-primary));
+    outline-offset: 2px;
+}
+.ferry-qr-zone.active {
+    border-color: rgb(var(--v-theme-primary));
+    background: rgba(var(--v-theme-primary), 0.06);
+}
+.ferry-qr-zone-icon {
+    width: 20px;
+    height: 20px;
+}
+.ferry-qr-zone-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
 }
 .ferry-add-note {
     font-size: 12px;

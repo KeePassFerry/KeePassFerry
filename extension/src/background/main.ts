@@ -352,6 +352,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case "openEntryNotesExternally":
             work = ferry.rpc.openEntryNotesExternally(msg.uuid, msg.dbFileName, msg.fileName ?? "");
             break;
+        case "getEntryOtpUri":
+            work = ferry.rpc.getEntryOtpUri(msg.uuid, msg.dbFileName);
+            break;
         case "getEntryFieldValue":
             work = ferry.rpc.getEntryFieldValue(msg.uuid, msg.dbFileName, msg.name, msg.resolved === true);
             break;
@@ -368,6 +371,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             break;
         case "updateEntryText":
             work = ferry.rpc.updateEntryText(msg.uuid, msg.dbFileName, msg.name ?? "", msg.value ?? "", !!msg.toNotes);
+            break;
+        case "setHibpExcluded":
+            // Popup: von der Datenleck-Prüfung ausnehmen bzw. wieder prüfen
+            work = ferry.rpc.setHibpExcluded(msg.uuid, msg.dbFileName, !!msg.excluded);
             break;
         case "moveEntryToRecycleBin":
             work = ferry.rpc.moveEntryToRecycleBin(msg.uuid, msg.dbFileName).then(result => {
@@ -469,7 +476,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             return;
     }
     // Änderungen an Einträgen aus dem Popup: Ansicht und Seitentreffer auffrischen
-    if (["setTotp", "addEntryText", "updateEntryText", "removeEntryExtra", "addImageAttachment", "applyOtpSetup"].includes(request)) {
+    if (["setTotp", "addEntryText", "updateEntryText", "removeEntryExtra", "addImageAttachment", "applyOtpSetup", "setHibpExcluded"].includes(request)) {
         work = work.then(async result => {
             await ferry.refreshAfterEntryChange();
             return result;

@@ -1,4 +1,64 @@
 {
+  "ferry_add_totp_replace": {
+    "message": "Edit (the previous key stays in the entry's history)",
+    "description": "KeePassFerry"
+  },
+  "ferry_add_totp_replace_heading": {
+    "message": "Edit two-factor key",
+    "description": "KeePassFerry"
+  },
+  "ferry_add_totp_replace_needs_history": {
+    "message": "Can only be edited if the database keeps entry history (KeePass: database settings, maintenance). Otherwise the previous key would be lost for good.",
+    "description": "KeePassFerry"
+  },
+  "ferry_add_totp_zone_hint": {
+    "message": "Drag an image with a QR code here or:",
+    "description": "KeePassFerry"
+  },
+  "ferry_image_ready": {
+    "message": "Image ready",
+    "description": "KeePassFerry"
+  },
+  "ferry_clipboard_no_text": {
+    "message": "The clipboard contains no text. Add images with the type “Image”.",
+    "description": "KeePassFerry"
+  },
+  "ferry_clipboard_no_image": {
+    "message": "The clipboard contains no image.",
+    "description": "KeePassFerry"
+  },
+  "ferry_clipboard_empty": {
+    "message": "The clipboard contains nothing to paste.",
+    "description": "KeePassFerry"
+  },
+  "ferry_clipboard_denied": {
+    "message": "Please allow pasting from the clipboard in the settings. Until then, Ctrl+V works.",
+    "description": "KeePassFerry"
+  },
+  "ferry_paste_clipboard": {
+    "message": "Paste from clipboard",
+    "description": "KeePassFerry"
+  },
+  "ferry_setting_clipboardRead_hint": {
+    "message": "Enables the “Paste from clipboard” button when editing an entry. KeePassFerry only reads the clipboard when you click it. Ctrl+V works without this permission as well.",
+    "description": "KeePassFerry"
+  },
+  "ferry_setting_clipboardRead": {
+    "message": "Paste from clipboard by button",
+    "description": "KeePassFerry"
+  },
+  "ferry_tip_clipboard_action": {
+    "message": "Turn on",
+    "description": "KeePassFerry"
+  },
+  "ferry_tip_clipboard_text": {
+    "message": "When you edit an entry, a button pastes the clipboard, for example a copied code. KeePassFerry needs your permission for this; it only reads when you click.",
+    "description": "KeePassFerry"
+  },
+  "ferry_tip_clipboard_title": {
+    "message": "Paste from the clipboard with a button",
+    "description": "KeePassFerry"
+  },
   "ferry_setting_unicodeDomains": {
     "message": "Show international domains readably",
     "description": "KeePassFerry"
@@ -563,6 +623,18 @@
     "message": "Address doesn't match the entry",
     "description": "KeePassFerry"
   },
+  "ferry_website": {
+    "message": "Website",
+    "description": "KeePassFerry: label of the main address field when creating or editing an entry"
+  },
+  "ferry_website_more": {
+    "message": "+$1 more addresses stay unchanged",
+    "description": "KeePassFerry: hint under the address field; $1 is the number of additional addresses"
+  },
+  "ferry_add_url_ask": {
+    "message": "Add this page's address to the entry …",
+    "description": "KeePassFerry"
+  },
   "ferry_add_url_this_page": {
     "message": "This page",
     "description": "KeePassFerry"
@@ -696,7 +768,7 @@
     "description": "KeePassFerry toolbar button tooltip"
   },
   "attachment_paste_hint": {
-    "message": "Add a screenshot, QR code or two-factor key – or drop an image here",
+    "message": "Drag an image here or:",
     "description": "KeePassFerry image attachment"
   },
   "attachment_saving": {
@@ -1075,18 +1147,6 @@
     "message": "Fill into page",
     "description": "KeePassFerry"
   },
-  "ferry_totp_detected": {
-    "message": "Two-factor key detected",
-    "description": "KeePassFerry"
-  },
-  "ferry_totp_save": {
-    "message": "Save as two-factor key",
-    "description": "KeePassFerry"
-  },
-  "ferry_totp_as_image": {
-    "message": "Attach as image",
-    "description": "KeePassFerry"
-  },
   "ferry_add_heading": {
     "message": "Add",
     "description": "KeePassFerry"
@@ -1096,7 +1156,7 @@
     "description": "KeePassFerry"
   },
   "ferry_add_kind_totp": {
-    "message": "Two-factor key",
+    "message": "Two-factor key (TOTP)",
     "description": "KeePassFerry"
   },
   "ferry_add_kind_note": {
@@ -1151,6 +1211,18 @@
     "message": "In this entry",
     "description": "KeePassFerry"
   },
+  "ferry_extras_passkey": {
+    "message": "Passkey",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_remove_kept_in_history": {
+    "message": "Remove – the previous state stays in the entry's history",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_remove_needs_history": {
+    "message": "Can only be removed if the database keeps entry history (KeePass: database settings, maintenance). Otherwise it would be lost for good.",
+    "description": "KeePassFerry"
+  },
   "ferry_extras_remove": {
     "message": "Remove",
     "description": "KeePassFerry"
@@ -1180,15 +1252,15 @@
     "description": "KeePassFerry"
   },
   "ferry_add_totp_paste_hint": {
-    "message": "Paste a link, a key or a screenshot of the QR code",
+    "message": "Type or paste a link or key",
+    "description": "KeePassFerry"
+  },
+  "ferry_add_totp_not_a_key": {
+    "message": "The clipboard doesn't contain a two-factor key (otpauth link, Base32 key or QR code).",
     "description": "KeePassFerry"
   },
   "ferry_add_totp_invalid": {
     "message": "Not a valid two-factor key (otpauth link or Base32 key).",
-    "description": "KeePassFerry"
-  },
-  "ferry_add_totp_replaces": {
-    "message": "Replaces the existing key (the previous one stays in the history)",
     "description": "KeePassFerry"
   },
   "ferry_extras_new": {
@@ -1293,6 +1365,18 @@
   },
   "ferry_password_leaked_count": {
     "message": "Password found $1 times in data breaches",
+    "description": "KeePassFerry"
+  },
+  "ferry_leak_exclude": {
+    "message": "Stop checking this entry",
+    "description": "KeePassFerry"
+  },
+  "ferry_leak_excluded": {
+    "message": "Not checked for data breaches",
+    "description": "KeePassFerry"
+  },
+  "ferry_leak_include": {
+    "message": "Check this entry again",
     "description": "KeePassFerry"
   },
   "ferry_password_leaked_hint": {
@@ -1580,18 +1664,6 @@
     "message": "When you set up two-factor sign-in, KeePassFerry recognises the QR code and saves it in the entry. After that it fills in the codes itself.",
     "description": "KeePassFerry"
   },
-  "ferry_tip_clipboard_title": {
-    "message": "Paste from the clipboard with a button",
-    "description": "KeePassFerry"
-  },
-  "ferry_tip_clipboard_text": {
-    "message": "When you edit an entry, a button pastes the clipboard, for example a copied code. KeePassFerry needs your permission for this; it only reads when you click.",
-    "description": "KeePassFerry"
-  },
-  "ferry_tip_clipboard_action": {
-    "message": "Turn on",
-    "description": "KeePassFerry"
-  },
   "ferry_tip_browsersaving_title": {
     "message": "Turn off the browser's password saving",
     "description": "KeePassFerry"
@@ -1832,32 +1904,8 @@
     "message": "The update was not installed because the release files are not correctly signed. Please do not download the setup for now and report the problem on GitHub.",
     "description": "KeePassFerry"
   },
-  "ferry_paste_clipboard": {
-    "message": "Paste from clipboard",
-    "description": "KeePassFerry"
-  },
   "ferry_choose_file": {
     "message": "Choose file …",
-    "description": "KeePassFerry"
-  },
-  "ferry_clipboard_empty": {
-    "message": "The clipboard contains nothing to paste.",
-    "description": "KeePassFerry"
-  },
-  "ferry_clipboard_no_image": {
-    "message": "The clipboard contains no image and no two-factor key.",
-    "description": "KeePassFerry"
-  },
-  "ferry_clipboard_denied": {
-    "message": "Please allow pasting from the clipboard in the settings. Until then, Ctrl+V works.",
-    "description": "KeePassFerry"
-  },
-  "ferry_setting_clipboardRead": {
-    "message": "Paste from clipboard by button",
-    "description": "KeePassFerry"
-  },
-  "ferry_setting_clipboardRead_hint": {
-    "message": "Enables the “Paste from clipboard” button when editing an entry. KeePassFerry only reads the clipboard when you click it. Ctrl+V works without this permission as well.",
     "description": "KeePassFerry"
   },
   "ferry_attachment_save": {

@@ -95,6 +95,8 @@ export class EntryDto {
     hasOtp?: boolean;
     passwordLeaked?: boolean;
     passwordLeakCount?: number;
+    // Von der Datenleck-Prüfung ausgenommen ("Excluded" wie HIBP Offline Check)
+    passwordLeakExcluded?: boolean;
     // KeePassFerry-Plugin ab 1.0.15: Ablaufdatum (ISO, UTC) und geschätzter Zeitraum in Tagen
     expiryTime?: string;
     expiryIntervalDays?: number;
@@ -122,6 +124,8 @@ export class EntrySummaryDto {
     hasOtp?: boolean;
     passwordLeaked?: boolean;
     passwordLeakCount?: number;
+    // Von der Datenleck-Prüfung ausgenommen ("Excluded" wie HIBP Offline Check)
+    passwordLeakExcluded?: boolean;
     // KeePassFerry-Plugin ab 1.0.15
     expiryTime?: string;
 }

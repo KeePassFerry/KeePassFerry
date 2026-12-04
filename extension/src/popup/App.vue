@@ -274,6 +274,9 @@ export default {
             tooltipDelay: tooltipDelay,
             manualRecoveryPromptTimeMs: manualRecoveryPromptTimeMs,
             autoRecoveryTimeMs: autoRecoveryTimeMs,
+            // Bearbeiten-Fenster ist in diesem Popup offen: bleibt offen, bis gespeichert oder abgebrochen wird. Die
+            // 2-Minuten-Grenze gilt nur fürs Wiederöffnen des Popups (Änderungen frischen lastActiveAt nicht auf)
+            editOpen: false,
             showPasswordGenerator: false,
             showNews: false,
             // Noch nicht gespeicherter Zwei-Faktor-Schlüssel der aktuellen Seite
@@ -324,7 +327,7 @@ export default {
         showSaveStart: function () {
             // Begonnener neuer Eintrag aus 2FA/Kontextmenü eines anderen Tabs: nicht als "Eintrag bearbeiten" zeigen (#54)
             if ((this.saveState as SaveState)?.pendingCreate) return false;
-            return new Date(this.saveLastActiveAt) > new Date(Date.now() - this.autoRecoveryTimeMs);
+            return !!this.saveLastActiveAt && this.editOpen;
         },
         showSaveRecovery: function () {
             FerryLog.debug(`showSaveRecovery ${this.showSaveStart} : ${new Date(this.saveLastActiveAt)} ${new Date(Date.now() - this.manualRecoveryPromptTimeMs
@@ -422,6 +425,9 @@ export default {
         }
     },
     watch: {
+        saveLastActiveAt: function () {
+            this.updateEditOpen();
+        },
         saveState: {
             handler: function (newState: SaveState, oldState: SaveState) {
                 //TODO:f: For some reason the old and new state are always identical.
@@ -441,6 +447,7 @@ export default {
     },
     mounted: async function () {
         this.saveLastActiveAt = this.saveState?.lastActiveAt;
+        this.updateEditOpen();
 
         const discardRequired = this.handleLastSaveResult();
 
@@ -709,6 +716,11 @@ export default {
             updatedSaveState.lastActiveAt = new Date();
             updatedSaveState.showURLMismatchWarning = showWarning;
             this.updateSaveState(updatedSaveState);
+        },
+        // Bearbeitung gerade begonnen oder fortgesetzt (lastActiveAt frisch) → offen; beendet (null) → zu
+        updateEditOpen: function () {
+            if (!this.saveLastActiveAt) this.editOpen = false;
+            else if (new Date(this.saveLastActiveAt) > new Date(Date.now() - this.autoRecoveryTimeMs)) this.editOpen = true;
         },
         saveRecover: function () {
             const ss = JSON.parse(JSON.stringify(this.saveState as SaveState));

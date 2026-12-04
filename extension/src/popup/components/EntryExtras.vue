@@ -239,6 +239,6 @@ export default {
     letter-spacing: 0.08em;
 }
 .ferry-extras-error {
-    padding-left: 44px;
+    padding-left: var(--ferry-row-indent, 44px);
 }
 </style>

@@ -8,6 +8,7 @@ using KeePass.Forms;
 using KeePass.UI;
 using KeePassLib;
 using KeePassLib.Collections;
+using KeePassLib.Security;
 using KeePassFerry.Models;
 using KeePassFerry.Models.DataExchange;
 using KeePassFerry.Models.Persistent;
@@ -51,7 +52,12 @@ namespace KeePassFerry.Forms
             _strings = strings;
             _cd = customData;
             _conf = entry.GetFerryConfigNormalised(strings, MatchAccuracySettings.Default);
+            // Datenleck-Prüfung für diesen Eintrag (Ausnahme im Feld wie HIBP Offline Check; gilt mit dem Speichern)
+            _checkHibp = new CheckBox { AutoSize = true, Text = FerryText.T("Passwort auf Datenlecks prüfen", "Check password for data breaches") };
+            tabPage1.Controls.Add(_checkHibp);
         }
+
+        private readonly CheckBox _checkHibp;
 
         // Erst nach dem Laden schreiben: Beim Füllen der Steuerelemente lösen deren Ereignisse aus, ohne dass der
         // Benutzer etwas geändert hat (sonst bekäme jeder geöffnete Eintrag eigene Einstellungen)
@@ -130,6 +136,18 @@ namespace KeePassFerry.Forms
             if (_conf.Fields == null || _conf.Fields.Length <= 2) tabControl1.TabPages.Remove(tabPage3);
 
             checkBoxHideFromFerry.CheckedChanged += checkBoxHideFromFerry_CheckedChanged;
+
+            // Datenleck-Prüfung: an, außer der Eintrag ist ausgenommen; nur bedienbar, wenn die Prüfung für diese
+            // Datenbank eingeschaltet ist (sonst mit Hinweis, wo)
+            _checkHibp.Checked = _strings.ReadSafe(HibpStatus.ColumnName).Trim() != HibpStatus.ExcludedText;
+            PwDatabase activeDb = KeePass.Program.MainForm != null ? KeePass.Program.MainForm.ActiveDatabase : null;
+            bool hibpOn = FerryPlugin != null && FerryPlugin.Hibp != null && FerryPlugin.Hibp.Enabled
+                          && activeDb != null && FerryPlugin.Hibp.IsDatabaseEnabled(activeDb, false);
+            _checkHibp.Enabled = hibpOn;
+            if (!hibpOn)
+                toolTipRealm.SetToolTip(_checkHibp, FerryText.T(
+                    "Die Datenleck-Prüfung ist für diese Datenbank aus. Einschalten: Extras → KeePassFerry-Optionen.",
+                    "Breach checking is off for this database. Turn it on in Tools → KeePassFerry options."));
 
             if (_conf.MatcherConfigs != null && _conf.MatcherConfigs.Any(emc => emc != null && emc.MatcherType == EntryMatcherType.Hide)) { checkBoxHideFromFerry.Checked = true; }
             var urlMc = _conf.MatcherConfigs != null ? _conf.MatcherConfigs.FirstOrDefault(emc => emc != null && emc.MatcherType == EntryMatcherType.Url) : null;
@@ -211,7 +229,8 @@ namespace KeePassFerry.Forms
             int margin = checkBoxHideFromFerry.Height;
             int pageWidth = tabPage1.ClientSize.Width;
             checkBoxHideFromFerry.Location = new Point(margin, margin);
-            groupBox1.Location = new Point(margin, checkBoxHideFromFerry.Bottom + margin);
+            _checkHibp.Location = new Point(margin, checkBoxHideFromFerry.Bottom + margin / 2);
+            groupBox1.Location = new Point(margin, _checkHibp.Bottom + margin);
             groupBox1.Width = pageWidth - 2 * margin;
             FerryLayout.LabelColumn(margin, margin / 2, 0, label3, comboBoxAutoFill, label4, comboBoxAutoSubmit);
             textBoxRealm.Top = groupBox1.Bottom + margin;
@@ -676,6 +695,15 @@ namespace KeePassFerry.Forms
         {
             if (!_loaded) return;
             _pwEntryForm.UpdateEntryStrings(true, false);
+            // Datenleck-Prüfung für diesen Eintrag: ausnehmen bzw. wieder prüfen (geprüft wird nach dem Speichern)
+            if (_checkHibp.Enabled)
+            {
+                bool excluded = _strings.ReadSafe(HibpStatus.ColumnName).Trim() == HibpStatus.ExcludedText;
+                if (!_checkHibp.Checked && !excluded)
+                    _strings.Set(HibpStatus.ColumnName, new ProtectedString(false, HibpStatus.ExcludedText));
+                else if (_checkHibp.Checked && excluded)
+                    _strings.Remove(HibpStatus.ColumnName);
+            }
             var missing = listView2.Items.Cast<ListViewItem>().Where(l => l.Tag is Field && IsMissingString((Field)l.Tag)).ToList();
             if (missing.Count == 0) return;
 

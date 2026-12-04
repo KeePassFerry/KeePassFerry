@@ -367,7 +367,7 @@ export default {
     display: flex;
     flex-direction: column;
     padding: 16px 16px 14px;
-    font-family: "Segoe UI", system-ui, sans-serif;
+    font-family: var(--ferry-font);
 }
 .otp-done {
     width: 400px;
@@ -375,7 +375,7 @@ export default {
     align-items: center;
     gap: 12px;
     padding: 16px 18px;
-    font-family: "Segoe UI", system-ui, sans-serif;
+    font-family: var(--ferry-font);
 }
 .done-icon {
     flex: none;
@@ -397,7 +397,8 @@ export default {
     height: 36px;
 }
 .ferry-sheet-title {
-    font-size: 16px;
+    /* wie .ferry-pagehead-title */
+    font-size: 14.5px;
     font-weight: 600;
 }
 .subtitle {

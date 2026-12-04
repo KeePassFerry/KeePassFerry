@@ -86,8 +86,8 @@ import IconClock from "~icons/tabler/clock-exclamation";
 import IconPin from "~icons/tabler/pin";
 import IconKeyboard from "~icons/tabler/keyboard";
 import IconBug from "~icons/tabler/bug";
-import IconDatabase from "~icons/tabler/database";
 import IconClipboard from "~icons/tabler/clipboard";
+import IconDatabase from "~icons/tabler/database";
 
 // Symbole fest eingebunden (dynamische Namen löst das Icon-Plugin nicht auf)
 const ICONS: Record<string, unknown> = {
@@ -185,7 +185,8 @@ export default {
     border-bottom: 1px solid var(--ferry-line);
 }
 .ferry-news-title {
-    font-size: 15px;
+    /* wie .ferry-pagehead-title */
+    font-size: 14.5px;
     font-weight: 600;
 }
 .ferry-news-body {

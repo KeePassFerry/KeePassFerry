@@ -35,6 +35,25 @@ namespace KeePassFerry
         }
 
         /// <summary>
+        /// Zwei-Faktor-Schlüssel eines Eintrags als otpauth-URI, nur zum Bearbeiten (Stift an der Zeile im
+        /// Bearbeiten-Fenster, wie geschützte Felder auf Abruf): aus "otp" oder aus den KeePass-Feldern TimeOtp-*.
+        /// null ohne Schlüssel.
+        /// </summary>
+        [JsonRpcMethod]
+        public string GetEntryOtpUri(string uuid, string dbFileName)
+        {
+            if (!EnsureDBisOpen()) return null;
+            PwDatabase db;
+            PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
+            if (entry == null) return null;
+            string uri = entry.Strings.ReadSafe(Totp.OtpField).Trim();
+            if (uri.StartsWith("otpauth://", StringComparison.OrdinalIgnoreCase)) return uri;
+            var native = OtpSync.FromNative(entry.Strings);
+            if (native == null) return null;
+            return OtpSync.BuildUri(native, entry.Strings.ReadSafe(PwDefs.TitleField), entry.Strings.ReadSafe(PwDefs.UserNameField));
+        }
+
+        /// <summary>
         /// Schreibt eine otpauth-URI (KeePassXC-Format) in das Feld "otp" eines bestehenden Eintrags und denselben
         /// Schlüssel in die KeePass-eigenen Felder TimeOtp-* (Strg+T, {TIMEOTP}; #55). Kann KeePass ihn nicht (Steam,
         /// mehr als 8 Stellen), werden alte TimeOtp-* entfernt, damit nicht zwei verschiedene Schlüssel im Eintrag stehen.
@@ -236,7 +255,12 @@ namespace KeePassFerry
             {
                 fields = fields.ToArray(),
                 attachments = attachments.ToArray(),
-                notes = entry.Strings.ReadSafe(PwDefs.NotesField)
+                notes = entry.Strings.ReadSafe(PwDefs.NotesField),
+                hasOtp = HasOtp(entry),
+                passkey = entry.Strings.Exists(FieldCredentialId)
+                    ? (entry.Strings.ReadSafe(FieldPasskeyUsername) + " · " + entry.Strings.ReadSafe(FieldRelyingParty)).Trim(' ', '·')
+                    : null,
+                historyKept = KeepsHistory(db)
             };
         }
 
@@ -405,8 +429,9 @@ namespace KeePassFerry
         }
 
         /// <summary>
-        /// Entfernt ein eigenes Textfeld (kind "field"), einen Anhang (kind "attachment") oder leert die Notizen (kind "notes").
-        /// Vorher wandert der alte Stand in die Eintragshistorie. Standard- und interne Felder bleiben unberührt.
+        /// Entfernt ein eigenes Textfeld (kind "field"), einen Anhang (kind "attachment"), den Zwei-Faktor-Schlüssel (kind "otp")
+        /// oder den Passkey (kind "passkey") oder leert die Notizen (kind "notes"). Vorher wandert der alte Stand in die
+        /// Eintragshistorie; "otp" und "passkey" nur, wenn die Datenbank sie behält (KeepsHistory). Standard- und interne Felder bleiben unberührt.
         /// </summary>
         [JsonRpcMethod]
         public bool RemoveEntryExtra(string uuid, string dbFileName, string kind, string name)
@@ -433,6 +458,19 @@ namespace KeePassFerry
                 if (entry.Strings.ReadSafe(PwDefs.NotesField).Length == 0) return false;
                 entry.CreateBackup(db);
                 entry.Strings.Set(PwDefs.NotesField, new ProtectedString(db.MemoryProtection.ProtectNotes, ""));
+            }
+            else if (kind == "otp" || kind == "passkey")
+            {
+                // Zwei-Faktor-Schlüssel und Passkey lassen sich nicht neu erzeugen: nur mit Eintragshistorie entfernbar
+                if (!KeepsHistory(db)) return false;
+                var names = new System.Collections.Generic.List<string>();
+                foreach (var kv in entry.Strings)
+                    if (kind == "otp" ? IsOtpStringName(kv.Key) : kv.Key.StartsWith("KPEX_PASSKEY_", StringComparison.Ordinal))
+                        names.Add(kv.Key);
+                if (names.Count == 0) return false;
+                entry.CreateBackup(db);
+                foreach (string n in names) entry.Strings.Remove(n);
+                if (kind == "otp") entry.CustomData.Remove(OtpSync.SyncedKey);
             }
             else return false;
 
@@ -478,6 +516,29 @@ namespace KeePassFerry
             hibp.SetEnabledState(enabled);
             if (enabled) _host.MainWindow.BeginInvoke(new Action(hibp.Kick));
             return enabled;
+        }
+
+        /// <summary>
+        /// Eintrag von der Datenleck-Prüfung ausnehmen (true) bzw. wieder prüfen (false); im Feld wie HIBP Offline Check
+        /// ("Excluded"). Eine bewusste Änderung: gespeichert wie andere Änderungen aus dem Browser, Änderungsdatum bleibt.
+        /// Ergebnis: "ok", "notfound" oder "disabled" (Prüfung für diese Datenbank aus)
+        /// </summary>
+        [JsonRpcMethod]
+        public string SetHibpExcluded(string uuid, string dbFileName, bool excluded)
+        {
+            if (!EnsureDBisOpen()) return "notfound";
+            HibpChecker hibp = _keePassRpcPlugin.Hibp;
+            PwDatabase db;
+            PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
+            if (entry == null || IsDatabaseReadOnly(db)) return "notfound";
+            if (hibp == null || !hibp.Enabled || !hibp.IsDatabaseEnabled(db, false)) return "disabled";
+            _host.MainWindow.Invoke(new Action(delegate
+            {
+                hibp.SetExcluded(db, entry, excluded);
+                _host.MainWindow.RefreshEntriesList();
+                saveDB(db);
+            }));
+            return "ok";
         }
 
         /// <summary>Abgelaufene Einträge ausblenden (true) oder nur daran erinnern (false); gespeichert in KeePass</summary>
@@ -616,6 +677,30 @@ namespace KeePassFerry
             string name = sb.ToString().Trim();
             if (name.Length > 64) name = name.Substring(0, 64).Trim();
             return name.Length == 0 ? "Notiz" : name;
+        }
+
+        /// <summary>Zwei-Faktor-Felder: otp (KeePassXC), TimeOtp-* und HmacOtp-* (KeePass 2.47+)</summary>
+        internal static bool IsOtpStringName(string name)
+        {
+            return name.Equals(Totp.OtpField, StringComparison.OrdinalIgnoreCase)
+                || name.StartsWith("TimeOtp-", StringComparison.OrdinalIgnoreCase)
+                || name.StartsWith("HmacOtp-", StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static bool HasOtp(PwEntry entry)
+        {
+            foreach (var kv in entry.Strings)
+                if (IsOtpStringName(kv.Key)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Die Datenbank behält alte Stände von Einträgen (Wartung: Chronik-Anzahl bzw. -Größe nicht 0); KeePass löscht
+        /// sonst den gerade angelegten Stand sofort wieder (PwEntry.MaintainBackups)
+        /// </summary>
+        internal static bool KeepsHistory(PwDatabase db)
+        {
+            return db.HistoryMaxItems != 0 && db.HistoryMaxSize != 0;
         }
 
         internal static bool IsReservedStringName(string name)
@@ -1095,6 +1180,11 @@ namespace KeePassFerry
         public EntryExtraField[] fields;
         public EntryExtraAttachment[] attachments;
         public string notes;
+        // Zwei-Faktor-Schlüssel vorhanden; Passkey als "Benutzer · Website" (null ohne Passkey)
+        public bool hasOtp;
+        public string passkey;
+        // Chronik an: nur dann lassen sich Zwei-Faktor-Schlüssel und Passkey entfernen
+        public bool historyKept;
     }
 
     public class EntryExtraField

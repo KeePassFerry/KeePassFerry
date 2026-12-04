@@ -43,6 +43,12 @@
                 <FieldEditor
                     v-for="f of topFields" :key="f.uuid" :field="f" :removed="pendingRemoval.includes(f.uuid)"
                     @field-value-changed="fieldValueChanged" @field-deleted="fieldDeleted" />
+                <!-- Hauptadresse (KeePass "URL"), beim neuen Eintrag die Adresse des Tabs; weitere Adressen bleiben
+                     unverändert erhalten (wie Bitwarden "Website (URI)") -->
+                <v-text-field
+                    :label="$i18n('ferry_website')" :model-value="website" type="url" spellcheck="false"
+                    :hint="moreUrlsHint" :persistent-hint="!!moreUrlsHint" :hide-details="!moreUrlsHint" class="mt-2"
+                    @update:model-value="setWebsite" />
             </div>
             <!-- Option "Ablaufdaten prüfen": neues Ablaufdatum (KeePass "Gültig bis") gleich beim Speichern -->
             <div v-if="showExpiryChoice" class="ferry-group">
@@ -131,6 +137,7 @@ import EntryAddition from "./EntryAddition.vue";
 import { Field } from "../../common/model/Field";
 import { AddonMessage } from "../../common/AddonMessage";
 import { FerryURL } from "../../common/FerryURL";
+import { $STRF } from "~/common/DollarPolyfills";
 import { TemporaryIDString, GroupSummary } from "../../common/model/GroupSummary";
 import { configManager } from "../../common/ConfigManager";
 import { DatabaseSummary } from "../../common/model/DatabaseSummary";
@@ -183,6 +190,7 @@ export default {
         targetGroup: null as { uuid: string; dbFileName: string; label: string },
         groupPickerOpen: false,
         originalFieldCount: 0,
+        originalUrls: "",
         // Eintrag löschen (Plugin mit KEEPASSFERRY_ENTRY_RECYCLE): Rückfrage offen, läuft, Meldung bei Misserfolg
         deleteSupported: false,
         confirmDelete: false,
@@ -223,9 +231,17 @@ export default {
                 this.pendingRemoval.length > 0 ||
                 this.saveState.titleResetValue !== e.title ||
                 e.fields.length !== this.originalFieldCount ||
+                JSON.stringify(e.URLs ?? []) !== this.originalUrls ||
                 e.fields.some(f => f.resetValue !== undefined && f.resetValue !== f.value) ||
                 !!e.newExpiryTime
             );
+        },
+        website: function (): string {
+            return (this.saveState as SaveState).newEntry.URLs?.[0] ?? "";
+        },
+        moreUrlsHint: function (): string {
+            const more = ((this.saveState as SaveState).newEntry.URLs?.length ?? 0) - 1;
+            return more > 0 ? $STRF("ferry_website_more", [String(more)]) : "";
         },
         showExpiryChoice: function () {
             return this.expirySupported && !this.createOnSave && !!this.expiryChoice;
@@ -301,6 +317,7 @@ export default {
     },
     async mounted() {
         this.originalFieldCount = (this.saveState as SaveState).newEntry.fields.length;
+        this.originalUrls = JSON.stringify((this.saveState as SaveState).newEntry.URLs ?? []);
         chrome.runtime
             .sendMessage({ keepassferry: "connectionStatus" })
             .then(s => {
@@ -466,6 +483,16 @@ export default {
             updatedSaveState.newEntry = new Entry({
                 ...updatedSaveState.newEntry,
                 title: value
+            });
+            this.updateSaveState(updatedSaveState);
+        },
+        // Nur die Hauptadresse ändern; leer gelassen speichert KeePass den Eintrag ohne Hauptadresse
+        setWebsite: function (value: string) {
+            const updatedSaveState = Object.assign({}, JSON.parse(JSON.stringify(this.saveState))) as SaveState;
+            const rest = (updatedSaveState.newEntry.URLs ?? []).slice(1);
+            updatedSaveState.newEntry = new Entry({
+                ...updatedSaveState.newEntry,
+                URLs: [(value ?? "").trim(), ...rest]
             });
             this.updateSaveState(updatedSaveState);
         },

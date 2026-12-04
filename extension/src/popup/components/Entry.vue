@@ -39,7 +39,18 @@
                         </v-tooltip>
                     </span>
                 </span>
-                <span class="ferry-entry-sub">{{ subLine }}</span>
+                <!-- Benutzername kürzt sich zuerst, die Gruppe (mit Ordner) bleibt lesbar; alles im Tooltip -->
+                <span v-if="subLine" class="ferry-entry-sub" :title="subLine">
+                    <span v-if="subUser" class="ferry-entry-user">{{ subUser }}</span>
+                    <span v-if="groupName" class="ferry-entry-group">
+                        <tabler-folder class="ferry-ico" />
+                        <span class="ferry-entry-group-name">{{ groupName }}</span>
+                    </span>
+                    <span v-if="databaseLabel" class="ferry-entry-group">
+                        <tabler-database class="ferry-ico" />
+                        <span class="ferry-entry-group-name">{{ databaseLabel }}</span>
+                    </span>
+                </span>
                 <span v-if="entrySummary.relatedDomain" class="ferry-entry-related">
                     {{ $i18n("ferry_related_domain", [entrySummary.relatedDomain]) }}
                 </span>
@@ -53,24 +64,7 @@
             </button>
         </div>
         <div v-if="expanded && details" class="ferry-entry-details">
-            <!-- Suchtreffer, der nicht zur Seite passt (#61): Adresse hinzufügen statt einfach auszufüllen -->
-            <div v-if="addUrlOffer" class="ferry-note warn ferry-leak-note ferry-add-url">
-                <tabler-alert-triangle class="ferry-ico" />
-                <div class="ferry-note-text">
-                    <p class="ferry-leak-title">{{ $i18n("ferry_add_url_title") }}</p>
-                    <p class="ferry-add-url-row">
-                        <span>{{ $i18n("ferry_add_url_this_page") }}</span><code>{{ addUrlOffer.page }}</code>
-                    </p>
-                    <p class="ferry-add-url-row">
-                        <span>{{ $i18n("ferry_add_url_in_entry") }}</span><code>{{ addUrlOffer.entry }}</code>
-                    </p>
-                    <p class="ferry-leak-hint">{{ addUrlError || $i18n("ferry_add_url_hint") }}</p>
-                    <button type="button" class="ferry-entry-action" :disabled="addingUrl" @click.stop="addUrlAndFill">
-                        <tabler-link-plus class="ferry-ico" />
-                        {{ $i18n("ferry_add_url_and_fill") }}
-                    </button>
-                </div>
-            </div>
+            <hr class="ferry-sep" />
             <div class="ferry-entry-actions">
                 <button v-if="hasWebsite" type="button" class="ferry-entry-action" @click.stop="loadInNewTab">
                     <tabler-external-link class="ferry-ico" />
@@ -95,14 +89,68 @@
                     </v-tooltip>
                 </button>
             </div>
-            <!-- Ergebnis der Passwortprüfung des Plugins bzw. von "HIBP Offline Check" in KeePass -->
-            <div v-if="entrySummary.passwordLeaked" class="ferry-note danger ferry-leak-note">
+            <!-- Trennlinien überall gleich: eingerückt bis zu den Feldsymbolen, unter jedem Abschnitt -->
+            <hr class="ferry-sep" />
+            <!-- Suchtreffer, der nicht zur Seite passt (#61), nur auf Seiten mit Anmeldefeldern: eine Zeile; der
+                 Adressvergleich mit der Phishing-Warnung erst beim Klick, als Bestätigung vor dem Hinzufügen -->
+            <div v-if="addUrlOffer && !addUrlConfirm" class="ferry-row ferry-add-url-line">
+                <span class="ferry-row-icon"><tabler-alert-triangle class="ferry-ico" /></span>
+                <span class="ferry-row-value">{{ $i18n("ferry_add_url_title") }}</span>
+                <!-- Nur Symbol wie bei den Feldzeilen, in der Spalte der Kopieren-Knöpfe -->
+                <button type="button" class="ferry-ib" :aria-label="$i18n('ferry_add_url_ask')" @click.stop="addUrlConfirm = true">
+                    <tabler-link-plus class="ferry-ico" />
+                    <v-tooltip location="top" activator="parent">{{ $i18n("ferry_add_url_ask") }}</v-tooltip>
+                </button>
+            </div>
+            <div v-if="addUrlOffer && addUrlConfirm" class="ferry-note warn ferry-leak-note ferry-add-url">
                 <tabler-alert-triangle class="ferry-ico" />
                 <div class="ferry-note-text">
-                    <p class="ferry-leak-title">{{ leakTitle }}</p>
-                    <p class="ferry-leak-hint">{{ $i18n("ferry_password_leaked_hint") }}</p>
+                    <p class="ferry-leak-title">{{ $i18n("ferry_add_url_title") }}</p>
+                    <p class="ferry-add-url-row">
+                        <span>{{ $i18n("ferry_add_url_this_page") }}</span><code>{{ addUrlOffer.page }}</code>
+                    </p>
+                    <p class="ferry-add-url-row">
+                        <span>{{ $i18n("ferry_add_url_in_entry") }}</span><code>{{ addUrlOffer.entry }}</code>
+                    </p>
+                    <p class="ferry-leak-hint">{{ addUrlError || $i18n("ferry_add_url_hint") }}</p>
+                    <div class="ferry-add-url-buttons">
+                        <button type="button" class="ferry-entry-action" :disabled="addingUrl" @click.stop="addUrlAndFill">
+                            <tabler-link-plus class="ferry-ico" />
+                            {{ $i18n("ferry_add_url_and_fill") }}
+                        </button>
+                        <button type="button" class="ferry-entry-action" :disabled="addingUrl" @click.stop="addUrlConfirm = false; addUrlError = ''">
+                            <tabler-x class="ferry-ico" />
+                            {{ $i18n("cancel") }}
+                        </button>
+                    </div>
                 </div>
             </div>
+            <!-- Ergebnis der Passwortprüfung des Plugins bzw. von "HIBP Offline Check" in KeePass -->
+            <!-- Eine Zeile: Befund (rot) bzw. ausgenommen (grau), rechts der Schalter "prüfen". Ausschalten = bewusst so
+                 gelassen (Testkonto, Gast-WLAN …), wie "Excluded" in HIBP Offline Check -->
+            <div
+                v-if="entrySummary.passwordLeaked || leakExcluded" class="ferry-row ferry-leak-row"
+                :class="{ danger: !leakExcluded }">
+                <span class="ferry-row-icon">
+                    <tabler-alert-triangle v-if="!leakExcluded" class="ferry-ico" />
+                    <tabler-shield-off v-else class="ferry-ico" />
+                </span>
+                <span class="ferry-row-value ferry-leak-row-text">
+                    {{ leakExcluded ? $i18n("ferry_leak_excluded") : leakTitle }}
+                    <v-tooltip v-if="!leakExcluded" location="top" activator="parent">{{ $i18n("ferry_password_leaked_hint") }}</v-tooltip>
+                </span>
+                <!-- In der Spalte der Kopieren-Knöpfe -->
+                <span class="ferry-switch-cell">
+                    <button
+                        type="button" role="switch" class="ferry-switch" :class="{ on: !leakExcluded }" :aria-checked="!leakExcluded"
+                        :aria-label="leakExcluded ? $i18n('ferry_leak_include') : $i18n('ferry_leak_exclude')" :disabled="leakBusy"
+                        @click.stop="setLeakExcluded(!leakExcluded)">
+                        <span class="ferry-switch-knob" />
+                        <v-tooltip location="top" activator="parent">{{ leakExcluded ? $i18n("ferry_leak_include") : $i18n("ferry_leak_exclude") }}</v-tooltip>
+                    </button>
+                </span>
+            </div>
+            <hr v-if="addUrlOffer || entrySummary.passwordLeaked || leakExcluded" class="ferry-sep" />
             <!-- Option "Ablaufdaten prüfen": KeePass "Gültig bis" bald erreicht bzw. überschritten -->
             <div v-if="expiry" class="ferry-note ferry-leak-note" :class="expiry.kind === 'expired' ? 'danger' : 'warn ferry-expiry-soon'">
                 <tabler-clock-x v-if="expiry.kind === 'expired'" class="ferry-ico" />
@@ -112,6 +160,7 @@
                     <p class="ferry-leak-hint">{{ expiryHint }}</p>
                 </div>
             </div>
+            <hr v-if="expiry" class="ferry-sep" />
             <Field
                 v-for="f of allFields" :key="f.uuid" :field="f" :kind="fillKind(f)" :source="referenceSource(f)"
                 :uuid="entrySummary.uuid" :db-file-name="entrySummary.dbFileName" />
@@ -154,6 +203,7 @@ import { configManager } from "../../common/ConfigManager";
 import { expiryState, expirySoonTitle, formatExpiryDate } from "../../common/expiry";
 import { isWebUrl } from "../../common/webUrl";
 import { iconNeedsLightTile } from "../../common/iconTile";
+import { pageFieldKinds } from "../pageFields";
 
 export default {
     components: { Field, OtpRow, EntryExtras },
@@ -174,19 +224,32 @@ export default {
         changeUrlChecked: false,
         // Beim Aufklappen geholte Details eines Treffers ohne Passwort (#56)
         loadedDetails: null as Entry,
+        // Datenleck-Prüfung für diesen Eintrag ausgenommen (null = wie vom Plugin gemeldet); Umschalten läuft
+        leakExcludedNow: null as boolean,
+        leakBusy: false,
         // Adresse des aktiven Tabs (nur für "Adresse hinzufügen und ausfüllen", #61)
         pageUrl: null as string,
         addingUrl: false,
-        addUrlError: ""
+        addUrlError: "",
+        // Seite hat Anmeldefelder (sonst gibt es nichts auszufüllen, kein Angebot)
+        pageHasLogin: false,
+        addUrlConfirm: false
     }),
     computed: {
+        leakState: function (): string {
+            const e = this.entrySummary as EntrySummary;
+            return [!!e.passwordLeaked, e.passwordLeakCount ?? 0, !!e.passwordLeakExcluded].join("|");
+        },
+        leakExcluded: function (): boolean {
+            return this.leakExcludedNow ?? !!(this.entrySummary as EntrySummary).passwordLeakExcluded;
+        },
         // Vollständiger Eintrag: aus der Suche bzw. dem Store, sonst beim Aufklappen geholt
         details: function (): Entry {
             return ((this.entrySummary as EntrySummary).fullDetails as Entry) ?? this.loadedDetails;
         },
         // Seite und Eintrag zum Vergleich nebeneinander; null, wenn es nichts anzubieten gibt
         addUrlOffer: function (): { page: string; entry: string } {
-            if (!this.offerAddUrl || this.readOnly || !this.pageUrl) return null;
+            if (!this.offerAddUrl || this.readOnly || !this.pageUrl || !this.pageHasLogin) return null;
             let page = "";
             try {
                 page = new URL(this.pageUrl).host;
@@ -224,11 +287,26 @@ export default {
             return !!dbs?.find(db => db.fileName === this.entrySummary?.dbFileName)?.readOnly;
         },
         // Benutzername und Gruppe, auf- und zugeklappt gleich; die Datenbank nur, wenn mehrere offen sind
-        subLine: function (): string {
+        subUser: function (): string {
             const e = this.entrySummary as EntrySummary;
-            const group = (this.details as Entry)?.parentGroup?.path ?? (e.path === "UNKNOWN PATH" ? "" : e.path);
-            const username = e.usernameValue === "<no username>" ? "" : e.usernameValue;
-            return [username, group, this.databaseLabel].filter(Boolean).join(" · ");
+            return e.usernameValue === "<no username>" ? "" : e.usernameValue ?? "";
+        },
+        // Voller Gruppenpfad (für den Tooltip); in der Zeile steht nur die letzte Gruppe
+        groupPath: function (): string {
+            const e = this.entrySummary as EntrySummary;
+            const path = (this.details as Entry)?.parentGroup?.path ?? e.path;
+            if (!path || path === "UNKNOWN PATH") return "";
+            // Direkt in der obersten Gruppe: die heißt wie die Datenbank, sagt also nichts
+            const db = (this.KeePassDatabases as Database[])?.find(d => d.fileName === e.dbFileName);
+            return db?.root?.path && path === db.root.path ? "" : path;
+        },
+        groupName: function (): string {
+            const parts = (this.groupPath as string).split("/").filter(Boolean);
+            return parts[parts.length - 1] ?? "";
+        },
+        // Ganze Unterzeile zum Nachlesen, wenn etwas gekürzt ist
+        subLine: function (): string {
+            return [this.subUser, this.groupPath, this.databaseLabel].filter(Boolean).join(" · ");
         },
         iconSrc: function () {
             const data = (this.entrySummary as EntrySummary)?.icon?.iconImageData;
@@ -292,6 +370,10 @@ export default {
         }
     },
     watch: {
+        // Frischer Prüfstand aus KeePass (auch dort geändert): gilt statt der eben im Popup gesetzten Anzeige
+        leakState: function () {
+            this.leakExcludedNow = null;
+        },
         // Nach dem Speichern eines Eintrags lädt die Erweiterung die Datenbanken neu: selbst geholte Details auch
         // Aufgeklappt: neu holen und erst dann austauschen (kein Flackern); zugeklappt: beim nächsten Aufklappen holen
         KeePassDatabases: async function () {
@@ -361,6 +443,10 @@ export default {
                     },
                     () => undefined
                 );
+                pageFieldKinds().then(
+                    kinds => (this.pageHasLogin = !!(kinds?.username || kinds?.password)),
+                    () => undefined
+                );
             }
             if (!this.expanded && !this.details) this.requestDetails();
             this.expanded = true;
@@ -392,6 +478,17 @@ export default {
         },
         hideFullDetails() {
             this.expanded = false;
+        },
+        // Von der Datenleck-Prüfung ausnehmen bzw. wieder prüfen (Feld wie HIBP Offline Check, gilt für alle Rechner)
+        // Anzeige gleich umschalten; kommen danach frische Daten zum Eintrag (auch aus KeePass geändert), gelten diese
+        async setLeakExcluded(excluded: boolean) {
+            this.leakBusy = true;
+            this.leakExcludedNow = excluded;
+            const result = await chrome.runtime
+                .sendMessage({ keepassferry: "setHibpExcluded", uuid: this.entrySummary.uuid, dbFileName: this.entrySummary.dbFileName, excluded })
+                .catch(() => null);
+            this.leakBusy = false;
+            if (result !== "ok") this.leakExcludedNow = null;
         },
         // Erst Apples Liste (ohne Netz), beim Aufklappen auch /.well-known/change-password bei der Website selbst
         async lookupChangeUrl(quick = false) {
@@ -561,9 +658,7 @@ export default {
     display: flex;
     flex-wrap: wrap;
     gap: 2px 12px;
-    padding: 0 8px 8px 44px;
-    margin-bottom: 4px;
-    border-bottom: 1px solid var(--ferry-line);
+    padding: 2px 8px 6px var(--ferry-row-indent);
 }
 .ferry-entry-action {
     display: inline-flex;
@@ -615,9 +710,37 @@ export default {
     height: 14px;
 }
 .ferry-entry-sub {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
     font-size: 12px;
     color: var(--ferry-muted);
     white-space: nowrap;
+}
+.ferry-entry-user {
+    flex: 0 1 auto;
+    min-width: 48px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+/* Gruppe/Datenbank: kürzt sich erst, wenn sie allein zu lang ist (höchstens gut die halbe Breite) */
+.ferry-entry-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex: 0 0 auto;
+    max-width: 55%;
+    min-width: 0;
+}
+.ferry-entry-group .ferry-ico {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    opacity: 0.8;
+}
+.ferry-entry-group-name {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -631,7 +754,13 @@ export default {
     text-overflow: ellipsis;
 }
 .ferry-entry-details {
+    /* Volle Breite: Feldsymbole mittig unter der Kachel (34 px), Werte direkt dahinter */
+    --ferry-row-indent: 6px;
     padding: 0 8px 8px 12px;
+}
+/* Hinweiskästen (Adresse, Ablauf) bündig mit Aktionsleiste und Feldzeilen */
+.ferry-entry-details .ferry-note {
+    margin: 6px 4px 6px var(--ferry-row-indent);
 }
 .ferry-entry-mark.ferry-entry-leak {
     color: rgb(var(--v-theme-error));
@@ -641,6 +770,63 @@ export default {
     color: rgb(var(--v-theme-warning));
 }
 /* Symbol und Text auf einer Linie mit den Feldzeilen (Innenabstand 12 px + Außenabstand 32 px = 44 px) */
+/* Datenleck-Prüfung als Feldzeile (.ferry-row): Symbol, Text und Schalter in denselben Spalten wie die Felder */
+.ferry-leak-row {
+    color: var(--ferry-muted);
+}
+.ferry-leak-row.danger,
+.ferry-leak-row.danger .ferry-row-icon {
+    color: rgb(var(--v-theme-error));
+}
+.ferry-leak-row.danger .ferry-leak-row-text {
+    font-weight: 600;
+}
+.ferry-switch-cell {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+}
+/* Kleiner Schalter (an = wird geprüft) */
+.ferry-switch {
+    position: relative;
+    flex: none;
+    width: 30px;
+    height: 17px;
+    padding: 0;
+    border: none;
+    border-radius: 9px;
+    background: rgba(var(--v-theme-on-surface), 0.25);
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.ferry-switch.on {
+    background: rgb(var(--v-theme-primary));
+}
+.ferry-switch:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+.ferry-switch:focus-visible {
+    outline: 2px solid rgb(var(--v-theme-primary));
+    outline-offset: 2px;
+}
+.ferry-switch-knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    transition: transform 0.15s;
+}
+.ferry-switch.on .ferry-switch-knob {
+    transform: translateX(13px);
+}
 .ferry-leak-note {
     align-items: flex-start;
     margin: 0 0 8px 32px;
@@ -669,8 +855,30 @@ export default {
     font-size: 12px;
     word-break: break-all;
 }
-.ferry-add-url .ferry-entry-action {
+/* Bricht um, wenn beide Knöpfe nicht nebeneinander passen (sonst ragt "Abbrechen" über das Popup hinaus) */
+.ferry-add-url-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
     margin-top: 2px;
+}
+.ferry-add-url {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+/* Trennlinie unter jedem Abschnitt des aufgeklappten Eintrags, bündig mit den Feldsymbolen */
+.ferry-sep {
+    margin: 4px 4px 4px var(--ferry-row-indent);
+    border: 0;
+    border-top: 1px solid var(--ferry-line);
+}
+/* Einzeilig wie eine Feldzeile; Symbol in Warnfarbe */
+.ferry-add-url-line .ferry-row-icon {
+    color: rgb(var(--v-theme-warning));
+}
+.ferry-add-url-line .ferry-row-value {
+    font-size: 12.5px;
+    color: var(--ferry-muted);
 }
 .ferry-leak-hint {
     font-size: 12px;
@@ -684,9 +892,6 @@ export default {
     color: inherit;
 }
 .ferry-pref {
-    margin: 2px 0 0 38px;
-}
-.ferry-pref .v-label {
-    font-size: 12.5px;
+    margin: 2px 0 0 calc(var(--ferry-row-indent) - 6px);
 }
 </style>

@@ -1,4 +1,64 @@
 {
+    "ferry_add_totp_replace": {
+        "message": "Bearbeiten (der bisherige Schlüssel bleibt in der Chronik des Eintrags)",
+        "description": "KeePassFerry"
+    },
+    "ferry_add_totp_replace_heading": {
+        "message": "Zwei-Faktor-Schlüssel bearbeiten",
+        "description": "KeePassFerry"
+    },
+    "ferry_add_totp_replace_needs_history": {
+        "message": "Bearbeiten geht nur, wenn die Datenbank eine Chronik führt (KeePass: Datenbankeinstellungen, Wartung). Sonst wäre der bisherige Schlüssel unwiederbringlich weg.",
+        "description": "KeePassFerry"
+    },
+    "ferry_add_totp_zone_hint": {
+        "message": "Bild mit QR-Code hierher ziehen oder:",
+        "description": "KeePassFerry"
+    },
+    "ferry_image_ready": {
+        "message": "Bild bereit",
+        "description": "KeePassFerry"
+    },
+    "ferry_clipboard_no_text": {
+        "message": "In der Zwischenablage ist kein Text. Bilder fügst du bei der Art „Bild“ hinzu.",
+        "description": "KeePassFerry"
+    },
+    "ferry_clipboard_no_image": {
+        "message": "In der Zwischenablage ist kein Bild.",
+        "description": "KeePassFerry"
+    },
+    "ferry_clipboard_empty": {
+        "message": "In der Zwischenablage ist nichts zum Einfügen.",
+        "description": "KeePassFerry"
+    },
+    "ferry_clipboard_denied": {
+        "message": "Bitte erlaube das Einfügen aus der Zwischenablage in den Einstellungen. Bis dahin funktioniert Strg+V.",
+        "description": "KeePassFerry"
+    },
+    "ferry_paste_clipboard": {
+        "message": "Aus Zwischenablage einfügen",
+        "description": "KeePassFerry"
+    },
+    "ferry_setting_clipboardRead_hint": {
+        "message": "Erlaubt beim Bearbeiten eines Eintrags den Knopf „Aus Zwischenablage einfügen“. KeePassFerry liest die Zwischenablage nur, wenn du darauf klickst. Strg+V funktioniert auch ohne diese Erlaubnis.",
+        "description": "KeePassFerry"
+    },
+    "ferry_setting_clipboardRead": {
+        "message": "Einfügen aus der Zwischenablage per Knopf",
+        "description": "KeePassFerry"
+    },
+    "ferry_tip_clipboard_action": {
+        "message": "Einschalten",
+        "description": "KeePassFerry"
+    },
+    "ferry_tip_clipboard_text": {
+        "message": "Beim Bearbeiten eines Eintrags fügt ein Knopf den Inhalt der Zwischenablage ein, etwa einen kopierten Code. Dafür braucht KeePassFerry deine Erlaubnis; gelesen wird nur, wenn du klickst.",
+        "description": "KeePassFerry"
+    },
+    "ferry_tip_clipboard_title": {
+        "message": "Einfügen aus der Zwischenablage per Knopf",
+        "description": "KeePassFerry"
+    },
     "ferry_setting_unicodeDomains": {
         "message": "Internationale Domains lesbar anzeigen",
         "description": "KeePassFerry"
@@ -563,6 +623,18 @@
         "message": "Adresse passt nicht zum Eintrag",
         "description": "KeePassFerry"
     },
+    "ferry_website": {
+        "message": "Website",
+        "description": "KeePassFerry: label of the main address field when creating or editing an entry"
+    },
+    "ferry_website_more": {
+        "message": "+$1 weitere Adressen bleiben unverändert",
+        "description": "KeePassFerry: hint under the address field; $1 is the number of additional addresses"
+    },
+    "ferry_add_url_ask": {
+        "message": "Adresse dieser Seite zum Eintrag hinzufügen …",
+        "description": "KeePassFerry"
+    },
     "ferry_add_url_this_page": {
         "message": "Diese Seite",
         "description": "KeePassFerry"
@@ -696,7 +768,7 @@
         "description": "KeePassFerry toolbar button tooltip"
     },
     "attachment_paste_hint": {
-        "message": "Screenshot, QR-Code oder Zwei-Faktor-Schlüssel hinzufügen – oder Bild hierher ziehen",
+        "message": "Bild hierher ziehen oder:",
         "description": "KeePassFerry image attachment"
     },
     "attachment_saving": {
@@ -1075,18 +1147,6 @@
         "message": "In die Seite eintragen",
         "description": "KeePassFerry"
     },
-    "ferry_totp_detected": {
-        "message": "Zwei-Faktor-Schlüssel erkannt",
-        "description": "KeePassFerry"
-    },
-    "ferry_totp_save": {
-        "message": "Als Zwei-Faktor-Schlüssel speichern",
-        "description": "KeePassFerry"
-    },
-    "ferry_totp_as_image": {
-        "message": "Als Bild anhängen",
-        "description": "KeePassFerry"
-    },
     "ferry_add_heading": {
         "message": "Hinzufügen",
         "description": "KeePassFerry"
@@ -1096,7 +1156,7 @@
         "description": "KeePassFerry"
     },
     "ferry_add_kind_totp": {
-        "message": "Zwei-Faktor-Schlüssel",
+        "message": "Zwei-Faktor-Schlüssel (TOTP)",
         "description": "KeePassFerry"
     },
     "ferry_add_kind_note": {
@@ -1151,6 +1211,18 @@
         "message": "Im Eintrag",
         "description": "KeePassFerry"
     },
+    "ferry_extras_passkey": {
+        "message": "Passkey",
+        "description": "KeePassFerry"
+    },
+    "ferry_extras_remove_kept_in_history": {
+        "message": "Entfernen – der bisherige Stand bleibt in der Chronik des Eintrags",
+        "description": "KeePassFerry"
+    },
+    "ferry_extras_remove_needs_history": {
+        "message": "Nur entfernbar, wenn die Datenbank eine Chronik führt (KeePass: Datenbankeinstellungen, Wartung). Sonst wäre er unwiederbringlich weg.",
+        "description": "KeePassFerry"
+    },
     "ferry_extras_remove": {
         "message": "Entfernen",
         "description": "KeePassFerry"
@@ -1180,15 +1252,15 @@
         "description": "KeePassFerry"
     },
     "ferry_add_totp_paste_hint": {
-        "message": "Link, Schlüssel oder Screenshot des QR-Codes einfügen",
+        "message": "Link oder Schlüssel eingeben oder einfügen",
+        "description": "KeePassFerry"
+    },
+    "ferry_add_totp_not_a_key": {
+        "message": "In der Zwischenablage ist kein Zwei-Faktor-Schlüssel (otpauth-Link, Base32-Schlüssel oder QR-Code).",
         "description": "KeePassFerry"
     },
     "ferry_add_totp_invalid": {
         "message": "Kein gültiger Zwei-Faktor-Schlüssel (otpauth-Link oder Base32-Schlüssel).",
-        "description": "KeePassFerry"
-    },
-    "ferry_add_totp_replaces": {
-        "message": "Ersetzt den vorhandenen Schlüssel (der bisherige bleibt in der Historie)",
         "description": "KeePassFerry"
     },
     "ferry_extras_new": {
@@ -1293,6 +1365,18 @@
     },
     "ferry_password_leaked_count": {
         "message": "Passwort $1-mal in Datenlecks gefunden",
+        "description": "KeePassFerry"
+    },
+    "ferry_leak_exclude": {
+        "message": "Für diesen Eintrag nicht mehr prüfen",
+        "description": "KeePassFerry"
+    },
+    "ferry_leak_excluded": {
+        "message": "Nicht auf Datenlecks geprüft",
+        "description": "KeePassFerry"
+    },
+    "ferry_leak_include": {
+        "message": "Für diesen Eintrag wieder prüfen",
         "description": "KeePassFerry"
     },
     "ferry_password_leaked_hint": {
@@ -1580,18 +1664,6 @@
         "message": "Beim Einrichten der Zwei-Faktor-Anmeldung erkennt KeePassFerry den QR-Code und speichert ihn im Eintrag. Danach füllt es die Codes selbst aus.",
         "description": "KeePassFerry"
     },
-    "ferry_tip_clipboard_title": {
-        "message": "Einfügen aus der Zwischenablage per Knopf",
-        "description": "KeePassFerry"
-    },
-    "ferry_tip_clipboard_text": {
-        "message": "Beim Bearbeiten eines Eintrags fügt ein Knopf den Inhalt der Zwischenablage ein, etwa einen kopierten Code. Dafür braucht KeePassFerry deine Erlaubnis; gelesen wird nur, wenn du klickst.",
-        "description": "KeePassFerry"
-    },
-    "ferry_tip_clipboard_action": {
-        "message": "Einschalten",
-        "description": "KeePassFerry"
-    },
     "ferry_tip_browsersaving_title": {
         "message": "Passwortspeicher des Browsers ausschalten",
         "description": "KeePassFerry"
@@ -1832,32 +1904,8 @@
         "message": "Das Update wurde nicht installiert, weil die Dateien im Release nicht korrekt signiert sind. Bitte lade das Setup jetzt nicht herunter und melde das Problem auf GitHub.",
         "description": "KeePassFerry"
     },
-    "ferry_paste_clipboard": {
-        "message": "Aus Zwischenablage einfügen",
-        "description": "KeePassFerry"
-    },
     "ferry_choose_file": {
         "message": "Datei auswählen …",
-        "description": "KeePassFerry"
-    },
-    "ferry_clipboard_empty": {
-        "message": "In der Zwischenablage ist nichts zum Einfügen.",
-        "description": "KeePassFerry"
-    },
-    "ferry_clipboard_no_image": {
-        "message": "In der Zwischenablage ist kein Bild und kein Zwei-Faktor-Schlüssel.",
-        "description": "KeePassFerry"
-    },
-    "ferry_clipboard_denied": {
-        "message": "Bitte erlaube das Einfügen aus der Zwischenablage in den Einstellungen. Bis dahin funktioniert Strg+V.",
-        "description": "KeePassFerry"
-    },
-    "ferry_setting_clipboardRead": {
-        "message": "Einfügen aus der Zwischenablage per Knopf",
-        "description": "KeePassFerry"
-    },
-    "ferry_setting_clipboardRead_hint": {
-        "message": "Erlaubt beim Bearbeiten eines Eintrags den Knopf „Aus Zwischenablage einfügen“. KeePassFerry liest die Zwischenablage nur, wenn du darauf klickst. Strg+V funktioniert auch ohne diese Erlaubnis.",
         "description": "KeePassFerry"
     },
     "ferry_attachment_save": {

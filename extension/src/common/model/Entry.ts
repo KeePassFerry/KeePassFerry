@@ -52,6 +52,7 @@ export class Entry {
     // Passwort laut "HIBP Offline Check" in KeePass geleakt (Anzahl, falls bekannt)
     readonly passwordLeaked: boolean;
     readonly passwordLeakCount: number;
+    readonly passwordLeakExcluded: boolean;
     // Ablaufdatum in KeePass ("Gültig bis", ISO UTC; null = kein Ablauf) und geschätzter Zeitraum, mit dem es gesetzt wurde
     readonly expiryTime: string;
     readonly expiryIntervalDays: number;
@@ -96,6 +97,7 @@ export class Entry {
         this.hasOtp = !!e.hasOtp;
         this.passwordLeaked = !!e.passwordLeaked;
         this.passwordLeakCount = e.passwordLeakCount ?? 0;
+        this.passwordLeakExcluded = !!e.passwordLeakExcluded;
         this.expiryTime = e.expiryTime ?? null;
         this.expiryIntervalDays = e.expiryIntervalDays ?? 0;
         this.newExpiryTime = e.newExpiryTime;
@@ -174,6 +176,7 @@ export class Entry {
             hasOtp: entryDto.hasOtp,
             passwordLeaked: entryDto.passwordLeaked,
             passwordLeakCount: entryDto.passwordLeakCount,
+            passwordLeakExcluded: entryDto.passwordLeakExcluded,
             expiryTime: entryDto.expiryTime,
             expiryIntervalDays: entryDto.expiryIntervalDays,
             userNameFrom: entryDto.userNameFrom,

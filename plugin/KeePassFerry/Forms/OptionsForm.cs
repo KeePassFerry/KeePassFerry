@@ -84,7 +84,8 @@ namespace KeePassFerry.Forms
             string progress = HibpProgressText();
             if (progress.Length > 0) general.Hint(progress);
             // Pro Datenbank: neue Datenbanken sind nicht eingeschaltet; schreibgeschützte lassen sich nicht prüfen
-            general.Text(FerryText.T("Für diese Datenbanken (gilt für diesen PC):", "For these databases (on this PC):"));
+            // Unter dem Haken eingerückt und nur mit ihm bedienbar: Auswahl gehört zur Prüfung
+            Label hibpDbsLabel = general.SubText(FerryText.T("Für diese Datenbanken (gilt für dieses Windows-Konto):", "For these databases (this Windows account):"));
             _hibpDbs = new CheckedListBox { CheckOnClick = true, IntegralHeight = false, Height = 56 };
             foreach (PwDocument doc in host.MainWindow.DocumentManager.Documents)
             {
@@ -99,8 +100,15 @@ namespace KeePassFerry.Forms
             {
                 if (((HibpDbItem)_hibpDbs.Items[e.Index]).ReadOnly) e.NewValue = CheckState.Unchecked;
             };
-            _hibpDbs.Enabled = _plugin.Hibp != null;
-            general.Full(_hibpDbs);
+            general.SubFull(_hibpDbs);
+            EventHandler syncHibpDbs = delegate
+            {
+                bool on = _plugin.Hibp != null && _hibp.Checked;
+                _hibpDbs.Enabled = on;
+                hibpDbsLabel.Enabled = on;
+            };
+            _hibp.CheckedChanged += syncHibpDbs;
+            syncHibpDbs(null, EventArgs.Empty);
 
             general.Heading(FerryText.T("Abgelaufene Einträge", "Expired entries"));
             _expiryMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 250 };
@@ -270,11 +278,27 @@ namespace KeePassFerry.Forms
                 return box;
             }
 
-            private void WrappedLabel(string text, Color color, int left, int width)
+            private Label WrappedLabel(string text, Color color, int left, int width)
             {
                 int height = TextHeight(text, NormalFont, width);
-                _page.Controls.Add(new Label { AutoSize = false, Text = text, ForeColor = color, Location = new Point(left, _y), Size = new Size(width, height) });
+                var label = new Label { AutoSize = false, Text = text, ForeColor = color, Location = new Point(left, _y), Size = new Size(width, height) };
+                _page.Controls.Add(label);
                 _y += height + 6;
+                return label;
+            }
+
+            // Gehört zur Einstellung darüber (wie Hint eingerückt): Beschriftung und Steuerelement
+            public Label SubText(string text)
+            {
+                return WrappedLabel(text, SystemColors.ControlText, Indent + 18, ContentWidth - 18);
+            }
+
+            public void SubFull(Control control)
+            {
+                control.Location = new Point(Indent + 18, _y);
+                control.Width = ContentWidth - 18;
+                _page.Controls.Add(control);
+                _y += control.Height + 6;
             }
 
             // Hinweis zur Einstellung darüber: unter deren Text eingerückt

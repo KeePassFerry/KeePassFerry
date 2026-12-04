@@ -346,7 +346,7 @@ export default {
     display: flex;
     flex-direction: column;
     padding: 12px 16px 12px;
-    font-family: "Segoe UI", system-ui, sans-serif;
+    font-family: var(--ferry-font);
 }
 .sel-save > :not(.list) {
     flex: none;
@@ -365,7 +365,8 @@ export default {
     height: 32px;
 }
 .ferry-sheet-title {
-    font-size: 16px;
+    /* wie .ferry-pagehead-title */
+    font-size: 14.5px;
     font-weight: 600;
 }
 .subtitle {

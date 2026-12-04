@@ -314,6 +314,11 @@ Technical detail: " + ex.Message);
             if (ef != null)
             {
                 ef.Shown += editEntryFormShown;
+                // Eintrag gespeichert (OK): geändertes Passwort gleich auf Datenlecks prüfen, wie HIBP Offline Check
+                ef.FormClosed += delegate
+                {
+                    if (ef.DialogResult == DialogResult.OK && Hibp != null) Hibp.Kick();
+                };
                 return;
             }
 
@@ -623,6 +628,9 @@ Technical detail: " + ex.Message);
             // wird mit dem nächsten Speichern, das Plugin speichert dafür nicht selbst
             SyncOtpFormats(openedDb, "öffnen", true);
 
+            // Datenleck-Prüfung: alte Stempel einmalig entfernen, Geändertes prüfen (keine Prüfung ohne Anlass)
+            if (Hibp != null) Hibp.OnDatabaseOpened(openedDb);
+
             SignalAllManagedRPCClients(Signal.DATABASE_OPEN);
         }
 
@@ -662,12 +670,16 @@ Technical detail: " + ex.Message);
             // Vor dem Schreiben: in KeePass geänderte Schlüssel (OTP-Generator-Einstellungen, Eintrag bearbeiten) gehen
             // so auch als "otp" an die Apps (#55)
             SyncOtpFormats(e.Database, "speichern", false);
+            // Alte Datenleck-Stempel, die über das Zusammenführen zurückgekommen sind, gar nicht erst schreiben
+            if (Hibp != null) Hibp.OnDatabaseSaving(e.Database);
             SignalAllManagedRPCClients(Signal.DATABASE_SAVING);
         }
 
         private void OnKPDBSaved(object sender, FileSavedEventArgs e)
         {
             EnsureDBIconIsInIconCache();
+            // Datenleck-Prüfung: seit der letzten Prüfung Geändertes (auch nach dem Zusammenführen von außen)
+            if (Hibp != null && e.Success) Hibp.OnDatabaseSaved(e.Database);
             SignalAllManagedRPCClients(Signal.DATABASE_SAVED);
         }
 

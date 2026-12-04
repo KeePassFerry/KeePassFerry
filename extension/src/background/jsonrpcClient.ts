@@ -281,10 +281,21 @@ export class jsonrpcClient {
         fields: { name: string; isProtected: boolean; value: string }[];
         attachments: { name: string; size: number }[];
         notes?: string;
+        hasOtp?: boolean;
+        passkey?: string;
+        historyKept?: boolean;
     }> {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return null;
         const responses = await this.pluginClient.request([sessionManager], "GetEntryExtras", [uuid, dbFileName]);
+        return responses?.[0]?.resultWrapper?.result ?? null;
+    }
+
+    // Zwei-Faktor-Schlüssel als otpauth-Link, nur zum Ersetzen im Bearbeiten-Fenster; null ohne Schlüssel
+    async getEntryOtpUri(uuid: string, dbFileName: string): Promise<string> {
+        const sessionManager = this.sessionManagerForFilename(dbFileName);
+        if (!sessionManager) return null;
+        const responses = await this.pluginClient.request([sessionManager], "GetEntryOtpUri", [uuid, dbFileName]);
         return responses?.[0]?.resultWrapper?.result ?? null;
     }
 
@@ -348,6 +359,14 @@ export class jsonrpcClient {
     }
 
     // Eintrag in den Papierkorb verschieben (nie endgültig): "recycled", "disabled", "inrecyclebin", "notfound", "error"
+    // Eintrag von der Datenleck-Prüfung ausnehmen bzw. wieder prüfen: "ok", "notfound", "disabled"
+    async setHibpExcluded(uuid: string, dbFileName: string, excluded: boolean): Promise<string> {
+        const sessionManager = this.sessionManagerForFilename(dbFileName);
+        if (!sessionManager) return "notfound";
+        const responses = await this.pluginClient.request([sessionManager], "SetHibpExcluded", [uuid, dbFileName, excluded]);
+        return responses?.[0]?.resultWrapper?.result ?? "notfound";
+    }
+
     async moveEntryToRecycleBin(uuid: string, dbFileName: string): Promise<string> {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return "error";

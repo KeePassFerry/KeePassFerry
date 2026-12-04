@@ -209,6 +209,9 @@ namespace KeePassFerry
             target.PasswordLeaked = HibpStatus.ShowResults && hibp != null && hibp.IsDatabaseEnabled(db, false)
                                     && HibpStatus.IsLeaked(pwe, out leakCount);
             target.PasswordLeakCount = leakCount;
+            // Von der Datenleck-Prüfung ausgenommen (Popup: "Wieder prüfen" statt Warnung)
+            target.PasswordLeakExcluded = HibpStatus.ShowResults && hibp != null && hibp.IsDatabaseEnabled(db, false)
+                                          && HibpStatus.IsExcluded(pwe);
             target.UserNameFrom = ReferenceSourceTitle(pwe, PwDefs.UserNameField, db);
             target.PasswordFrom = ReferenceSourceTitle(pwe, PwDefs.PasswordField, db);
             target.PasswordComputed = References.IsComputed(pwe, pwe.Strings.ReadSafe(PwDefs.PasswordField), db);

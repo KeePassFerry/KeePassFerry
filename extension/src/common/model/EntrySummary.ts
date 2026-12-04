@@ -22,6 +22,7 @@ export class EntrySummary {
     hasOtp: boolean;
     passwordLeaked: boolean;
     passwordLeakCount: number;
+    passwordLeakExcluded: boolean;
     // Ablaufdatum in KeePass (ISO UTC) oder null
     expiryTime: string;
     // Nur über eine zugehörige Domain gefunden (siehe Entry.relatedDomain)
@@ -46,6 +47,7 @@ export class EntrySummary {
         this.hasOtp = !!e.hasOtp;
         this.passwordLeaked = !!e.passwordLeaked;
         this.passwordLeakCount = e.passwordLeakCount ?? 0;
+        this.passwordLeakExcluded = !!e.passwordLeakExcluded;
         this.expiryTime = e.expiryTime ?? null;
         this.relatedDomain = e.relatedDomain;
     }
@@ -71,6 +73,7 @@ export class EntrySummary {
             hasOtp: entry.hasOtp,
             passwordLeaked: entry.passwordLeaked,
             passwordLeakCount: entry.passwordLeakCount,
+            passwordLeakExcluded: entry.passwordLeakExcluded,
             expiryTime: entry.expiryTime,
             relatedDomain: entry.relatedDomain
         });
@@ -97,6 +100,7 @@ export class EntrySummary {
             hasOtp: entrySummaryDto.hasOtp,
             passwordLeaked: entrySummaryDto.passwordLeaked,
             passwordLeakCount: entrySummaryDto.passwordLeakCount,
+            passwordLeakExcluded: entrySummaryDto.passwordLeakExcluded,
             expiryTime: entrySummaryDto.expiryTime
         });
     }

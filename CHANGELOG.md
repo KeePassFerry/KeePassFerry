@@ -2,6 +2,41 @@
 
 English · [Deutsch](#deutsch)
 
+## Unreleased
+
+- Breach check (Have I Been Pwned) no longer changes the database just by checking. Before, every check wrote a
+  timestamp into each checked entry and saved the database, and with a shared database every Windows account did so
+  on its own, so synchronising showed changes nobody had made. Now, like the plugin HIBP Offline Check, only the
+  status is written to the entry (same field), and only when it changes; the modification date stays. Which entry
+  versions were checked is kept in this Windows account's KeePass configuration, so changes merged from a phone or
+  another PC are checked even if their date is older than the last check. Checks run only when there is a reason: a
+  database is opened or saved (also after merging changes from elsewhere), an entry is saved in KeePass, or the check
+  is turned on, with a full check every 30 days at those moments. No more background timer. The old timestamps
+  (KeePassFerry.HibpChecked/HibpLeakedAt) are removed from entries and their history when a database is opened or
+  saved, without a new modification date or history copy, also if a copy from a device with an older version brings
+  them back.
+- Breach check per entry: a switch on the breach row of the expanded entry in the popup and a checkbox on the entry's
+  KeePassFerry tab exclude an entry (for example a test account), written as "Excluded" like HIBP Offline Check, whose
+  exclusions KeePassFerry now also respects. Switching it back on removes the exclusion. Requires the plugin of this
+  version.
+- KeePass options: the database list of the breach check sits indented under its checkbox and is greyed out while the
+  check is off; it applies to this Windows account.
+- Edit an entry: delete a stored two-factor key (TOTP) or passkey under "In this entry", and edit the two-factor key
+  with the pencil (shows its otpauth link; paste a new one or a QR code). Only possible if the database keeps entry
+  history (KeePass: database settings, maintenance), so the previous state stays restorable. An entry has at most one
+  two-factor key; while it has one, "Add" no longer offers the type. Requires the plugin of this version.
+- Edit an entry: new "Website" field for the entry's address; further addresses stay unchanged.
+- Edit an entry: the view no longer jumps back to the list after two minutes of editing; the two-minute limit only
+  applies to reopening the popup.
+- Add to an entry: recovery codes need only the content (name and protection are fixed). "Paste from clipboard" is
+  offered only for image and two-factor key and is active only when the clipboard holds a matching image, QR code or
+  key (checked when the clipboard changes). Two-factor key and image work alike: paste, choose a file or drop an
+  image, then "Add". Text is pasted with Ctrl+V or the context menu.
+- Expanded entry in the popup: uses the full width, sections separated by short lines; breach warning as one row with
+  a switch; "Address doesn't match the entry" only on pages with a login form, as one row whose button asks before
+  adding the address; the sub line shows user and group separately (the root group is left out).
+- Popup: the same font and sizes everywhere (fields, labels, checkboxes, tooltips, notes, drop-down lists).
+
 ## 1.0.46 – 2026-12-03
 
 - #64: Fields added to an entry (e.g. customer number, postcode) now also get the "Fill into page" button in the
@@ -790,6 +825,44 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## Unveröffentlicht
+
+- Die Datenleck-Prüfung (Have I Been Pwned) ändert die Datenbank nicht mehr allein durch das Prüfen. Bisher schrieb
+  jede Prüfung einen Zeitstempel in jeden geprüften Eintrag und speicherte die Datenbank, bei einer geteilten
+  Datenbank jedes Windows-Konto für sich, sodass beim Synchronisieren Änderungen erschienen, die niemand gemacht hatte.
+  Jetzt wird wie beim Plugin HIBP Offline Check nur der Status in den Eintrag geschrieben (dasselbe Feld) und nur,
+  wenn er sich ändert; das Änderungsdatum bleibt. Welche Stände der Einträge geprüft sind, steht in der
+  KeePass-Konfiguration dieses Windows-Kontos; so werden auch Änderungen vom Handy oder einem anderen PC geprüft, deren
+  Datum älter als die letzte Prüfung ist. Geprüft wird nur noch aus Anlass: Datenbank geöffnet oder gespeichert (auch nach dem
+  Zusammenführen von außen), Eintrag in KeePass gespeichert oder Prüfung eingeschaltet, dabei alle 30 Tage komplett.
+  Kein Zeitgeber im Hintergrund mehr. Die alten Zeitstempel (KeePassFerry.HibpChecked/HibpLeakedAt) werden beim
+  Öffnen und Speichern aus den Einträgen und ihrer Chronik entfernt, ohne neues Änderungsdatum und ohne
+  Chronik-Kopie, auch wenn eine Fassung von einem Gerät mit älterer Version sie zurückbringt.
+- Datenleck-Prüfung pro Eintrag: ein Schalter in der Datenleck-Zeile des aufgeklappten Eintrags im Popup und ein
+  Häkchen im Reiter KeePassFerry des Eintrags nehmen einen Eintrag aus (z. B. ein Testkonto), gespeichert als
+  „Excluded“ wie bei HIBP Offline Check, dessen Ausnahmen KeePassFerry jetzt ebenfalls beachtet. Schalter wieder an
+  hebt die Ausnahme auf. Benötigt das Plugin dieser Version.
+- KeePass-Optionen: Die Datenbankliste der Datenleck-Prüfung steht eingerückt unter ihrem Häkchen und ist ausgegraut,
+  solange die Prüfung aus ist; sie gilt für dieses Windows-Konto.
+- Eintrag bearbeiten: Ein gespeicherter Zwei-Faktor-Schlüssel (TOTP) oder Passkey lässt sich unter „Im Eintrag“
+  löschen, der Zwei-Faktor-Schlüssel mit dem Stift bearbeiten (zeigt seinen otpauth-Link; neuen einfügen oder
+  QR-Code). Nur, wenn die Datenbank eine Chronik führt (KeePass: Datenbankeinstellungen, Wartung), damit der bisherige
+  Stand wiederherstellbar bleibt. Ein Eintrag hat höchstens einen Zwei-Faktor-Schlüssel; solange er einen hat, bietet
+  „Hinzufügen“ die Art nicht mehr an. Benötigt das Plugin dieser Version.
+- Eintrag bearbeiten: neues Feld „Website“ für die Adresse des Eintrags; weitere Adressen bleiben unverändert.
+- Eintrag bearbeiten: Die Ansicht springt nach zwei Minuten Bearbeiten nicht mehr zur Liste zurück; die zwei Minuten
+  gelten nur noch fürs Wiederöffnen des Popups.
+- Zum Eintrag hinzufügen: Wiederherstellungscodes brauchen nur noch den Inhalt (Name und Schutz stehen fest). „Aus
+  Zwischenablage einfügen“ gibt es nur noch bei Bild und Zwei-Faktor-Schlüssel und ist nur aktiv, wenn dort ein
+  passendes Bild, ein QR-Code oder ein Schlüssel liegt (geprüft, sobald sich die Zwischenablage ändert).
+  Zwei-Faktor-Schlüssel und Bild funktionieren gleich: einfügen, Datei auswählen oder Bild hineinziehen, dann
+  „Hinzufügen“. Text kommt mit Strg+V oder über das Kontextmenü.
+- Aufgeklappter Eintrag im Popup: nutzt die volle Breite, Abschnitte durch kurze Linien getrennt; Datenleck-Warnung
+  als eine Zeile mit Schalter; „Adresse passt nicht zum Eintrag“ nur auf Seiten mit Anmeldeformular, als eine Zeile,
+  deren Knopf vor dem Hinzufügen nachfragt; die Unterzeile zeigt Benutzer und Gruppe getrennt (die Wurzelgruppe
+  entfällt).
+- Popup: überall dieselbe Schrift und Größen (Felder, Beschriftungen, Kästchen, Tooltips, Hinweise, Auswahllisten).
 
 ## 1.0.46 – 03.12.2026
 
