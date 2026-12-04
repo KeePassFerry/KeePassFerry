@@ -288,11 +288,15 @@ export default {
         totpTaken: function (): boolean {
             return (this.existing as Row[]).some(r => r.type === "otp" && !r.removed) || (this.staged as Row[]).some(r => r.type === "totp");
         },
+        // Ein Eintrag hat ein Notizfeld: sind Notizen da (oder vorgemerkt), werden sie über den Stift bearbeitet
+        notesTaken: function (): boolean {
+            return (this.existing as Row[]).some(r => r.type === "notes" && !r.removed) || (this.staged as Row[]).some(r => r.type === "notes");
+        },
         kindItems: function () {
             return [
                 { title: this.$i18n("ferry_add_kind_recovery"), value: "recovery" },
                 ...(this.totpTaken ? [] : [{ title: this.$i18n("ferry_add_kind_totp"), value: "totp" }]),
-                { title: this.$i18n("ferry_add_kind_note"), value: "note" },
+                ...(this.notesTaken ? [] : [{ title: this.$i18n("ferry_add_kind_note"), value: "note" }]),
                 { title: this.$i18n("ferry_add_kind_custom"), value: "custom" },
                 { title: this.$i18n("ferry_add_kind_image"), value: "image" }
             ].sort((a, b) => a.title.localeCompare(b.title));
@@ -494,6 +498,8 @@ export default {
             this.focusValue();
         },
         openAdd: function () {
+            // Notiz bzw. Zwei-Faktor-Schlüssel schon vorhanden: nicht als Art vorbelegen (Bearbeiten über den Stift)
+            if ((this.kind === "note" && this.notesTaken) || (this.kind === "totp" && this.totpTaken && !this.replacingOtp)) this.kind = "custom";
             this.adding = true;
             this.checkClipboard();
             this.focusValue();
@@ -506,8 +512,8 @@ export default {
             this.readyImage = null;
             this.replacingOtp = false;
             this.imageName = "";
-            // Bild und Zwei-Faktor-Schlüssel (danach vorhanden, also nicht mehr wählbar): wieder die übliche Art
-            if (this.kind === "image" || this.kind === "totp") this.kind = "custom";
+            // Bild, Zwei-Faktor-Schlüssel und Notiz (danach vorhanden, also nicht mehr wählbar): wieder die übliche Art
+            if (this.kind === "image" || this.kind === "totp" || this.kind === "note") this.kind = "custom";
         },
         switchToTotp: function () {
             this.kind = "totp";

@@ -31,7 +31,8 @@ English · [Deutsch](#deutsch)
 - Add to an entry: recovery codes need only the content (name and protection are fixed). "Paste from clipboard" is
   offered only for image and two-factor key and is active only when the clipboard holds a matching image, QR code or
   key (checked when the clipboard changes). Two-factor key and image work alike: paste, choose a file or drop an
-  image, then "Add". Text is pasted with Ctrl+V or the context menu.
+  image, then "Add". Text is pasted with Ctrl+V or the context menu. Existing notes are changed with the pencil;
+  "Add" offers "Note" only while the entry has none.
 - Expanded entry in the popup: uses the full width, sections separated by short lines; breach warning as one row with
   a switch; "Address doesn't match the entry" only on pages with a login form, as one row whose button asks before
   adding the address; the sub line shows user and group separately (the root group is left out).
@@ -857,7 +858,8 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
   Zwischenablage einfügen“ gibt es nur noch bei Bild und Zwei-Faktor-Schlüssel und ist nur aktiv, wenn dort ein
   passendes Bild, ein QR-Code oder ein Schlüssel liegt (geprüft, sobald sich die Zwischenablage ändert).
   Zwei-Faktor-Schlüssel und Bild funktionieren gleich: einfügen, Datei auswählen oder Bild hineinziehen, dann
-  „Hinzufügen“. Text kommt mit Strg+V oder über das Kontextmenü.
+  „Hinzufügen“. Text kommt mit Strg+V oder über das Kontextmenü. Vorhandene Notizen ändert der Stift; „Hinzufügen“
+  bietet „Notiz“ nur an, solange der Eintrag keine hat.
 - Aufgeklappter Eintrag im Popup: nutzt die volle Breite, Abschnitte durch kurze Linien getrennt; Datenleck-Warnung
   als eine Zeile mit Schalter; „Adresse passt nicht zum Eintrag“ nur auf Seiten mit Anmeldeformular, als eine Zeile,
   deren Knopf vor dem Hinzufügen nachfragt; die Unterzeile zeigt Benutzer und Gruppe getrennt (die Wurzelgruppe
