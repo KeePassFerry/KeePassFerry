@@ -4,6 +4,7 @@ English · [Deutsch](#deutsch)
 
 ## Unreleased
 
+- Setup: same look as the KeeLiveSync setup – start page with logo instead of "Ready to install", the folder page installs, texts addressed with "du" in German and about KeePass, standard window size; the finish page keeps the hint about the six-digit code.
 - Passkey dialog: at most about 560 px high; the list of entries shows four to five and scrolls.
 
 ## 1.0.47 – 2026-12-04
@@ -834,6 +835,7 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 
 ## Unveröffentlicht
 
+- Setup: gleiches Aussehen wie das Setup von KeeLiveSync – Startseite mit Logo statt „Bereit zur Installation“, die Ordnerwahl installiert, Texte im Du und auf KeePass bezogen, normale Fenstergröße; die Abschlussseite behält den Hinweis zum sechsstelligen Code.
 - Passkey-Fenster: höchstens etwa 560 px hoch; die Eintragsliste zeigt vier bis fünf Einträge und scrollt.
 
 ## 1.0.47 – 04.12.2026

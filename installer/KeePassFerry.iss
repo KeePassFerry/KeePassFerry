@@ -28,7 +28,8 @@ DefaultDirName={code:DefaultKeePassDir}
 AppendDefaultDirName=no
 DirExistsWarning=no
 DisableProgramGroupPage=yes
-DisableReadyPage=no
+; Ordnerwahl immer zeigen (auch bei einem Update): dort sitzt „Installieren“
+DisableDirPage=no
 UsePreviousAppDir=yes
 PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=dialog
@@ -41,7 +42,16 @@ OutputBaseFilename=KeePassFerry-Setup-{#AppVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+; Standardgröße wie klassische Setups (modern ist sonst größer)
+WizardSizePercent=100
+; Startseite im Stil der Abschlussseite (großes Logo links); „Installieren“ sitzt auf der Ordnerwahl,
+; die Seite „Bereit zur Installation“ entfällt (Aufbau wie beim Setup von KeeLiveSync)
+DisableWelcomePage=no
+DisableReadyPage=yes
 SetupIconFile=..\branding\keepassferry.ico
+; Logo (erzeugt mit tools/make-setup-images.ps1); Inno wählt je Anzeigegröße das passende Bild
+WizardImageFile=wizard-202x386.png,wizard-336x643.png,wizard-430x824.png
+WizardSmallImageFile=wizard-small-58.png,wizard-small-97.png,wizard-small-124.png
 ; Deinstallationsprogramm im Plugin-Ordner, nicht neben dem von KeePass; es trägt das KeePassFerry-Symbol
 UninstallFilesDir={app}\Plugins\KeePassFerry
 UninstallDisplayIcon={uninstallexe}
@@ -54,28 +64,70 @@ VersionInfoProductName=KeePassFerry
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
+[Messages]
+de.WelcomeLabel1=KeePassFerry {#AppVersion} installieren
+de.WelcomeLabel2=Das Setup installiert KeePassFerry {#AppVersion} als Plugin in KeePass. Damit füllt die Browser-Erweiterung KeePassFerry Anmeldungen aus deiner KeePass-Datenbank aus.%n%nLäuft KeePass gerade, wird es dafür kurz geschlossen. Am Ende kannst du KeePass wieder starten.
+de.ClickNext=
+de.LicenseLabel=KeePassFerry ist freie Software.
+de.LicenseLabel3=Bitte lies die Lizenz. Mit „Ich akzeptiere die Lizenz“ geht es weiter.
+de.LicenseAccepted=Ich &akzeptiere die Lizenz
+de.LicenseNotAccepted=Ich &lehne die Lizenz ab
+de.WizardSelectDir=KeePass-Ordner wählen
+de.SelectDirDesc=In welches KeePass soll KeePassFerry installiert werden?
+de.SelectDirLabel3=Das Plugin kommt in den Plugins-Ordner von KeePass.
+de.SelectDirBrowseLabel=Wähle den Ordner, in dem KeePass.exe liegt. Bei der portablen Version ist das der Ordner, in den du KeePass entpackt hast.
+de.PreparingDesc=Das Setup bereitet die Installation von KeePassFerry vor.
+de.ApplicationsFound=KeePass verwendet KeePassFerry gerade. Damit das Plugin ersetzt werden kann, muss KeePass geschlossen werden.
+de.ApplicationsFound2=KeePass verwendet KeePassFerry gerade. Damit das Plugin ersetzt werden kann, muss KeePass geschlossen werden.
+de.CloseApplications=KeePass &automatisch schließen
+de.DontCloseApplications=KeePass &nicht schließen
+de.InstallingLabel=KeePassFerry wird installiert …
+de.FinishedHeadingLabel=KeePassFerry ist installiert
+de.FinishedLabelNoIcons=KeePassFerry {#AppVersion} ist jetzt in KeePass installiert.
+de.FinishedLabel=KeePassFerry {#AppVersion} ist jetzt in KeePass installiert.
+de.ClickFinish=Klicke auf „Fertigstellen“, um das Setup zu beenden.
+en.WelcomeLabel1=Install KeePassFerry {#AppVersion}
+en.WelcomeLabel2=Setup installs KeePassFerry {#AppVersion} as a plugin in KeePass. With it, the KeePassFerry browser extension fills in sign-ins from your KeePass database.%n%nIf KeePass is running, it is closed briefly for this. At the end you can start KeePass again.
+en.ClickNext=
+en.LicenseLabel=KeePassFerry is free software.
+en.LicenseLabel3=Please read the license. Accept it to continue.
+en.LicenseAccepted=I &accept the license
+en.LicenseNotAccepted=I &do not accept the license
+en.WizardSelectDir=Select the KeePass folder
+en.SelectDirDesc=Which KeePass should KeePassFerry be installed into?
+en.SelectDirLabel3=The plugin goes into the Plugins folder of KeePass.
+en.SelectDirBrowseLabel=Select the folder containing KeePass.exe. For the portable version, this is the folder you extracted KeePass to.
+en.PreparingDesc=Setup is preparing to install KeePassFerry.
+en.ApplicationsFound=KeePass is using KeePassFerry. KeePass has to be closed so that the plugin can be replaced.
+en.ApplicationsFound2=KeePass is using KeePassFerry. KeePass has to be closed so that the plugin can be replaced.
+en.CloseApplications=&Close KeePass automatically
+en.DontCloseApplications=&Do not close KeePass
+en.InstallingLabel=Installing KeePassFerry …
+en.FinishedHeadingLabel=KeePassFerry is installed
+en.FinishedLabelNoIcons=KeePassFerry {#AppVersion} is now installed in KeePass.
+en.FinishedLabel=KeePassFerry {#AppVersion} is now installed in KeePass.
+en.ClickFinish=Click Finish to exit Setup.
+
 [CustomMessages]
-de.SelectKeePassDir=Wählen Sie den Ordner, in dem KeePass Password Safe 2 installiert ist (dort liegt KeePass.exe). Bei der portablen Version ist das der Ordner, in den Sie KeePass entpackt haben.
-en.SelectKeePassDir=Select the folder where KeePass Password Safe 2 is installed (the folder containing KeePass.exe). For the portable version, this is the folder you extracted KeePass to.
-de.NoKeePassExe=In diesem Ordner wurde keine KeePass.exe gefunden. Bitte wählen Sie den KeePass-Ordner aus.
-en.NoKeePassExe=No KeePass.exe was found in this folder. Please select the KeePass folder.
-de.FinishHint=Starten Sie KeePass und öffnen Sie Ihre Datenbank. Beim ersten Verbinden zeigen KeePass und der Browser denselben sechsstelligen Code – bestätigen Sie ihn in KeePass.
-en.FinishHint=Start KeePass and open your database. When connecting for the first time, KeePass and the browser show the same six-digit code – confirm it in KeePass.
+de.NoKeePassExe=In diesem Ordner gibt es keine KeePass.exe. Bitte wähle den KeePass-Ordner.
+en.NoKeePassExe=There is no KeePass.exe in this folder. Please select the KeePass folder.
+de.FinishHint=Beim ersten Verbinden zeigen KeePass und der Browser denselben sechsstelligen Code – bestätige ihn in KeePass.
+en.FinishHint=When connecting for the first time, KeePass and the browser show the same six-digit code – confirm it in KeePass.
 
 de.CloseKeePassForUninstall=KeePass läuft noch und verwendet KeePassFerry. KeePass wird jetzt beendet; bei ungespeicherten Änderungen fragt KeePass nach.
 en.CloseKeePassForUninstall=KeePass is still running and uses KeePassFerry. KeePass will now be closed; KeePass asks about unsaved changes.
-de.KeePassStillRunning=KeePass läuft weiterhin. Speichern und beenden Sie KeePass und klicken Sie auf „Wiederholen“. Mit „Abbrechen“ werden die übrigen Dateien erst nach einem Neustart entfernt.
+de.KeePassStillRunning=KeePass läuft weiterhin. Speichere und beende KeePass und klicke auf „Wiederholen“. Mit „Abbrechen“ werden die übrigen Dateien erst nach einem Neustart entfernt.
 en.KeePassStillRunning=KeePass is still running. Save and close KeePass, then click Retry. If you click Cancel, the remaining files are removed after a restart.
 
 de.StartKeePass=KeePass wieder starten
 en.StartKeePass=Start KeePass again
 
-de.AddToEdge=KeePassFerry in Microsoft Edge hinzufügen (öffnet die Store-Seite)
-en.AddToEdge=Add KeePassFerry to Microsoft Edge (opens the store page)
-de.AddToChrome=KeePassFerry in Google Chrome hinzufügen (öffnet die Store-Seite)
-en.AddToChrome=Add KeePassFerry to Google Chrome (opens the store page)
-de.AddToFirefox=KeePassFerry in Firefox hinzufügen (öffnet die Add-on-Seite)
-en.AddToFirefox=Add KeePassFerry to Firefox (opens the add-on page)
+de.AddToEdge=Erweiterung in Microsoft Edge hinzufügen
+en.AddToEdge=Add the extension to Microsoft Edge
+de.AddToChrome=Erweiterung in Google Chrome hinzufügen
+en.AddToChrome=Add the extension to Google Chrome
+de.AddToFirefox=Erweiterung in Firefox hinzufügen
+en.AddToFirefox=Add the extension to Firefox
 
 [InstallDelete]
 ; Bis 1.0.14 mitgeliefert, die Public Suffix List ist jetzt im Plugin eingebettet
@@ -87,7 +139,7 @@ Source: "{#SourceDir}\*"; DestDir: "{app}\Plugins\KeePassFerry"; Flags: ignoreve
 [Run]
 ; KeePass wieder starten, wenn es vor der Installation lief (auch beim stillen Update aus dem Plugin)
 Filename: "{app}\KeePass.exe"; Description: "{cm:StartKeePass}"; Flags: postinstall nowait runasoriginaluser; Check: KeePassWasRunning
-; Letzte Seite: je installiertem Browser ein Häkchen; öffnet die Store-Seite in genau diesem Browser (als normaler Benutzer)
+; Letzte Seite: je installiertem Browser ein Häkchen; öffnet die Store-Seite der Erweiterung in genau diesem Browser (als normaler Benutzer)
 Filename: "{code:BrowserExe|msedge}"; Parameters: """{#EdgeStoreUrl}"""; Description: "{cm:AddToEdge}"; Flags: postinstall nowait skipifsilent runasoriginaluser; Check: OfferBrowser('msedge', '{#EdgeStoreUrl}')
 Filename: "{code:BrowserExe|chrome}"; Parameters: """{#ChromeStoreUrl}"""; Description: "{cm:AddToChrome}"; Flags: postinstall nowait skipifsilent runasoriginaluser; Check: OfferBrowser('chrome', '{#ChromeStoreUrl}')
 Filename: "{code:BrowserExe|firefox}"; Parameters: """{#FirefoxStoreUrl}"""; Description: "{cm:AddToFirefox}"; Flags: postinstall nowait skipifsilent runasoriginaluser unchecked; Check: OfferBrowser('firefox', '{#FirefoxStoreUrl}')
@@ -201,10 +253,20 @@ begin
   Result := (StoreUrl <> '') and (BrowserExe(Name) <> '');
 end;
 
-procedure InitializeWizard;
+procedure CurPageChanged(CurPageID: Integer);
 begin
-  WizardForm.SelectDirLabel.Caption := CustomMessage('SelectKeePassDir');
-  WizardForm.FinishedLabel.Caption := WizardForm.FinishedLabel.Caption + #13#10#13#10 + CustomMessage('FinishHint');
+  // Ohne Seite „Bereit zur Installation“ startet die Ordnerwahl die Installation
+  if CurPageID = wpSelectDir then
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
+  if CurPageID = wpFinished then
+  begin
+    // Inno setzt den Text erst beim Anzeigen der Seite: dann den Hinweis zum ersten Verbinden ergänzen, ohne „Klicke auf …“
+    WizardForm.FinishedLabel.Caption := SetupMessage(msgFinishedLabel) + #13#10#13#10 + CustomMessage('FinishHint');
+    WizardForm.AdjustLabelHeight(WizardForm.FinishedLabel);
+    WizardForm.RunList.Top := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height + ScaleY(12);
+    // „Abbrechen“ ist auf der Abschlussseite ausgeblendet: „Fertigstellen“ an den rechten Rand
+    WizardForm.NextButton.Left := WizardForm.CancelButton.Left + WizardForm.CancelButton.Width - WizardForm.NextButton.Width;
+  end;
 end;
 
 // Nur in einen Ordner mit KeePass.exe installieren
