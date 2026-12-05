@@ -203,7 +203,7 @@ namespace KeePassFerry
         /// <summary>
         /// "Jetzt aktualisieren" aus dem Browser: läuft in KeePass (UI-Thread), nicht auf dem Kanal zum Browser –
         /// sonst blockiert ein langer Download oder die Windows-Abfrage alle weiteren Anfragen der Erweiterung.
-        /// Ergebnis meldet KeePass selbst (wie der Menüpunkt "Nach Updates suchen").
+        /// Ergebnis meldet KeePass selbst (wie „Jetzt suchen“ in den Optionen).
         /// </summary>
         internal static void RunFromBrowser()
         {

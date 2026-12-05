@@ -796,7 +796,7 @@
         "description": "KeePassFerry secure channel"
     },
     "pairing_needs_plugin_update": {
-        "message": "Zum Koppeln braucht KeePassFerry eine neuere Version des KeePass-Plugins. Bitte aktualisiere das Plugin (KeePass → KeePassFerry → Nach Updates suchen) und starte KeePass danach neu.",
+        "message": "Zum Koppeln braucht KeePassFerry eine neuere Version des KeePass-Plugins. Bitte aktualisiere das Plugin (KeePass → KeePassFerry → Optionen → Jetzt suchen) und starte KeePass danach neu.",
         "description": "KeePassFerry secure channel"
     },
     "security_server_key_changed": {

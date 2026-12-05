@@ -280,8 +280,8 @@ Technical detail: " + ex.Message);
                 else
                 {
                     MessageService.ShowWarning(FerryText.T(
-                        "Das Update von KeePassFerry wurde nicht abgeschlossen; installiert ist weiterhin Version " + now + ".\n\nVersuche es erneut über „KeePassFerry → Nach Updates suchen“ oder lade das Setup von GitHub.",
-                        "The KeePassFerry update was not completed; version " + now + " is still installed.\n\nPlease try again via \"KeePassFerry → Check for updates\" or download the setup from GitHub."));
+                        "Das Update von KeePassFerry wurde nicht abgeschlossen; installiert ist weiterhin Version " + now + ".\n\nVersuche es erneut über „KeePassFerry → Optionen → Jetzt suchen“ oder lade das Setup von GitHub.",
+                        "The KeePassFerry update was not completed; version " + now + " is still installed.\n\nPlease try again via \"KeePassFerry → Options → Check now\" or download the setup from GitHub."));
                 }
             };
             timer.Start();
@@ -378,9 +378,10 @@ Technical detail: " + ex.Message);
         {
             if (_updateMenuItem == null) return;
             bool available = _availableVersion != null && FerryUpdater.IsNewer(_availableVersion, FerryUpdater.InstalledVersion);
-            _updateMenuItem.Text = available
-                ? FerryText.T("Auf Version " + _availableVersion + " aktualisieren …", "Update to version " + _availableVersion + " …")
-                : FerryText.T("Nach Updates suchen …", "Check for updates …");
+            // Nur bei neuer Version sichtbar; von Hand sucht man in den Optionen („Jetzt suchen“)
+            _updateMenuItem.Visible = available;
+            if (available)
+                _updateMenuItem.Text = FerryText.T("Auf Version " + _availableVersion + " aktualisieren …", "Update to version " + _availableVersion + " …");
         }
 
         private string GetLocalConfigLocation()
@@ -613,7 +614,7 @@ Technical detail: " + ex.Message);
             return null;
         }
 
-        // Menü "Nach Updates suchen": neueste Version zeigen und auf Wunsch per Setup aktualisieren
+        // „Jetzt suchen“ (Optionen) und Menü „Auf Version … aktualisieren“: neueste Version zeigen und auf Wunsch per Setup aktualisieren
         internal void OnCheckForUpdates(object sender, EventArgs e)
         {
             string latest = FerryUpdater.LatestVersion();

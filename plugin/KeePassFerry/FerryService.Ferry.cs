@@ -103,7 +103,7 @@ namespace KeePassFerry
         /// <summary>
         /// Plugin per Setup aktualisieren (Knopf "Jetzt aktualisieren" in der Erweiterung). Prüft nur kurz, ob es eine
         /// neuere Version gibt, und antwortet sofort. Download, Signaturprüfung und Setup-Start laufen danach in KeePass
-        /// (UI-Thread, wie "Nach Updates suchen"), damit dieser Kanal nicht blockiert; Fehler meldet KeePass selbst.
+        /// (UI-Thread, wie „Jetzt suchen“ in den Optionen), damit dieser Kanal nicht blockiert; Fehler meldet KeePass selbst.
         /// Ergebnis: "started", "uptodate" oder "download_failed".
         /// </summary>
         [JsonRpcMethod]
