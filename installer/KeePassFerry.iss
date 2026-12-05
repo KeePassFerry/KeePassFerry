@@ -110,6 +110,9 @@ en.CloseKeePassForUninstall=KeePass is still running and uses KeePassFerry. KeeP
 de.KeePassStillRunning=KeePass läuft weiterhin. Speichere und beende KeePass und klicke auf „Wiederholen“. Mit „Abbrechen“ werden die übrigen Dateien erst nach einem Neustart entfernt.
 en.KeePassStillRunning=KeePass is still running. Save and close KeePass, then click Retry. If you click Cancel, the remaining files are removed after a restart.
 
+de.TargetFolder=Zielordner:%n%1
+en.TargetFolder=Target folder:%n%1
+
 de.StartKeePass=KeePass wieder starten
 en.StartKeePass=Start KeePass again
 
@@ -141,6 +144,7 @@ Type: dirifempty; Name: "{app}\Plugins\KeePassFerry"
 [Code]
 var
   KeePassRunningAtStart: Boolean;
+  TargetLabel: TNewStaticText;
   PreviousUninstaller: String;
 
 // Läuft KeePass.exe gerade? (WMI; bei Fehlern: nein)
@@ -265,6 +269,27 @@ end;
 function OfferBrowser(Name, StoreUrl: String): Boolean;
 begin
   Result := (StoreUrl <> '') and (BrowserExe(Name) <> '');
+end;
+
+// Unter dem Ordnerfeld steht, wohin das Plugin genau kommt; folgt jeder Änderung des Felds
+procedure UpdateTargetLabel(Sender: TObject);
+begin
+  TargetLabel.Caption := FmtMessage(CustomMessage('TargetFolder'), [AddBackslash(WizardForm.DirEdit.Text) + 'Plugins\KeePassFerry']);
+end;
+
+procedure InitializeWizard;
+begin
+  TargetLabel := TNewStaticText.Create(WizardForm);
+  TargetLabel.Parent := WizardForm.SelectDirPage;
+  TargetLabel.Left := WizardForm.DirEdit.Left;
+  TargetLabel.Top := WizardForm.DirEdit.Top + WizardForm.DirEdit.Height + ScaleY(8);
+  TargetLabel.Width := WizardForm.DirBrowseButton.Left + WizardForm.DirBrowseButton.Width - WizardForm.DirEdit.Left;
+  TargetLabel.AutoSize := False;
+  TargetLabel.WordWrap := True;
+  TargetLabel.Height := ScaleY(30);
+  TargetLabel.Font.Color := clGrayText;
+  WizardForm.DirEdit.OnChange := @UpdateTargetLabel;
+  UpdateTargetLabel(nil);
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
