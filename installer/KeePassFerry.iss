@@ -72,8 +72,8 @@ de.SelectDirDesc=In welchem Ordner ist KeePass installiert?
 de.SelectDirLabel3=KeePassFerry wird im Plugin-Ordner von KeePass installiert.
 de.SelectDirBrowseLabel=Der Ordner deines KeePass ist bereits eingetragen. Verwendest du ein anderes, zum Beispiel eine portable Version, wähle über „Durchsuchen“ den Ordner mit KeePass.exe.
 de.PreparingDesc=Das Setup bereitet die Installation von KeePassFerry vor.
-de.ApplicationsFound=KeePass verwendet KeePassFerry gerade. Damit das Plugin ersetzt werden kann, muss KeePass geschlossen werden.
-de.ApplicationsFound2=KeePass verwendet KeePassFerry gerade. Damit das Plugin ersetzt werden kann, muss KeePass geschlossen werden.
+de.ApplicationsFound=KeePass ist geöffnet. Damit KeePassFerry installiert werden kann, muss KeePass geschlossen werden.
+de.ApplicationsFound2=KeePass ist geöffnet. Damit KeePassFerry installiert werden kann, muss KeePass geschlossen werden.
 de.CloseApplications=KeePass &automatisch schließen
 de.DontCloseApplications=KeePass &nicht schließen
 de.InstallingLabel=KeePassFerry wird installiert …
@@ -89,8 +89,8 @@ en.SelectDirDesc=Where is KeePass installed?
 en.SelectDirLabel3=KeePassFerry is installed into the plugin folder of KeePass.
 en.SelectDirBrowseLabel=The folder of your KeePass is already filled in. If you use a different one, for example a portable version, click Browse and select the folder containing KeePass.exe.
 en.PreparingDesc=Setup is preparing to install KeePassFerry.
-en.ApplicationsFound=KeePass is using KeePassFerry. KeePass has to be closed so that the plugin can be replaced.
-en.ApplicationsFound2=KeePass is using KeePassFerry. KeePass has to be closed so that the plugin can be replaced.
+en.ApplicationsFound=KeePass is open. KeePass has to be closed so that KeePassFerry can be installed.
+en.ApplicationsFound2=KeePass is open. KeePass has to be closed so that KeePassFerry can be installed.
 en.CloseApplications=&Close KeePass automatically
 en.DontCloseApplications=&Do not close KeePass
 en.InstallingLabel=Installing KeePassFerry …
@@ -154,6 +154,14 @@ begin
     Result := Processes.Count > 0;
   except
   end;
+end;
+
+// Der Restart Manager prüft nur Dateien, die das Setup ersetzt; bei der Erstinstallation hält KeePass keine davon
+// offen. Daher KeePass.exe des gewählten Ordners zusätzlich anmelden (nur dieses KeePass, keine portablen aus
+// anderen Ordnern). Inno ruft das nach der Ordnerwahl auf, {app} steht dann fest. Wie KeeLiveSync (8dc197a)
+procedure RegisterExtraCloseApplicationsResources;
+begin
+  RegisterExtraCloseApplicationsResource(False, ExpandConstant('{app}\KeePass.exe'));
 end;
 
 // Vor dem Beenden durch den Restart Manager merken, ob KeePass lief
