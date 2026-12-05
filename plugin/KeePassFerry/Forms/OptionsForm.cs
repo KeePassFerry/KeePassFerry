@@ -31,6 +31,7 @@ namespace KeePassFerry.Forms
         private readonly Button _unpair;
         private readonly Button _rename;
         private readonly CheckBox _allowDevExtension;
+        private readonly CheckBox _checkForUpdates;
         private readonly CheckedListBox _hibpDbs;
         private readonly RadioButton _accuracyDomain;
         private readonly RadioButton _accuracyHostname;
@@ -127,6 +128,17 @@ namespace KeePassFerry.Forms
                 "Gilt nur für Einträge mit Ablaufdatum („Gültig bis“). „Erinnern“ füllt weiter aus und weist auf einen Passwortwechsel hin; „Ausblenden“ schlägt sie im Browser nicht mehr vor.",
                 "Only applies to entries with an expiry date (\"Expires\"). \"Remind\" keeps filling them in and suggests changing the password; \"Hide\" no longer offers them in the browser."));
 
+            // Wie bei KeeLiveSync: automatische Suche abschaltbar, Suche von Hand daneben
+            general.Heading(FerryText.T("Updates", "Updates"));
+            _checkForUpdates = general.CheckBox(FerryText.T("Automatisch nach neuen Versionen suchen", "Check for new versions automatically"));
+            _checkForUpdates.Checked = _plugin.CheckForUpdates;
+            general.Hint(FerryText.T(
+                "Beim Start und einmal täglich. Eine neue Version meldet KeePassFerry im Infobereich und im Menü KeePassFerry.",
+                "At startup and once a day. KeePassFerry reports a new version in the notification area and in the KeePassFerry menu."));
+            var checkNow = new Button { Text = FerryText.T("Jetzt suchen", "Check now") };
+            checkNow.Click += delegate { _plugin.OnCheckForUpdates(this, EventArgs.Empty); };
+            general.Buttons(checkNow);
+
             var addresses = new Stack(tabAddresses, pageWidth);
             addresses.Heading(FerryText.T("Adressen abgleichen", "Address matching"));
             _accuracyDomain = new RadioButton { Text = FerryText.L("Domain"), AutoSize = true };
@@ -205,8 +217,6 @@ namespace KeePassFerry.Forms
             tabs.Height = Math.Max(general.Bottom, addresses.Bottom) + 34;
 
             int footer = tabs.Bottom + 12;
-            var update = new Button { Text = FerryText.T("Nach Updates suchen …", "Check for updates …"), AutoSize = true, Location = new Point(12, footer) };
-            update.Click += delegate { _plugin.OnCheckForUpdates(this, EventArgs.Empty); };
             var version = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, Text = "KeePassFerry " + FerryUpdater.InstalledVersion };
             var cancel = new Button
             {
@@ -218,9 +228,8 @@ namespace KeePassFerry.Forms
             var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Location = new Point(cancel.Left - 6 - 88, footer), Size = new Size(88, 28) };
             ok.Click += OnOk;
 
-            Controls.AddRange(new Control[] { _banner, tabs, update, version, ok, cancel });
-            update.Height = 28;
-            version.Location = new Point(update.Right + 10, footer + (28 - version.PreferredHeight) / 2);
+            Controls.AddRange(new Control[] { _banner, tabs, version, ok, cancel });
+            version.Location = new Point(12, footer + (28 - version.PreferredHeight) / 2);
             ClientSize = new Size(width, footer + 28 + 12);
             AcceptButton = ok;
             CancelButton = cancel;
@@ -549,6 +558,7 @@ namespace KeePassFerry.Forms
         {
             _host.CustomConfig.SetBool(KeyAutoSave, _autoSave.Checked);
             _host.CustomConfig.SetBool(KeyEditNewEntries, _editNewEntries.Checked);
+            _plugin.CheckForUpdates = _checkForUpdates.Checked;
             if (_plugin.Hibp != null && _plugin.Hibp.Enabled != _hibp.Checked) _plugin.Hibp.Enabled = _hibp.Checked;
             if (_plugin.Hibp != null)
                 for (int i = 0; i < _hibpDbs.Items.Count; i++)
