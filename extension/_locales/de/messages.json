@@ -840,11 +840,11 @@
         "description": "KeePassFerry passkeys"
     },
     "passkey_has_passkey": {
-        "message": "hat schon einen Passkey",
+        "message": "Passkey vorhanden",
         "description": "KeePassFerry passkeys"
     },
     "passkey_replace_warning": {
-        "message": "Dieser Eintrag hat schon einen Passkey. Er wird ersetzt, der bisherige bleibt in der Eintragshistorie erhalten.",
+        "message": "Dieser Eintrag enthält bereits einen Passkey. Er wird ersetzt; der bisherige bleibt in der Eintragshistorie erhalten.",
         "description": "KeePassFerry passkeys"
     },
     "passkey_save": {

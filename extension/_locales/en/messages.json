@@ -840,7 +840,7 @@
     "description": "KeePassFerry passkeys"
   },
   "passkey_has_passkey": {
-    "message": "already has a passkey",
+    "message": "Passkey stored",
     "description": "KeePassFerry passkeys"
   },
   "passkey_replace_warning": {

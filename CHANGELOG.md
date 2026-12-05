@@ -7,6 +7,10 @@ English · [Deutsch](#deutsch)
 - Setup: no more entry under "Installed apps" and no uninstaller, as with KeeLiveSync; the entry of earlier versions is removed on update. To remove KeePassFerry, delete the folder `Plugins\KeePassFerry` while KeePass is closed. The folder page shows the exact target folder and suggests the folder of a running KeePass first; no license page.
 - Setup: same look as the KeeLiveSync setup – start page with logo instead of "Ready to install", the folder page installs, texts addressed with "du" in German and about KeePass, standard window size; the finish page keeps the hint about the six-digit code.
 - Passkey dialog: at most about 560 px high; the list of entries shows four to five and scrolls.
+- Sign-in forms without a password field whose only field looks like a login (for example the email field of the
+  Microsoft sign-in, which Microsoft sometimes serves without `autocomplete`) now get the field icon and the list, by
+  the same rule as "Fill into page" for the user name in the popup. Such forms are filled only on click, not automatically, so an
+  email field of a newsletter form is never filled by itself; a sign-in form on the same page takes precedence.
 
 ## 1.0.47 – 2026-12-04
 
@@ -839,6 +843,11 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 - Setup: kein Eintrag mehr unter „Installierte Apps“ und kein Deinstallationsprogramm, wie bei KeeLiveSync; den Eintrag früherer Versionen entfernt das Update. Entfernen: bei geschlossenem KeePass den Ordner `Plugins\KeePassFerry` löschen. Die Ordnerseite zeigt den genauen Zielordner und schlägt zuerst den Ordner eines laufenden KeePass vor; keine Lizenzseite mehr.
 - Setup: gleiches Aussehen wie das Setup von KeeLiveSync – Startseite mit Logo statt „Bereit zur Installation“, die Ordnerwahl installiert, Texte im Du und auf KeePass bezogen, normale Fenstergröße; die Abschlussseite behält den Hinweis zum sechsstelligen Code.
 - Passkey-Fenster: höchstens etwa 560 px hoch; die Eintragsliste zeigt vier bis fünf Einträge und scrollt.
+- Anmeldeformulare ohne Passwortfeld, deren einziges Feld wie eine Anmeldung aussieht (z. B. das E-Mail-Feld der
+  Microsoft-Anmeldung, das Microsoft manchmal ohne `autocomplete` ausliefert), bekommen jetzt das Feldsymbol und die
+  Liste – nach derselben Regel wie „In die Seite eintragen“ beim Benutzernamen im Popup. Solche Formulare werden nur per Klick gefüllt,
+  nicht automatisch, damit z. B. ein Newsletter-Feld nie von selbst gefüllt wird; ein Anmeldeformular auf derselben
+  Seite hat Vorrang.
 
 ## 1.0.47 – 04.12.2026
 

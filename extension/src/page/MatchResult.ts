@@ -10,6 +10,9 @@ export class MatchResult {
     otherFieldsArray: MatchedField[][];
     // Formular nur wegen eines Eintragsfelds beachtet (kein Passwortfeld, #47): nur Felder mit passender ID/Name füllen
     locatorOnlyForms?: boolean[];
+    // Formular ohne Passwortfeld, dessen einziges Textfeld wie ein Login aussieht (type="email", "user" …), aber kein
+    // Merkmal trägt (autocomplete, verstecktes Passwortfeld, Eintragsfeld): Symbol und Liste ja, nicht von selbst füllen
+    manualOnlyForms?: boolean[];
     currentPage: number;
     allMatchingLogins: any[];
     formRelevanceScores: number[];

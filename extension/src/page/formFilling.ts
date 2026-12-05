@@ -54,6 +54,26 @@ class VisibleFieldCache {
     other: boolean[];
 }
 
+/*
+Formular ohne Passwortfeld (erster Schritt einer Anmeldung, #47/#63):
+- "fill": hat ein Merkmal (autocomplete="username", verstecktes Passwortfeld, Freigabe der Seite) oder ein Feld, das ein
+  Eintrag dieser Seite gespeichert hat – wie ein Anmeldeformular, auch automatisch ausfüllen
+- "manual": nur ein erkanntes Benutzerfeld (Regel wie "Benutzername eintragen" im Popup, loginFields.ts) – Symbol und
+  Liste, ausfüllen nur auf Klick (sonst landete die Anmelde-E-Mail z. B. von selbst in einem Newsletter-Feld)
+- "skip": kein Benutzerfeld und kein Eintragsfeld
+Mit Passwortfeld immer "fill".
+*/
+export function passwordlessFormUse(
+    noPasswordField: boolean,
+    noUsernameField: boolean,
+    entryFieldFound: boolean,
+    marked: boolean
+): "fill" | "manual" | "skip" {
+    if (!noPasswordField || entryFieldFound) return "fill";
+    if (noUsernameField) return "skip";
+    return marked ? "fill" : "manual";
+}
+
 export class FormFilling {
     private findLoginOp: any = {};
     private matchResult: MatchResult = new MatchResult();
@@ -562,6 +582,7 @@ export class FormFilling {
         this.matchResult.previousUsernameUnknown = false;
         this.matchResult.entries = [];
         this.matchResult.locatorOnlyForms = [];
+        this.matchResult.manualOnlyForms = [];
         this.matchResult.mostRelevantFormIndex = null;
 
         this.matchResult.mustAutoFillForm = false;
@@ -735,7 +756,10 @@ export class FormFilling {
                 if (this.fieldHints === undefined) needFieldHints = true;
             }
 
-            if (noPasswordField && hintedIndex < 0 && (noOtherField || (interestingForm !== true && !usernameAutocomplete))) {
+            const use = passwordlessFormUse(noPasswordField, noOtherField, hintedIndex >= 0, interestingForm === true || usernameAutocomplete);
+            const manualOnly = use === "manual";
+
+            if (use === "skip") {
                 this.Logger.debug(
                     "No password field found in this form and either there are no other" +
                         " fields or no whitelisted or autocomplete=username text field or form element"
@@ -758,6 +782,8 @@ export class FormFilling {
             this.matchResult.otherFieldsArray[i] = otherFields;
             if (!this.matchResult.locatorOnlyForms) this.matchResult.locatorOnlyForms = [];
             this.matchResult.locatorOnlyForms[i] = hintedIndex >= 0;
+            if (!this.matchResult.manualOnlyForms) this.matchResult.manualOnlyForms = [];
+            this.matchResult.manualOnlyForms[i] = manualOnly;
             this.matchResult.submitTargets[i] = submitTargetNeighbour;
 
             // The entries returned from KeePass for every form will be identical (based on tab/frame URL)
@@ -1043,8 +1069,14 @@ export class FormFilling {
             // Formulare, deren Felder alle aus dem Bild geschoben sind (left: -9999px, Zalando: weitere Anmeldestufen),
             // kann der Nutzer nie erreichen: nur wählen, wenn es kein anderes gibt
             const scores = findMatchesResult.formRelevanceScores;
-            const reachable = scores.map((_, i) => !this.isFormOffPage(i));
+            let reachable = scores.map((_, i) => !this.isFormOffPage(i));
             if (!reachable.some(r => r)) reachable.fill(true);
+            // Erkannte Formulare vor allen anderen; ein Anmeldeformular mit Merkmal vor einem nur nach Feldart erkannten
+            // (z. B. Newsletter-Feld)
+            const used = reachable.map((r, i) => r && !!findMatchesResult.submitTargets?.[i]);
+            const marked = used.map((u, i) => u && !findMatchesResult.manualOnlyForms?.[i]);
+            if (marked.some(m => m)) reachable = marked;
+            else if (used.some(u => u)) reachable = used;
             mostRelevantFormIndex = reachable.indexOf(true);
             scores.forEach((c, index) => {
                 this.Logger.debug("Relevance of form is " + c);
@@ -1148,6 +1180,10 @@ export class FormFilling {
 
         if (automated && (matchResult.autofillOnSuccess === false || matchResult.previousUsernameUnknown)) {
             matchResult.cannotAutoFillForm = true;
+        }
+        if (automated && matchResult.manualOnlyForms?.[matchResult.mostRelevantFormIndex]) {
+            matchResult.cannotAutoFillForm = true;
+            pageDiag("kein automatisches ausfüllen", { grund: "benutzerfeld ohne merkmal" });
         }
         if (automated && matchResult.autosubmitOnSuccess === false) {
             matchResult.cannotAutoSubmitForm = true;
