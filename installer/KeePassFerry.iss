@@ -260,8 +260,8 @@ begin
     WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
   if CurPageID = wpFinished then
   begin
-    // Inno setzt den Text erst beim Anzeigen der Seite: dann den Hinweis zum ersten Verbinden ergänzen, ohne „Klicke auf …“
-    WizardForm.FinishedLabel.Caption := SetupMessage(msgFinishedLabel) + #13#10#13#10 + CustomMessage('FinishHint');
+    // Inno setzt den Text erst beim Anzeigen der Seite: dann den Hinweis zum ersten Verbinden vor „Klicke auf …“ einfügen
+    WizardForm.FinishedLabel.Caption := SetupMessage(msgFinishedLabel) + #13#10#13#10 + CustomMessage('FinishHint') + #13#10#13#10 + SetupMessage(msgClickFinish);
     WizardForm.AdjustLabelHeight(WizardForm.FinishedLabel);
     WizardForm.RunList.Top := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height + ScaleY(12);
     // „Abbrechen“ ist auf der Abschlussseite ausgeblendet: „Fertigstellen“ an den rechten Rand
