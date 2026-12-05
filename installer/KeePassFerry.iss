@@ -42,7 +42,7 @@ CloseApplicationsFilter=*.exe,*.dll
 ; KeePass meldet sich nicht beim Restart Manager an; den Neustart übernimmt [Run] (StartKeePass)
 RestartApplications=no
 OutputDir=..\release
-OutputBaseFilename=KeePassFerry-Setup-{#AppVersion}
+OutputBaseFilename=KeePassFerry-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

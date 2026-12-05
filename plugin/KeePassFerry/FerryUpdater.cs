@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -117,7 +117,8 @@ namespace KeePassFerry
             if (sums == null || signature == null) return "download_failed";
             if (!SignatureValid(sums, signature)) return "signature_invalid";
 
-            // Signierte Liste: "<sha256>  KeePassFerry-Setup.exe" und "<sha256>  KeePassFerry-Setup-1.2.3.exe" (gleiche Datei)
+            // Signierte Liste: "<sha256>  KeePassFerry-Setup.exe" und die Versionszeile "<sha256>  KeePassFerry-Setup-1.2.3.exe"
+            // (gleiche Prüfsumme; seit 1.0.48 ohne eigene Datei im Release, belegt nur die Version)
             string expected = null, versionedHash = null, offered = null;
             foreach (string line in System.Text.Encoding.ASCII.GetString(sums).Split('\n'))
             {

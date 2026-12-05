@@ -139,17 +139,22 @@ jobs:
           $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
           & $iscc "/DAppVersion=$env:VERSION" "/DSourceDir=..\release\KeePassFerry" installer\KeePassFerry.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if (-not (Test-Path "release/KeePassFerry-Setup-$env:VERSION.exe")) { throw "Setup nicht gebaut" }
-          # Fester Name für den Link .../releases/latest/download/KeePassFerry-Setup.exe (Willkommensseite)
-          Copy-Item "release/KeePassFerry-Setup-$env:VERSION.exe" "release/KeePassFerry-Setup.exe"
+          # Nur ein Setup mit festem Namen (Links .../releases/latest/download/KeePassFerry-Setup.exe)
+          if (-not (Test-Path "release/KeePassFerry-Setup.exe")) { throw "Setup nicht gebaut" }
 
       - name: Prüfsummen
         shell: pwsh
         run: |
           $out = "release"
-          Get-ChildItem $out -File | Where-Object { $_.Extension -in ".zip", ".exe" } | ForEach-Object {
+          $lines = @(Get-ChildItem $out -File | Where-Object { $_.Extension -in ".zip", ".exe" } | ForEach-Object {
             "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
-          } | Out-File "$out/SHA256SUMS.txt" -Encoding ascii
+          })
+          # Versionszeile: Prüfsumme des Setups unter dem Namen mit Versionsnummer, ohne eigene Datei im Release.
+          # Mit der Signatur belegt sie, welche Version das Setup ist; das Update im Plugin und der
+          # Einrichtungsassistent lesen die Version daraus
+          $setupHash = (Get-FileHash "$out/KeePassFerry-Setup.exe" -Algorithm SHA256).Hash.ToLower()
+          $lines += "{0}  KeePassFerry-Setup-{1}.exe" -f $setupHash, $env:VERSION
+          $lines | Out-File "$out/SHA256SUMS.txt" -Encoding ascii
           Get-Content "$out/SHA256SUMS.txt"
 
       # Englischer Teil von CHANGELOG.md bis "# Deutsch", deutscher Teil danach; beide brauchen "## VERSION",
@@ -206,7 +211,6 @@ jobs:
           name: KeePassFerry ${{ env.VERSION }}
           body_path: release/NOTES.md
           files: |
-            release/KeePassFerry-Setup-${{ env.VERSION }}.exe
             release/KeePassFerry-Setup.exe
             release/KeePassFerry-Plugin-${{ env.VERSION }}.zip
             release/KeePassFerry-Extension-${{ env.VERSION }}.zip
