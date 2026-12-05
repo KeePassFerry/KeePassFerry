@@ -67,10 +67,10 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 de.WelcomeLabel1=KeePassFerry {#AppVersion} installieren
 de.WelcomeLabel2=Das Setup installiert KeePassFerry {#AppVersion} als Plugin in KeePass. Damit füllt die Browser-Erweiterung KeePassFerry Anmeldungen aus deiner KeePass-Datenbank aus.%n%nLäuft KeePass gerade, wird es dafür kurz geschlossen. Am Ende kannst du KeePass wieder starten.
 de.ClickNext=
-de.WizardSelectDir=KeePass-Ordner wählen
-de.SelectDirDesc=In welches KeePass soll KeePassFerry installiert werden?
-de.SelectDirLabel3=Das Plugin kommt in den Plugins-Ordner von KeePass.
-de.SelectDirBrowseLabel=Wähle den Ordner, in dem KeePass.exe liegt. Bei der portablen Version ist das der Ordner, in den du KeePass entpackt hast.
+de.WizardSelectDir=KeePass-Ordner auswählen
+de.SelectDirDesc=In welchem Ordner ist KeePass installiert?
+de.SelectDirLabel3=KeePassFerry wird im Plugin-Ordner von KeePass installiert.
+de.SelectDirBrowseLabel=Der Ordner deines KeePass ist bereits eingetragen. Verwendest du ein anderes, zum Beispiel eine portable Version, wähle über „Durchsuchen“ den Ordner mit KeePass.exe.
 de.PreparingDesc=Das Setup bereitet die Installation von KeePassFerry vor.
 de.ApplicationsFound=KeePass verwendet KeePassFerry gerade. Damit das Plugin ersetzt werden kann, muss KeePass geschlossen werden.
 de.ApplicationsFound2=KeePass verwendet KeePassFerry gerade. Damit das Plugin ersetzt werden kann, muss KeePass geschlossen werden.
@@ -85,9 +85,9 @@ en.WelcomeLabel1=Install KeePassFerry {#AppVersion}
 en.WelcomeLabel2=Setup installs KeePassFerry {#AppVersion} as a plugin in KeePass. With it, the KeePassFerry browser extension fills in sign-ins from your KeePass database.%n%nIf KeePass is running, it is closed briefly for this. At the end you can start KeePass again.
 en.ClickNext=
 en.WizardSelectDir=Select the KeePass folder
-en.SelectDirDesc=Which KeePass should KeePassFerry be installed into?
-en.SelectDirLabel3=The plugin goes into the Plugins folder of KeePass.
-en.SelectDirBrowseLabel=Select the folder containing KeePass.exe. For the portable version, this is the folder you extracted KeePass to.
+en.SelectDirDesc=Where is KeePass installed?
+en.SelectDirLabel3=KeePassFerry is installed into the plugin folder of KeePass.
+en.SelectDirBrowseLabel=The folder of your KeePass is already filled in. If you use a different one, for example a portable version, click Browse and select the folder containing KeePass.exe.
 en.PreparingDesc=Setup is preparing to install KeePassFerry.
 en.ApplicationsFound=KeePass is using KeePassFerry. KeePass has to be closed so that the plugin can be replaced.
 en.ApplicationsFound2=KeePass is using KeePassFerry. KeePass has to be closed so that the plugin can be replaced.
@@ -204,11 +204,34 @@ begin
   Result := KeePassRunningAtStart;
 end;
 
-// KeePass-Ordner aus der Installation von KeePass (Inno-Setup-Eintrag von KeePass), sonst Standardpfad
+// Ordner der ersten laufenden KeePass.exe (WMI), sonst leer
+function RunningKeePassDir: String;
+var
+  Locator, Service, Processes, Process: Variant;
+  I: Integer;
+begin
+  Result := '';
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Service := Locator.ConnectServer('.', 'root\CIMV2');
+    Processes := Service.ExecQuery('SELECT ExecutablePath FROM Win32_Process WHERE Name = ''KeePass.exe''');
+    for I := 0 to Processes.Count - 1 do
+    begin
+      Process := Processes.ItemIndex(I);
+      if (Result = '') and not VarIsNull(Process.ExecutablePath) then Result := ExtractFileDir(Process.ExecutablePath);
+    end;
+  except
+  end;
+end;
+
+// Vorschlag wie bei KeeLiveSync: laufendes KeePass (auch portabel), sonst die Installation von KeePass
+// (Inno-Setup-Eintrag von KeePass), sonst der Standardpfad. Bei einem Update gilt der Ordner der letzten Installation.
 function DefaultKeePassDir(Param: String): String;
 var
   Dir: String;
 begin
+  Result := RunningKeePassDir;
+  if (Result <> '') and FileExists(AddBackslash(Result) + 'KeePass.exe') then Exit;
   Result := '';
   if RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\KeePassPasswordSafe2_is1', 'InstallLocation', Dir) or
      RegQueryStringValue(HKLM, 'SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\KeePassPasswordSafe2_is1', 'InstallLocation', Dir) or
