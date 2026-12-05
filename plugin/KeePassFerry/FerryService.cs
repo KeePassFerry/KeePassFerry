@@ -186,17 +186,9 @@ namespace KeePassFerry
             PwDocument doc = _host.MainWindow.DocumentManager.FindDocument(databaseToSave);
             _host.MainWindow.DocumentManager.ActiveDocument = doc;
 
-            if (_host.CustomConfig.GetBool("KeePassFerry.AutoSave", true))
-            {
-                // save active database & update UI appearance
-                if (_host.MainWindow.UIFileSave(false))
-                    _host.MainWindow.UpdateUI(false, null, true, null, true, null, false);
-            }
-            else
-            {
-                // update ui with "changed" flag                
-                _host.MainWindow.UpdateUI(false, null, true, null, true, null, true);
-            }
+            // Geänderte Datenbank immer speichern
+            if (_host.MainWindow.UIFileSave(false))
+                _host.MainWindow.UpdateUI(false, null, true, null, true, null, false);
 
             // change tab back
             _host.MainWindow.DocumentManager.ActiveDocument = currentActiveDoc;

@@ -17,12 +17,10 @@ namespace KeePassFerry.Forms
     /// </summary>
     public sealed class OptionsForm : Form
     {
-        internal const string KeyAutoSave = "KeePassFerry.AutoSave";
         internal const string KeyEditNewEntries = "KeePassFerry.EditNewEntries";
 
         private readonly IPluginHost _host;
         private readonly KeePassFerryExt _plugin;
-        private readonly CheckBox _autoSave;
         private readonly CheckBox _editNewEntries;
         private readonly CheckBox _hibp;
         private readonly ComboBox _expiryMode;
@@ -69,10 +67,8 @@ namespace KeePassFerry.Forms
             int pageWidth = tabs.Width - 8;
 
             var general = new Stack(tabGeneral, pageWidth);
-            general.Heading(FerryText.T("Speichern", "Saving"));
-            _autoSave = general.CheckBox(FerryText.T("Datenbank automatisch speichern, wenn KeePassFerry etwas ändert", "Save the database automatically when KeePassFerry changes it"));
+            general.Heading(FerryText.T("Neue Einträge", "New entries"));
             _editNewEntries = general.CheckBox(FerryText.T("Im Browser angelegte Einträge sofort in KeePass zum Bearbeiten öffnen", "Open entries created in the browser for editing in KeePass right away"));
-            _autoSave.Checked = host.CustomConfig.GetBool(KeyAutoSave, true);
             _editNewEntries.Checked = host.CustomConfig.GetBool(KeyEditNewEntries, false);
 
             general.Heading(FerryText.T("Datenlecks", "Data breaches"));
@@ -556,7 +552,6 @@ namespace KeePassFerry.Forms
 
         private void OnOk(object sender, EventArgs e)
         {
-            _host.CustomConfig.SetBool(KeyAutoSave, _autoSave.Checked);
             _host.CustomConfig.SetBool(KeyEditNewEntries, _editNewEntries.Checked);
             _plugin.CheckForUpdates = _checkForUpdates.Checked;
             if (_plugin.Hibp != null && _plugin.Hibp.Enabled != _hibp.Checked) _plugin.Hibp.Enabled = _hibp.Checked;

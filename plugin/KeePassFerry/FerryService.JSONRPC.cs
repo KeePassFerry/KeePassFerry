@@ -82,18 +82,6 @@ namespace KeePassFerry
         #region Configuration of KeePass and databases
 
         [JsonRpcMethod]
-        public Configuration GetCurrentKFConfig()
-        {
-            bool autoCommit = _host.CustomConfig.GetBool("KeePassFerry.AutoSave", true);
-            string[] MRUList = new string[_host.MainWindow.FileMruList.ItemCount];
-            for (uint i = 0; i < _host.MainWindow.FileMruList.ItemCount; i++)
-                MRUList[i] = ((IOConnectionInfo)_host.MainWindow.FileMruList.GetItem(i).Value).Path;
-
-            Configuration currentConfig = new Configuration(MRUList, autoCommit);
-            return currentConfig;
-        }
-
-        [JsonRpcMethod]
         public ApplicationMetadata GetApplicationMetadata()
         {
             string KeePassVersion;

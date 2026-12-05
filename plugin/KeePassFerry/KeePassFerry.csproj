@@ -190,7 +190,6 @@
     <Compile Include="MatchAccuracyMethod.cs" />
     <Compile Include="Models\DataExchange\ApplicationMetadata.cs" />
     <Compile Include="Models\DataExchange\AuthenticationResult.cs" />
-    <Compile Include="Models\DataExchange\Configuration.cs" />
     <Compile Include="Models\DataExchange\Database.cs" />
     <Compile Include="Models\DataExchange\Utilities.cs" />
     <Compile Include="Models\DataExchange\Entry.cs" />

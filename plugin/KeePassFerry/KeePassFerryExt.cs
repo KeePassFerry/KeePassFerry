@@ -153,6 +153,8 @@ namespace KeePassFerry
                 Hibp = new HibpChecker(host);
                 // Seit 1.0.17 ohne Sicherung erzeugter Passwörter: alte Einstellung entfernen
                 host.CustomConfig.SetString("KeePassFerry.BackupGeneratedPasswords", null);
+                // Seit 1.0.48 speichert KeePassFerry immer
+                host.CustomConfig.SetString("KeePassFerry.AutoSave", null);
                 try
                 {
                     _RPCServer = new NativePipeServer(RPCService, this);
