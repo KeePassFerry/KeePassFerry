@@ -1,7 +1,10 @@
 ﻿; KeePassFerry – Installationsprogramm für das KeePass-Plugin (Inno Setup 6)
 ; Baut die Release-Action: iscc /DAppVersion=1.2.3 /DSourceDir=..\release\KeePassFerry installer\KeePassFerry.iss
 ; Kopiert das Plugin nach <KeePass>\Plugins\KeePassFerry. KeePass wird über den Restart Manager beendet und
-; danach vom Setup wieder gestartet (als normaler Benutzer), sofern es vorher lief. Beim Deinstallieren werden auch die Native-Messaging-Einträge des Plugins entfernt.
+; danach vom Setup wieder gestartet (als normaler Benutzer), sofern es vorher lief.
+; Kein Deinstallationsprogramm, kein Eintrag unter "Apps"/"Programme und Features" (wie bei KeeLiveSync): entfernt wird
+; das Plugin wie jedes KeePass-Plugin durch Löschen des Ordners Plugins\KeePassFerry. Den Eintrag früherer Versionen
+; entfernt das Setup (CurStepChanged).
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -30,7 +33,8 @@ DirExistsWarning=no
 DisableProgramGroupPage=yes
 ; Ordnerwahl immer zeigen (auch bei einem Update): dort sitzt „Installieren“
 DisableDirPage=no
-UsePreviousAppDir=yes
+Uninstallable=no
+CreateUninstallRegKey=no
 PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=dialog
 CloseApplications=yes
@@ -52,10 +56,6 @@ SetupIconFile=..\branding\keepassferry.ico
 ; Logo (erzeugt mit tools/make-setup-images.ps1); Inno wählt je Anzeigegröße das passende Bild
 WizardImageFile=wizard-202x386.png,wizard-336x643.png,wizard-430x824.png
 WizardSmallImageFile=wizard-small-58.png,wizard-small-97.png,wizard-small-124.png
-; Deinstallationsprogramm im Plugin-Ordner, nicht neben dem von KeePass; es trägt das KeePassFerry-Symbol
-UninstallFilesDir={app}\Plugins\KeePassFerry
-UninstallDisplayIcon={uninstallexe}
-UninstallDisplayName=KeePassFerry (KeePass-Plugin)
 VersionInfoVersion={#AppVersion}
 VersionInfoProductName=KeePassFerry
 
@@ -105,11 +105,6 @@ en.NoKeePassExe=There is no KeePass.exe in this folder. Please select the KeePas
 de.FinishHint=Beim ersten Verbinden zeigen KeePass und der Browser denselben sechsstelligen Code – bestätige ihn in KeePass.
 en.FinishHint=When connecting for the first time, KeePass and the browser show the same six-digit code – confirm it in KeePass.
 
-de.CloseKeePassForUninstall=KeePass läuft noch und verwendet KeePassFerry. KeePass wird jetzt beendet; bei ungespeicherten Änderungen fragt KeePass nach.
-en.CloseKeePassForUninstall=KeePass is still running and uses KeePassFerry. KeePass will now be closed; KeePass asks about unsaved changes.
-de.KeePassStillRunning=KeePass läuft weiterhin. Speichere und beende KeePass und klicke auf „Wiederholen“. Mit „Abbrechen“ werden die übrigen Dateien erst nach einem Neustart entfernt.
-en.KeePassStillRunning=KeePass is still running. Save and close KeePass, then click Retry. If you click Cancel, the remaining files are removed after a restart.
-
 de.TargetFolder=Zielordner:%n%1
 en.TargetFolder=Target folder:%n%1
 
@@ -138,14 +133,13 @@ Filename: "{code:BrowserExe|msedge}"; Parameters: """{#EdgeStoreUrl}"""; Descrip
 Filename: "{code:BrowserExe|chrome}"; Parameters: """{#ChromeStoreUrl}"""; Description: "{cm:AddToChrome}"; Flags: postinstall nowait skipifsilent runasoriginaluser; Check: OfferBrowser('chrome', '{#ChromeStoreUrl}')
 Filename: "{code:BrowserExe|firefox}"; Parameters: """{#FirefoxStoreUrl}"""; Description: "{cm:AddToFirefox}"; Flags: postinstall nowait skipifsilent runasoriginaluser unchecked; Check: OfferBrowser('firefox', '{#FirefoxStoreUrl}')
 
-[UninstallDelete]
-Type: dirifempty; Name: "{app}\Plugins\KeePassFerry"
-
 [Code]
+const
+  OldUninstallKey = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{6E0F2F4B-6C55-4B6E-9A8E-4E4C1F1E8A2D}_is1';
+
 var
   KeePassRunningAtStart: Boolean;
   TargetLabel: TNewStaticText;
-  PreviousUninstaller: String;
 
 // Läuft KeePass.exe gerade? (WMI; bei Fehlern: nein)
 function IsKeePassRunning: Boolean;
@@ -162,45 +156,43 @@ begin
   end;
 end;
 
-// Deinstallationsprogramm einer früheren Installation (laut Registry), sonst leer
-function RegisteredUninstaller: String;
-var
-  Key, Value: String;
-begin
-  Result := '';
-  Key := 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{6E0F2F4B-6C55-4B6E-9A8E-4E4C1F1E8A2D}_is1';
-  if RegQueryStringValue(HKLM, Key, 'UninstallString', Value) or
-     RegQueryStringValue(HKLM, 'SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\{6E0F2F4B-6C55-4B6E-9A8E-4E4C1F1E8A2D}_is1', 'UninstallString', Value) or
-     RegQueryStringValue(HKCU, Key, 'UninstallString', Value) then
-    Result := RemoveQuotes(Value);
-end;
-
 // Vor dem Beenden durch den Restart Manager merken, ob KeePass lief
 function InitializeSetup: Boolean;
 begin
   KeePassRunningAtStart := IsKeePassRunning;
-  PreviousUninstaller := RegisteredUninstaller;
   Result := True;
 end;
 
-// Versionen bis 1.0.4 legten das Deinstallationsprogramm in den KeePass-Ordner (unins001.exe o. ä.).
-// Nur genau dieses, laut Registry unser eigenes, wird entfernt; das von KeePass (unins000.exe) bleibt unberührt.
-procedure CurStepChanged(CurStep: TSetupStep);
+// Eintrag einer früheren Version (bis 1.0.47) unter "Apps" entfernen, nur über die eigene AppId. Das zugehörige
+// Deinstallationsprogramm wird nur gelöscht, wenn es laut diesem Eintrag im Plugin-Ordner oder (bis 1.0.4) im
+// KeePass-Ordner dieser Installation liegt und "unins…" heißt; KeePass' eigenes unins000.exe steht nie im Eintrag.
+procedure RemoveOldEntry(RootKey: Integer);
 var
-  Old: String;
+  Value, Old, Dir: String;
+begin
+  if not RegKeyExists(RootKey, OldUninstallKey) then Exit;
+  if RegQueryStringValue(RootKey, OldUninstallKey, 'UninstallString', Value) then
+  begin
+    Old := RemoveQuotes(Value);
+    Dir := RemoveBackslash(ExtractFileDir(Old));
+    if ((CompareText(Dir, ExpandConstant('{app}\Plugins\KeePassFerry')) = 0) or
+        (CompareText(Dir, RemoveBackslash(ExpandConstant('{app}'))) = 0)) and
+       (Pos('unins', Lowercase(ExtractFileName(Old))) = 1) then
+    begin
+      DeleteFile(Old);
+      DeleteFile(ChangeFileExt(Old, '.dat'));
+      DeleteFile(ChangeFileExt(Old, '.msg'));
+    end;
+  end;
+  if RegDeleteKeyIncludingSubkeys(RootKey, OldUninstallKey) then Log('Alter Apps-Eintrag entfernt');
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep <> ssPostInstall then Exit;
-  // InstallLocation wäre sonst der KeePass-Ordner ({app}); Deinstallations-Werkzeuge wie HiBit oder Revo bieten
-  // diesen Ordner danach als "Reste" zum Löschen an. "Inno Setup: App Path" bleibt {app} (für Updates).
-  RegWriteStringValue(HKA, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6E0F2F4B-6C55-4B6E-9A8E-4E4C1F1E8A2D}_is1',
-    'InstallLocation', ExpandConstant('{app}\Plugins\KeePassFerry\'));
-  Old := PreviousUninstaller;
-  if (Old = '') or (CompareText(Old, ExpandConstant('{uninstallexe}')) = 0) then Exit;
-  if CompareText(RemoveBackslash(ExtractFileDir(Old)), RemoveBackslash(ExpandConstant('{app}'))) <> 0 then Exit;
-  if Pos('unins', Lowercase(ExtractFileName(Old))) <> 1 then Exit;
-  DeleteFile(Old);
-  DeleteFile(ChangeFileExt(Old, '.dat'));
-  DeleteFile(ChangeFileExt(Old, '.msg'));
+  RemoveOldEntry(HKLM32);
+  if IsWin64 then RemoveOldEntry(HKLM64);
+  RemoveOldEntry(HKCU);
 end;
 
 function KeePassWasRunning: Boolean;
@@ -316,70 +308,5 @@ begin
   begin
     MsgBox(CustomMessage('NoKeePassExe'), mbError, MB_OK);
     Result := False;
-  end;
-end;
-
-// Laufende Prozesse "Name" aus dem Ordner Dir zählen, mit Terminate dabei beenden (WMI; bei Fehlern: 0)
-function ProcessesIn(Name, Dir: String; Terminate: Boolean): Integer;
-var
-  Locator, Service, Processes, Process: Variant;
-  I: Integer;
-begin
-  Result := 0;
-  try
-    Locator := CreateOleObject('WbemScripting.SWbemLocator');
-    Service := Locator.ConnectServer('.', 'root\CIMV2');
-    Processes := Service.ExecQuery('SELECT ExecutablePath FROM Win32_Process WHERE Name = ''' + Name + '''');
-    for I := 0 to Processes.Count - 1 do
-    begin
-      Process := Processes.ItemIndex(I);
-      if not VarIsNull(Process.ExecutablePath) then
-        if CompareText(ExtractFileDir(Process.ExecutablePath), RemoveBackslash(Dir)) = 0 then
-        begin
-          Result := Result + 1;
-          if Terminate then Process.Terminate();
-        end;
-    end;
-  except
-  end;
-end;
-
-// Unmittelbar vor dem Löschen (nach der Rückfrage "Sind Sie sicher"): KeePass beenden, sonst sind die Plugin-DLLs
-// geladen und bleiben bis zum Neustart liegen. "--exit-all" schließt KeePass wie über "Beenden" (Rückfrage bei
-// ungespeicherten Änderungen). Den Verbindungs-Helfer startet der Browser, er läuft auch ohne KeePass weiter.
-procedure CloseKeePassAndHost;
-var
-  Dir: String;
-  ResultCode, Waited: Integer;
-begin
-  Dir := ExpandConstant('{app}');
-  if ProcessesIn('KeePass.exe', Dir, False) > 0 then
-  begin
-    if not UninstallSilent then MsgBox(CustomMessage('CloseKeePassForUninstall'), mbInformation, MB_OK);
-    repeat
-      Exec(AddBackslash(Dir) + 'KeePass.exe', '--exit-all', '', SW_SHOWNORMAL, ewNoWait, ResultCode);
-      Waited := 0;
-      while (ProcessesIn('KeePass.exe', Dir, False) > 0) and (Waited < 30) do
-      begin
-        Sleep(1000);
-        Waited := Waited + 1;
-      end;
-    until (ProcessesIn('KeePass.exe', Dir, False) = 0) or UninstallSilent or
-          (MsgBox(CustomMessage('KeePassStillRunning'), mbError, MB_RETRYCANCEL) <> IDRETRY);
-  end;
-  ProcessesIn('KeePassFerryHost.exe', ExpandConstant('{app}\Plugins\KeePassFerry'), True);
-end;
-
-// Beim Deinstallieren die Registrierung des Native-Messaging-Hosts (vom Plugin angelegt) entfernen
-procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
-begin
-  if CurUninstallStep = usUninstall then CloseKeePassAndHost;
-  if CurUninstallStep = usPostUninstall then
-  begin
-    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Microsoft\Edge\NativeMessagingHosts\keepassferry');
-    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Google\Chrome\NativeMessagingHosts\keepassferry');
-    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Mozilla\NativeMessagingHosts\keepassferry');
-    DeleteFile(ExpandConstant('{localappdata}\KeePassFerry\keepassferry.chromium.json'));
-    DeleteFile(ExpandConstant('{localappdata}\KeePassFerry\keepassferry.firefox.json'));
   end;
 end;

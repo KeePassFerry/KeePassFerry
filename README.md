@@ -107,7 +107,7 @@ Browser extension ──native messaging──▶ KeePassFerryHost.exe ──nam
 
 1. Download and run [`KeePassFerry-Setup.exe`](https://github.com/KeePassFerry/KeePassFerry/releases/latest/download/KeePassFerry-Setup.exe).
    It finds your KeePass installation (or lets you choose the folder of a portable KeePass), closes KeePass if
-   needed and installs the plugin. Uninstall via *Settings → Apps*.
+   needed and installs the plugin. To remove it, delete the folder `Plugins\KeePassFerry` while KeePass is closed.
    Alternatively extract the folder `KeePassFerry` from `KeePassFerry-Plugin-<version>.zip` into the `Plugins`
    folder of KeePass while KeePass is closed.
 2. Start KeePass and open your database. KeePass reports new plugin versions through its own update check.
@@ -274,9 +274,9 @@ Browser-Erweiterung ──Native Messaging──▶ KeePassFerryHost.exe ──N
 
 1. [`KeePassFerry-Setup.exe`](https://github.com/KeePassFerry/KeePassFerry/releases/latest/download/KeePassFerry-Setup.exe)
    herunterladen und ausführen. Das Setup findet deine KeePass-Installation (oder fragt nach dem Ordner einer portablen
-   Version), schließt KeePass bei Bedarf und installiert das Plugin. Deinstallieren kannst du es unter
-   *Einstellungen → Apps*. Alternativ entpackst du bei geschlossenem KeePass den Ordner `KeePassFerry` aus
-   `KeePassFerry-Plugin-<Version>.zip` in den Ordner `Plugins` von KeePass.
+   Version), schließt KeePass bei Bedarf und installiert das Plugin. Entfernen kannst du es, indem du bei
+   geschlossenem KeePass den Ordner `Plugins\KeePassFerry` löschst. Alternativ entpackst du bei geschlossenem KeePass
+   den Ordner `KeePassFerry` aus `KeePassFerry-Plugin-<Version>.zip` in den Ordner `Plugins` von KeePass.
 2. KeePass starten und die Datenbank öffnen. Neue Plugin-Versionen meldet KeePass über seine eigene Update-Prüfung.
 3. Die Erweiterung aus [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ghkhbdnhojpeibdjdlgojfdjhedapmhg),
    dem [Chrome Web Store](https://chromewebstore.google.com/detail/fhciciajogahdkbmeliechblahlhpmga) oder
