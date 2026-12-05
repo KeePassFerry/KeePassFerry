@@ -152,16 +152,41 @@ jobs:
           } | Out-File "$out/SHA256SUMS.txt" -Encoding ascii
           Get-Content "$out/SHA256SUMS.txt"
 
-      - name: Versionshinweise aus CHANGELOG.md
+      # Englischer Teil von CHANGELOG.md bis "# Deutsch", deutscher Teil danach; beide brauchen "## VERSION",
+      # fehlt einer, bricht die Action ab (Aufbau wie bei KeeLiveSync)
+      - name: Versionshinweise aus CHANGELOG.md (englisch und deutsch)
         shell: pwsh
         run: |
-          $lines = Get-Content CHANGELOG.md
-          $start = ($lines | Select-String -Pattern "^## $([regex]::Escape($env:VERSION))\b").LineNumber | Select-Object -First 1
-          if (-not $start) { throw "Kein Abschnitt '## $env:VERSION' in CHANGELOG.md" }
-          $rest = $lines[$start..($lines.Count - 1)]
-          $end = ($rest | Select-String -Pattern "^## ").LineNumber | Select-Object -First 1
-          $notes = if ($end) { $rest[0..($end - 2)] } else { $rest }
+          $all = @(Get-Content CHANGELOG.md -Encoding utf8)
+          $split = ($all | Select-String -Pattern "^# Deutsch\s*$").LineNumber | Select-Object -First 1
+          if (-not $split) { throw "Kein Abschnitt '# Deutsch' in CHANGELOG.md" }
+          function Get-Section([string[]]$lines, [string]$part) {
+            $start = ($lines | Select-String -Pattern "^## $([regex]::Escape($env:VERSION))\b").LineNumber | Select-Object -First 1
+            if (-not $start) { throw "Kein Abschnitt '## $env:VERSION' im $part Teil von CHANGELOG.md" }
+            if ($start -ge $lines.Count) { throw "Abschnitt '## $env:VERSION' im $part Teil ist leer" }
+            $rest = @($lines[$start..($lines.Count - 1)])
+            $end = ($rest | Select-String -Pattern "^## |^---\s*$|^# ").LineNumber | Select-Object -First 1
+            $section = if ($end) { $rest[0..($end - 2)] } else { $rest }
+            $text = ($section -join "`n").Trim("`n")
+            if (-not $text) { throw "Abschnitt '## $env:VERSION' im $part Teil ist leer" }
+            $text
+          }
+          $en = Get-Section $all[0..($split - 2)] "englischen"
+          $de = Get-Section $all[$split..($all.Count - 1)] "deutschen"
+          $notes = @(
+            # Release-Seiten vergeben keine Sprungmarken für Überschriften: eigener Anker, GitHub macht daraus user-content-deutsch
+            "Deutsche Fassung [weiter unten](#user-content-deutsch)."
+            ""
+            $en
+            ""
+            '<a id="deutsch"></a>'
+            ""
+            "## Deutsch"
+            ""
+            $de
+          )
           $notes | Out-File release/NOTES.md -Encoding utf8
+          Get-Content release/NOTES.md
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
