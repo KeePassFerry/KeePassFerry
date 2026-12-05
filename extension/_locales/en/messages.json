@@ -2300,6 +2300,30 @@
     "message": "Hidden decoy fields outside the screen no longer receive the user name (e.g. EA), and the list at the field icon no longer stays empty.",
     "description": "KeePassFerry"
   },
+  "ferry_news_1_0_48_1_title": {
+    "message": "Updates by themselves",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_48_1_text": {
+    "message": "The plugin in KeePass checks for a new version at startup and once a day and reports it in the notification area. You can turn this off in the KeePassFerry options under \"Updates\"; \"Check now\" is there too.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_48_2_title": {
+    "message": "Sign-in in two steps",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_48_2_text": {
+    "message": "If a sign-in page first shows only the field for email or user name (e.g. Microsoft), it now gets the field icon and the list even without a password field. Such a field is filled only on click.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_48_3_title": {
+    "message": "New setup",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_48_3_text": {
+    "message": "The setup looks like the KeeLiveSync setup, now also closes a running KeePass on the first installation and no longer adds an entry under \"Installed apps\". To remove it, delete the folder Plugins\\KeePassFerry while KeePass is closed.",
+    "description": "KeePassFerry"
+  },
   "ferry_news_1_0_47_1_title": {
     "message": "Breach check without database changes",
     "description": "KeePassFerry"

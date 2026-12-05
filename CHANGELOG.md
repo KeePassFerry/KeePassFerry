@@ -2,7 +2,7 @@
 
 English · [Deutsch](#deutsch)
 
-## Unreleased
+## 1.0.48 – 2026-12-05
 
 - Setup: no more entry under "Installed apps" and no uninstaller, as with KeeLiveSync; the entry of earlier versions is removed on update. To remove KeePassFerry, delete the folder `Plugins\KeePassFerry` while KeePass is closed. The folder page shows the exact target folder and suggests the folder of a running KeePass first; no license page.
 - Setup: same look as the KeeLiveSync setup – start page with logo instead of "Ready to install", the folder page installs, texts addressed with "du" in German and about KeePass, standard window size; the finish page keeps the hint about the six-digit code.
@@ -842,7 +842,7 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 
 # Deutsch
 
-## Unveröffentlicht
+## 1.0.48 – 05.12.2026
 
 - Setup: kein Eintrag mehr unter „Installierte Apps“ und kein Deinstallationsprogramm, wie bei KeeLiveSync; den Eintrag früherer Versionen entfernt das Update. Entfernen: bei geschlossenem KeePass den Ordner `Plugins\KeePassFerry` löschen. Die Ordnerseite zeigt den genauen Zielordner und schlägt zuerst den Ordner eines laufenden KeePass vor; keine Lizenzseite mehr.
 - Setup: gleiches Aussehen wie das Setup von KeeLiveSync – Startseite mit Logo statt „Bereit zur Installation“, die Ordnerwahl installiert, Texte im Du und auf KeePass bezogen, normale Fenstergröße; die Abschlussseite behält den Hinweis zum sechsstelligen Code.

@@ -2300,6 +2300,30 @@
         "message": "Versteckte Köderfelder außerhalb des Bildschirms bekommen keinen Benutzernamen mehr (z. B. EA), und die Liste am Feldsymbol bleibt nicht mehr leer.",
         "description": "KeePassFerry"
     },
+    "ferry_news_1_0_48_1_title": {
+        "message": "Updates von selbst",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_48_1_text": {
+        "message": "Das Plugin in KeePass sucht beim Start und einmal täglich nach einer neuen Version und meldet sie im Infobereich. Abschalten kannst du das in den KeePassFerry-Optionen unter „Updates“; dort steht auch „Jetzt suchen“.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_48_2_title": {
+        "message": "Anmeldung in zwei Schritten",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_48_2_text": {
+        "message": "Zeigt eine Anmeldeseite zuerst nur das Feld für E-Mail oder Benutzername (z. B. bei Microsoft), bekommt es jetzt auch ohne Passwortfeld das Feldsymbol und die Liste. Gefüllt wird solch ein Feld nur auf Klick.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_48_3_title": {
+        "message": "Neues Setup",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_48_3_text": {
+        "message": "Das Setup sieht aus wie das von KeeLiveSync, schließt ein laufendes KeePass jetzt auch bei der ersten Installation und legt keinen Eintrag unter „Installierte Apps“ mehr an. Entfernen: bei geschlossenem KeePass den Ordner Plugins\\KeePassFerry löschen.",
+        "description": "KeePassFerry"
+    },
     "ferry_news_1_0_47_1_title": {
         "message": "Datenleck-Prüfung ohne Datenbank-Änderungen",
         "description": "KeePassFerry"
