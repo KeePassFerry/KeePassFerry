@@ -2,6 +2,10 @@
 
 English · [Deutsch](#deutsch)
 
+## Unreleased
+
+- Passkey dialog: at most about 560 px high; the list of entries shows four to five and scrolls.
+
 ## 1.0.47 – 2026-12-04
 
 - Breach check (Have I Been Pwned) no longer changes the database just by checking. Before, every check wrote a
@@ -827,6 +831,10 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## Unveröffentlicht
+
+- Passkey-Fenster: höchstens etwa 560 px hoch; die Eintragsliste zeigt vier bis fünf Einträge und scrollt.
 
 ## 1.0.47 – 04.12.2026
 
