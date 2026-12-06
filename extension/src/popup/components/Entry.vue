@@ -91,40 +91,6 @@
             </div>
             <!-- Trennlinien überall gleich: eingerückt bis zu den Feldsymbolen, unter jedem Abschnitt -->
             <hr class="ferry-sep" />
-            <!-- Suchtreffer, der nicht zur Seite passt (#61), nur auf Seiten mit Anmeldefeldern: eine Zeile; der
-                 Adressvergleich mit der Phishing-Warnung erst beim Klick, als Bestätigung vor dem Hinzufügen -->
-            <div v-if="addUrlOffer && !addUrlConfirm" class="ferry-row ferry-add-url-line">
-                <span class="ferry-row-icon"><tabler-alert-triangle class="ferry-ico" /></span>
-                <span class="ferry-row-value">{{ $i18n("ferry_add_url_title") }}</span>
-                <!-- Nur Symbol wie bei den Feldzeilen, in der Spalte der Kopieren-Knöpfe -->
-                <button type="button" class="ferry-ib" :aria-label="$i18n('ferry_add_url_ask')" @click.stop="addUrlConfirm = true">
-                    <tabler-link-plus class="ferry-ico" />
-                    <v-tooltip location="top" activator="parent">{{ $i18n("ferry_add_url_ask") }}</v-tooltip>
-                </button>
-            </div>
-            <div v-if="addUrlOffer && addUrlConfirm" class="ferry-note warn ferry-leak-note ferry-add-url">
-                <tabler-alert-triangle class="ferry-ico" />
-                <div class="ferry-note-text">
-                    <p class="ferry-leak-title">{{ $i18n("ferry_add_url_title") }}</p>
-                    <p class="ferry-add-url-row">
-                        <span>{{ $i18n("ferry_add_url_this_page") }}</span><code>{{ addUrlOffer.page }}</code>
-                    </p>
-                    <p class="ferry-add-url-row">
-                        <span>{{ $i18n("ferry_add_url_in_entry") }}</span><code>{{ addUrlOffer.entry }}</code>
-                    </p>
-                    <p class="ferry-leak-hint">{{ addUrlError || $i18n("ferry_add_url_hint") }}</p>
-                    <div class="ferry-add-url-buttons">
-                        <button type="button" class="ferry-entry-action" :disabled="addingUrl" @click.stop="addUrlAndFill">
-                            <tabler-link-plus class="ferry-ico" />
-                            {{ $i18n("ferry_add_url_and_fill") }}
-                        </button>
-                        <button type="button" class="ferry-entry-action" :disabled="addingUrl" @click.stop="addUrlConfirm = false; addUrlError = ''">
-                            <tabler-x class="ferry-ico" />
-                            {{ $i18n("cancel") }}
-                        </button>
-                    </div>
-                </div>
-            </div>
             <!-- Ergebnis der Passwortprüfung des Plugins bzw. von "HIBP Offline Check" in KeePass -->
             <!-- Eine Zeile: Befund (rot) bzw. ausgenommen (grau), rechts der Schalter "prüfen". Ausschalten = bewusst so
                  gelassen (Testkonto, Gast-WLAN …), wie "Excluded" in HIBP Offline Check -->
@@ -163,7 +129,7 @@
                 </span>
             </div>
             <!-- Eine Linie unter dem Block Adresse / Datenleck / Ablauf -->
-            <hr v-if="addUrlOffer || entrySummary.passwordLeaked || leakExcluded || expiry" class="ferry-sep" />
+            <hr v-if="entrySummary.passwordLeaked || leakExcluded || expiry" class="ferry-sep" />
             <Field
                 v-for="f of allFields" :key="f.uuid" :field="f" :kind="fillKind(f)" :source="referenceSource(f)"
                 :uuid="entrySummary.uuid" :db-file-name="entrySummary.dbFileName" />
@@ -188,7 +154,6 @@ import { AddonMessage } from "../../common/AddonMessage";
 import { Port } from "../../common/port";
 import useStore from "../../store";
 import { FerryURL } from "../../common/FerryURL";
-import { sameSite as sameSiteDomain } from "../../common/relatedDomains";
 import { Action } from "../../common/Action";
 import { supplementEntryState, supplementExistingEntry } from "../supplementEntryState";
 import { reconcileURLs } from "../reconcileURLs";
@@ -206,12 +171,10 @@ import { configManager } from "../../common/ConfigManager";
 import { expiryState, expirySoonTitle, formatExpiryDate } from "../../common/expiry";
 import { isWebUrl } from "../../common/webUrl";
 import { iconNeedsLightTile } from "../../common/iconTile";
-import { pageFieldKinds } from "../pageFields";
 
 export default {
     components: { Field, OtpRow, EntryExtras },
-    // offerAddUrl: Suchtreffer, der nicht zur Seite passt; aufgeklappt bietet er an, die Adresse hinzuzufügen (#61)
-    props: ["entrySummary", "isFirstInAList", "entryIndex", "frameId", "dataIndex", "startExpanded", "noNavigate", "offerAddUrl"],
+    props: ["entrySummary", "isFirstInAList", "entryIndex", "frameId", "dataIndex", "startExpanded", "noNavigate"],
     emits: ["move-next-in-list", "move-prev-in-list", "move-out-of-list", "pref-entry-toggle", "editing"],
     setup() {
         const { updateSaveState } = useStore();
@@ -229,14 +192,7 @@ export default {
         loadedDetails: null as Entry,
         // Datenleck-Prüfung für diesen Eintrag ausgenommen (null = wie vom Plugin gemeldet); Umschalten läuft
         leakExcludedNow: null as boolean,
-        leakBusy: false,
-        // Adresse des aktiven Tabs (nur für "Adresse hinzufügen und ausfüllen", #61)
-        pageUrl: null as string,
-        addingUrl: false,
-        addUrlError: "",
-        // Seite hat Anmeldefelder (sonst gibt es nichts auszufüllen, kein Angebot)
-        pageHasLogin: false,
-        addUrlConfirm: false
+        leakBusy: false
     }),
     computed: {
         leakState: function (): string {
@@ -249,30 +205,6 @@ export default {
         // Vollständiger Eintrag: aus der Suche bzw. dem Store, sonst beim Aufklappen geholt
         details: function (): Entry {
             return ((this.entrySummary as EntrySummary).fullDetails as Entry) ?? this.loadedDetails;
-        },
-        // Seite und Eintrag zum Vergleich nebeneinander; null, wenn es nichts anzubieten gibt
-        addUrlOffer: function (): { page: string; entry: string } {
-            if (!this.offerAddUrl || this.readOnly || !this.pageUrl || !this.pageHasLogin) return null;
-            let page = "";
-            try {
-                page = new URL(this.pageUrl).host;
-            } catch (e) {
-                return null;
-            }
-            // Passt der Eintrag doch (Seite ohne Anmeldeformular hat keine Treffer-Liste): nichts anbieten
-            const domain = (u: string) => FerryURL.fromString(u ?? "")?.domainOrIPAddress;
-            const pageDomain = domain(this.pageUrl);
-            if (((this.entrySummary as EntrySummary).uRLs ?? []).some(u => sameSiteDomain(domain(u), pageDomain))) return null;
-            const hosts = ((this.entrySummary as EntrySummary).uRLs ?? [])
-                .map(u => {
-                    try {
-                        return new URL(u).host;
-                    } catch (e) {
-                        return "";
-                    }
-                })
-                .filter((h, i, all) => h && all.indexOf(h) === i);
-            return { page: displayDomains(page), entry: displayDomains(hosts.slice(0, 2).join(", ")) || "–" };
         },
         hasWebsite: function (): boolean {
             return isWebUrl((this.entrySummary as EntrySummary).url);
@@ -410,19 +342,6 @@ export default {
             if (f.type === "password") return e.passwordFrom ?? null;
             return f === Entry.getUsernameField(e) ? e.userNameFrom ?? null : null;
         },
-        async addUrlAndFill() {
-            this.addingUrl = true;
-            this.addUrlError = "";
-            const result = await chrome.runtime
-                .sendMessage({ keepassferry: "addUrlAndFill", uuid: this.entrySummary.uuid, dbFileName: this.entrySummary.dbFileName })
-                .catch(() => null);
-            this.addingUrl = false;
-            if (result?.status === "ok") {
-                window.close();
-                return;
-            }
-            this.addUrlError = this.$i18n(result?.status === "pluginTooOld" ? "ferry_add_url_plugin_old" : "ferry_add_url_failed");
-        },
         // Benutzername- und Passwortzeile können in die Seite eingetragen werden, andere Felder nicht
         fillKind(f) {
             const e = this.details as Entry;
@@ -438,19 +357,6 @@ export default {
         },
         showFullDetails() {
             this.lookupChangeUrl();
-            if (this.offerAddUrl && !this.pageUrl) {
-                chrome.tabs.query({ active: true, currentWindow: true }).then(
-                    tabs => {
-                        const url = tabs?.[0]?.url ?? "";
-                        if (/^https?:/.test(url)) this.pageUrl = url;
-                    },
-                    () => undefined
-                );
-                pageFieldKinds().then(
-                    kinds => (this.pageHasLogin = !!(kinds?.username || kinds?.password)),
-                    () => undefined
-                );
-            }
             if (!this.expanded && !this.details) this.requestDetails();
             this.expanded = true;
         },
@@ -850,44 +756,11 @@ export default {
     font-weight: 600;
     color: rgb(var(--v-theme-error));
 }
-.ferry-add-url-row {
-    display: flex;
-    gap: 6px;
-    font-size: 12px;
-    margin: 0 !important;
-}
-.ferry-add-url-row span {
-    color: var(--ferry-muted);
-    min-width: 72px;
-}
-.ferry-add-url-row code {
-    font-size: 12px;
-    word-break: break-all;
-}
-/* Bricht um, wenn beide Knöpfe nicht nebeneinander passen (sonst ragt "Abbrechen" über das Popup hinaus) */
-.ferry-add-url-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 20px;
-    margin-top: 2px;
-}
-.ferry-add-url {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
 /* Trennlinie unter jedem Abschnitt des aufgeklappten Eintrags, bündig mit den Feldsymbolen */
 .ferry-sep {
     margin: 4px 4px 4px var(--ferry-row-indent);
     border: 0;
     border-top: 1px solid var(--ferry-line);
-}
-/* Einzeilig wie eine Feldzeile; Symbol in Warnfarbe */
-.ferry-add-url-line .ferry-row-icon {
-    color: rgb(var(--v-theme-warning));
-}
-.ferry-add-url-line .ferry-row-value {
-    font-size: 12.5px;
-    color: var(--ferry-muted);
 }
 .ferry-leak-hint {
     font-size: 12px;

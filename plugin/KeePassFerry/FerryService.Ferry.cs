@@ -123,56 +123,6 @@ namespace KeePassFerry
         private const int MaxEntryTextLength = 64 * 1024;
 
         /// <summary>
-        /// Fügt dem Eintrag die Adresse einer Seite als weitere URL hinzu (Popup: Suchtreffer passt nicht zur Seite,
-        /// "Adresse hinzufügen und ausfüllen", #61). Gespeichert wird nur Schema, Host und Port. Der alte Stand wandert in
-        /// die Chronik. true, wenn die Adresse danach im Eintrag steht (auch, wenn sie schon da war).
-        /// </summary>
-        [JsonRpcMethod]
-        public bool AddEntryUrl(string uuid, string dbFileName, string url)
-        {
-            if (!EnsureDBisOpen()) return false;
-            PwDatabase db;
-            PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
-            if (entry == null || IsDatabaseReadOnly(db)) return false;
-            bool changed;
-            if (!AddPageUrl(entry, db, url, out changed)) return false;
-            if (changed) _host.MainWindow.BeginInvoke(new dlgSaveDB(saveDB), db);
-            return true;
-        }
-
-        // Adresse (nur Schema, Host, Port) als Haupt-URL, falls leer, sonst als weitere URL; false bei ungültiger Adresse
-        internal static bool AddPageUrl(PwEntry entry, PwDatabase db, string url, out bool changed)
-        {
-            changed = false;
-            if (string.IsNullOrEmpty(url) || url.Length > 2048) return false;
-            Uri uri;
-            if (!Uri.TryCreate(url, UriKind.Absolute, out uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
-                return false;
-            string origin = uri.GetLeftPart(UriPartial.Authority) + "/";
-
-            string primary = entry.Strings.ReadSafe(PwDefs.UrlField);
-            EntryConfigv2 conf = entry.GetFerryConfigNormalised(MatchAccuracySettings.Default);
-            List<string> additional = Extensions.AllAdditionalUrls(entry.Strings, conf);
-            if (string.Equals(primary, origin, StringComparison.OrdinalIgnoreCase)
-                || additional.Exists(u => string.Equals(u, origin, StringComparison.OrdinalIgnoreCase)))
-                return true;
-
-            entry.CreateBackup(db);
-            if (string.IsNullOrWhiteSpace(primary))
-            {
-                entry.Strings.Set(PwDefs.UrlField, new ProtectedString(db.MemoryProtection.ProtectUrl, origin));
-            }
-            else
-            {
-                additional.Add(origin);
-                Extensions.SetAdditionalUrls(entry.Strings, additional);
-            }
-            entry.Touch(true);
-            changed = true;
-            return true;
-        }
-
-        /// <summary>
         /// Legt ein Textfeld im Eintrag an (z. B. Wiederherstellungscode) oder hängt den Text an die Notizen an.
         /// Vorhandene Felder werden nicht überschrieben: ein belegter Name bekommt eine Nummer ("Name (2)").
         /// Vorher wandert der alte Stand in die Eintragshistorie. Gibt den Feldnamen zurück ("Notes" bei Notizen) oder null.

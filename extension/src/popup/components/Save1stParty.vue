@@ -43,12 +43,39 @@
                 <FieldEditor
                     v-for="f of topFields" :key="f.uuid" :field="f" :removed="pendingRemoval.includes(f.uuid)"
                     @field-value-changed="fieldValueChanged" @field-deleted="fieldDeleted" />
-                <!-- Hauptadresse (KeePass "URL"), beim neuen Eintrag die Adresse des Tabs; weitere Adressen bleiben
-                     unverändert erhalten (wie Bitwarden "Website (URI)") -->
+                <!-- Hauptadresse (KeePass "URL") und weitere Adressen (KP2A_URL_n), wie Bitwarden "Website (URI)" und
+                     KeePassXC "Zusätzliche URLs"; beim neuen Eintrag die Adresse des Tabs -->
                 <v-text-field
-                    :label="$i18n('ferry_website')" :model-value="website" type="url" spellcheck="false"
-                    :hint="moreUrlsHint" :persistent-hint="!!moreUrlsHint" :hide-details="!moreUrlsHint" class="mt-2"
-                    @update:model-value="setWebsite" />
+                    :label="$i18n('ferry_website')" :model-value="website" type="url" spellcheck="false" hide-details class="mt-2"
+                    @update:model-value="setUrl(0, $event)" />
+                <v-text-field
+                    v-for="(u, i) of extraUrls" :key="i" :label="$i18n('ferry_website_more_label')" :model-value="u"
+                    type="url" spellcheck="false" hide-details class="mt-2" @update:model-value="setUrl(i + 1, $event)">
+                    <template #append-inner>
+                        <button type="button" class="ferry-ib" :aria-label="$i18n('ferry_website_remove')" @click="removeUrl(i + 1)">
+                            <tabler-x class="ferry-ico" />
+                            <v-tooltip location="bottom" activator="parent">{{ $i18n("ferry_website_remove") }}</v-tooltip>
+                        </button>
+                    </template>
+                </v-text-field>
+                <div class="ferry-url-actions">
+                    <!-- Weitere Adresse erst, wenn es eine Hauptadresse gibt (sonst steht das leere Hauptfeld schon da) -->
+                    <button v-if="website" type="button" class="ferry-entry-action" @click="addUrl('')">
+                        <tabler-plus class="ferry-ico" />
+                        {{ $i18n("ferry_website_add") }}
+                    </button>
+                    <button v-if="canAddPageUrl" type="button" class="ferry-entry-action" @click="addUrl(pageUrl)">
+                        <tabler-link-plus class="ferry-ico" />
+                        {{ $i18n("ferry_website_add_page") }}
+                    </button>
+                </div>
+                <!-- Adresse des Tabs hinzugefügt, die nicht zum Eintrag passt: Warnhinweis wie beim Speichern -->
+                <div v-if="pageUrlAdded" class="ferry-note warn ferry-edit-warn">
+                    <tabler-alert-triangle class="ferry-ico" />
+                    <div class="ferry-note-text">
+                        <p>{{ $i18n("ferry_add_url_hint") }}</p>
+                    </div>
+                </div>
             </div>
             <!-- Option "Ablaufdaten prüfen": neues Ablaufdatum (KeePass "Gültig bis") gleich beim Speichern -->
             <div v-if="showExpiryChoice" class="ferry-group">
@@ -137,7 +164,6 @@ import EntryAddition from "./EntryAddition.vue";
 import { Field } from "../../common/model/Field";
 import { AddonMessage } from "../../common/AddonMessage";
 import { FerryURL } from "../../common/FerryURL";
-import { $STRF } from "~/common/DollarPolyfills";
 import { TemporaryIDString, GroupSummary } from "../../common/model/GroupSummary";
 import { configManager } from "../../common/ConfigManager";
 import { DatabaseSummary } from "../../common/model/DatabaseSummary";
@@ -198,7 +224,9 @@ export default {
         deleteMessage: null as string,
         // "Gültig bis": Plugin liefert/übernimmt Ablaufdaten (KEEPASSFERRY_EXPIRY), gewählter Zeitraum
         expirySupported: false,
-        expiryChoice: null as ExpiryChoice
+        expiryChoice: null as ExpiryChoice,
+        // Adresse des aktiven Tabs (nur Webseiten, Schema/Host/Port), für "Diese Seite hinzufügen"
+        pageUrl: null as string
     }),
     computed: {
         ...mapState(useStore, ["saveState", "KeePassDatabases", "ActiveKeePassDatabaseIndex"]),
@@ -239,9 +267,19 @@ export default {
         website: function (): string {
             return (this.saveState as SaveState).newEntry.URLs?.[0] ?? "";
         },
-        moreUrlsHint: function (): string {
-            const more = ((this.saveState as SaveState).newEntry.URLs?.length ?? 0) - 1;
-            return more > 0 ? $STRF("ferry_website_more", [String(more)]) : "";
+        extraUrls: function (): string[] {
+            return ((this.saveState as SaveState).newEntry.URLs ?? []).slice(1);
+        },
+        // "Diese Seite hinzufügen": nur bei einer Webseite im Tab, die noch nicht im Eintrag steht
+        canAddPageUrl: function (): boolean {
+            return !!this.pageUrl && !((this.saveState as SaveState).newEntry.URLs ?? []).includes(this.pageUrl);
+        },
+        // Hinzugefügte Adresse des Tabs gehört zu keiner der ursprünglichen Adressen (andere Website)
+        pageUrlAdded: function (): boolean {
+            if (!this.pageUrl || !((this.saveState as SaveState).newEntry.URLs ?? []).includes(this.pageUrl)) return false;
+            const domain = (u: string) => FerryURL.fromString(u ?? "")?.domainOrIPAddress;
+            const original = (JSON.parse(this.originalUrls || "[]") as string[]).map(domain);
+            return !original.includes(domain(this.pageUrl));
         },
         showExpiryChoice: function () {
             return this.expirySupported && !this.createOnSave && !!this.expiryChoice;
@@ -318,6 +356,14 @@ export default {
     async mounted() {
         this.originalFieldCount = (this.saveState as SaveState).newEntry.fields.length;
         this.originalUrls = JSON.stringify((this.saveState as SaveState).newEntry.URLs ?? []);
+        chrome.tabs.query({ active: true, currentWindow: true }).then(
+            tabs => {
+                const url = tabs?.[0]?.url ?? "";
+                // Nur Schema, Host und Port, nicht die einzelne Unterseite
+                if (/^https?:/.test(url)) this.pageUrl = new URL(url).origin + "/";
+            },
+            () => undefined
+        );
         chrome.runtime
             .sendMessage({ keepassferry: "connectionStatus" })
             .then(s => {
@@ -486,15 +532,32 @@ export default {
             });
             this.updateSaveState(updatedSaveState);
         },
-        // Nur die Hauptadresse ändern; leer gelassen speichert KeePass den Eintrag ohne Hauptadresse
-        setWebsite: function (value: string) {
+        // Adressliste ersetzen; Position 0 ist die Hauptadresse (leer: Eintrag ohne Hauptadresse)
+        setUrls: function (urls: string[]) {
             const updatedSaveState = Object.assign({}, JSON.parse(JSON.stringify(this.saveState))) as SaveState;
-            const rest = (updatedSaveState.newEntry.URLs ?? []).slice(1);
-            updatedSaveState.newEntry = new Entry({
-                ...updatedSaveState.newEntry,
-                URLs: [(value ?? "").trim(), ...rest]
-            });
+            updatedSaveState.newEntry = new Entry({ ...updatedSaveState.newEntry, URLs: urls });
             this.updateSaveState(updatedSaveState);
+        },
+        setUrl: function (index: number, value: string) {
+            const urls = [...((this.saveState as SaveState).newEntry.URLs ?? [])];
+            while (urls.length < index) urls.push("");
+            urls[index] = (value ?? "").trim();
+            this.setUrls(urls);
+        },
+        // Ohne Hauptadresse wird die hinzugefügte Seite die Hauptadresse
+        addUrl: function (value: string) {
+            const urls = [...((this.saveState as SaveState).newEntry.URLs ?? [])];
+            if (value && !urls[0]) this.setUrls([value, ...urls.slice(1)]);
+            else this.setUrls([...(urls.length ? urls : [""]), value]);
+        },
+        removeUrl: function (index: number) {
+            this.setUrls(((this.saveState as SaveState).newEntry.URLs ?? []).filter((_, i) => i !== index));
+        },
+        // Leer gebliebene weitere Adressen nicht speichern
+        dropEmptyUrls: function () {
+            const urls = (this.saveState as SaveState).newEntry.URLs ?? [];
+            const kept = urls.filter((u, i) => i === 0 || !!u);
+            if (kept.length !== urls.length) this.setUrls(kept);
         },
         resetTitle: function () {
             this.setTitle(JSON.parse(JSON.stringify(this.saveState.titleResetValue)));
@@ -535,6 +598,7 @@ export default {
         },
         // Vorgemerkte Felder jetzt wirklich entfernen (vor Anlegen/Aktualisieren des Eintrags)
         applyPendingRemovals: function () {
+            this.dropEmptyUrls();
             for (const uuid of this.pendingRemoval) this.removeFieldFromActiveEntry(uuid);
             this.pendingRemoval = [];
         },
@@ -656,6 +720,12 @@ export default {
     position: sticky;
     bottom: 0;
     z-index: 3;
+}
+.ferry-url-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-top: 6px;
 }
 .ferry-edit-warn {
     margin: 8px 0 0;

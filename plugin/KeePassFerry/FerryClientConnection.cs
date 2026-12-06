@@ -72,11 +72,7 @@ namespace KeePassFerry
             "KEEPASSFERRY_PASSKEY_GROUP",
 
             // KeePassFerry: Suche für Seiten ohne Passwörter und geschützte Werte (FindLoginsWithoutSecrets, #56)
-            "KEEPASSFERRY_FIND_WITHOUT_SECRETS",
-
-            // KeePassFerry: Adresse einer Seite zum Eintrag hinzufügen (AddEntryUrl, #61); Herkunft von Feldreferenzen
-            // in UserNameFrom/PasswordFrom (#62)
-            "KEEPASSFERRY_ADD_ENTRY_URL"
+            "KEEPASSFERRY_FIND_WITHOUT_SECRETS"
         };
 
         // Zusätzlich die Produktversion des Plugins ("KEEPASSFERRY_VERSION_1.2.3"): Die Erweiterung erkennt daran ein

@@ -24,8 +24,6 @@ export const HIBP_LEAKS_FEATURE = "KEEPASSFERRY_HIBP_LEAKS";
 // Einstellungen zu KeePass im KeePassFerry-Optionsdialog (OpenOptions), Vorwarnung von dort (GetExpiryWarnDays)
 export const OPTIONS_DIALOG_FEATURE = "KEEPASSFERRY_OPTIONS_DIALOG";
 export const DIAG_FOLDER_FEATURE = "KEEPASSFERRY_DIAG_FOLDER";
-// Adresse einer Seite zum Eintrag hinzufügen (AddEntryUrl, #61)
-export const ADD_ENTRY_URL_FEATURE = "KEEPASSFERRY_ADD_ENTRY_URL";
 // Ablaufdatum der Einträge (expiryTime) und neues Ablaufdatum beim Speichern (newExpiryTime)
 export const EXPIRY_FEATURE = "KEEPASSFERRY_EXPIRY";
 // Neuer Passkey-Eintrag in einer gewählten Gruppe (PasskeyCreateInGroup)

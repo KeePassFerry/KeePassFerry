@@ -619,44 +619,28 @@
     "message": "Save the new password for $1 in KeePass. The old one stays in the entry history.",
     "description": "KeePassFerry save notice (password of an existing entry changed); $1 is the username or entry title"
   },
-  "ferry_add_url_title": {
-    "message": "Address doesn't match the entry",
-    "description": "KeePassFerry"
-  },
   "ferry_website": {
     "message": "Website",
     "description": "KeePassFerry: label of the main address field when creating or editing an entry"
   },
-  "ferry_website_more": {
-    "message": "+$1 more addresses stay unchanged",
-    "description": "KeePassFerry: hint under the address field; $1 is the number of additional addresses"
+  "ferry_website_more_label": {
+    "message": "Additional address",
+    "description": "KeePassFerry: label of an additional address field when editing an entry"
   },
-  "ferry_add_url_ask": {
-    "message": "Add this page's address to the entry …",
-    "description": "KeePassFerry"
+  "ferry_website_remove": {
+    "message": "Remove address",
+    "description": "KeePassFerry: remove an additional address of an entry"
   },
-  "ferry_add_url_this_page": {
-    "message": "This page",
-    "description": "KeePassFerry"
+  "ferry_website_add": {
+    "message": "Add address",
+    "description": "KeePassFerry: add an empty address field to the entry"
   },
-  "ferry_add_url_in_entry": {
-    "message": "In the entry",
-    "description": "KeePassFerry"
+  "ferry_website_add_page": {
+    "message": "Add this page",
+    "description": "KeePassFerry: add the address of the current tab to the entry"
   },
   "ferry_add_url_hint": {
     "message": "Only add it if you're sure the page belongs to this service. A look-alike address is a typical sign of phishing.",
-    "description": "KeePassFerry"
-  },
-  "ferry_add_url_and_fill": {
-    "message": "Add address and fill in",
-    "description": "KeePassFerry"
-  },
-  "ferry_add_url_failed": {
-    "message": "The address couldn't be saved.",
-    "description": "KeePassFerry"
-  },
-  "ferry_add_url_plugin_old": {
-    "message": "This needs the KeePassFerry plugin 1.0.44 or later.",
     "description": "KeePassFerry"
   },
   "ferry_value_computed": {

@@ -381,14 +381,6 @@ export class jsonrpcClient {
         return responses?.[0]?.resultWrapper?.result ?? null;
     }
 
-    // Adresse einer Seite als weitere URL zum Eintrag hinzufügen (Plugin ab 1.0.44, #61)
-    async addEntryUrl(uuid: string, dbFileName: string, url: string): Promise<boolean> {
-        const sessionManager = this.sessionManagerForFilename(dbFileName);
-        if (!sessionManager) return false;
-        const responses = await this.pluginClient.request([sessionManager], "AddEntryUrl", [uuid, dbFileName, url]);
-        return responses?.[0]?.resultWrapper?.result === true;
-    }
-
     // Wert eines vorhandenen eigenen Felds ändern oder die Notizen ersetzen (Plugin ab 1.0.7)
     async updateEntryText(uuid: string, dbFileName: string, name: string, value: string, toNotes: boolean): Promise<boolean> {
         const sessionManager = this.sessionManagerForFilename(dbFileName);

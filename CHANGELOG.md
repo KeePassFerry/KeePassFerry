@@ -7,6 +7,8 @@ English · [Deutsch](#deutsch)
 - Saving: a password made visible with the eye icon still counts as a password, not as the user name; a text field with `autocomplete="new-password"` or `"current-password"` too. Previously, on a sign-up page such as Telekom's second step, the password ended up in both fields and the e-mail address from the first step was lost.
 - Saving: of several different passwords (e.g. password and security answer, or old and new password) only one is taken, as in KeePassXC: the one KeePassFerry did not fill in itself, otherwise the first. A field whose value is the password is never taken as the user name.
 - Saving: an unlabelled button with "password" in its ID or class (eye icon) no longer counts as the submit button, so clicking it no longer offers to save.
+- Edit window: all addresses of an entry can be edited – the main address and any additional ones (stored as `KP2A_URL_n`, as read by KeePassXC and Keepass2Android), each removable. "Add address" adds an empty field, "Add this page" adds the current tab (scheme, host and port only) and shows the phishing hint if it belongs to another website. Without a main address, the page becomes the main address.
+- Popup: the line "Address doesn't match the entry" with "Add address and fill in" under search results is gone; adding the page now works in the edit window, also on pages without a login form. The plugin no longer offers `AddEntryUrl`.
 
 ## 1.0.48 – 2026-12-05
 
@@ -853,6 +855,8 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 - Speichern: Ein über das Auge sichtbar gemachtes Passwort zählt weiter als Passwort, nicht als Benutzername; ebenso ein Textfeld mit `autocomplete="new-password"` oder `"current-password"`. Bisher landete z. B. im zweiten Schritt der Telekom-Registrierung das Passwort in beiden Feldern, und die E-Mail-Adresse aus dem ersten Schritt fehlte.
 - Speichern: Von mehreren verschiedenen Passwörtern (z. B. Passwort und Sicherheitsantwort oder altes und neues Passwort) wird nur eines übernommen, wie bei KeePassXC: das, das KeePassFerry nicht selbst eingetragen hat, sonst das erste. Ein Feld mit dem Passwort als Wert wird nie als Benutzername genommen.
 - Speichern: Ein Knopf ohne Beschriftung mit „password“ in ID oder Klasse (Auge) gilt nicht mehr als Absende-Knopf; ein Klick darauf bietet nicht mehr das Speichern an.
+- Bearbeiten-Fenster: Alle Adressen eines Eintrags lassen sich bearbeiten – die Hauptadresse und weitere Adressen (gespeichert als `KP2A_URL_n`, wie sie KeePassXC und Keepass2Android lesen), jede einzeln entfernbar. „Adresse hinzufügen“ legt ein leeres Feld an, „Diese Seite hinzufügen“ trägt die Adresse des Tabs ein (nur Schema, Host und Port) und zeigt den Phishing-Hinweis, wenn sie zu einer anderen Website gehört. Ohne Hauptadresse wird die Seite die Hauptadresse.
+- Popup: Die Zeile „Adresse passt nicht zum Eintrag“ mit „Adresse hinzufügen und ausfüllen“ unter Suchtreffern entfällt; die Seite fügst du jetzt im Bearbeiten-Fenster hinzu, auch auf Seiten ohne Anmeldeformular. Das Plugin bietet `AddEntryUrl` nicht mehr an.
 
 ## 1.0.48 – 05.12.2026
 
