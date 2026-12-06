@@ -104,7 +104,7 @@ v-if="news && !newLeaks.length && !otpPending && !showSaveRecovery" class="ferry
                     @pref-entry-toggle="prefEntryToggle" />
                 <Save1stParty
 v-if="showSaveStart && !showSaveWhere" @save-where-clicked="saveWhere"
-                    @cancel-clicked="saveCanceled" @saved-additions-only="saveDiscard" />
+                    @cancel-clicked="saveCanceled" @saved-additions-only="onEditorSaved" />
                 <SaveWhere
 v-if="showSaveWhere" :display-reason="displayWhereReason"
                     :preferred-group-uuid="preferredGroupUuid" @back="showSaveWhere = false" />
@@ -244,6 +244,8 @@ export default {
         return {
             // Knopf "Seite für Diagnose erfassen" nur bei eingeschaltetem Diagnoseprotokoll
             diagnosticsOn: !!configManager.current?.ferryDiagnostics,
+            // Bis zu diesem Zeitpunkt lädt das nächste Datenbank-Update das Popup neu (Adressen geändert)
+            reloadAfterSaveUntil: 0,
             pageCaptured: false,
             // We can't use the Vuex property directly because when it changes it causes
             // the app to re-render from scratch, destroying the user input that triggered
@@ -425,6 +427,14 @@ export default {
         }
     },
     watch: {
+        // Nach dem Speichern geänderter Adressen: sobald KeePass die neuen Daten liefert, Popup neu laden, damit
+        // "Für diese Website" die Treffer der Seite neu holt (die Seite sucht beim Datenbank-Update selbst neu)
+        KeePassDatabases: function () {
+            if (this.reloadAfterSaveUntil && Date.now() < this.reloadAfterSaveUntil) {
+                this.reloadAfterSaveUntil = 0;
+                window.setTimeout(() => window.location.reload(), 800);
+            }
+        },
         saveLastActiveAt: function () {
             this.updateEditOpen();
         },
@@ -733,6 +743,10 @@ export default {
 
             // Normally we ignore active datetime changes but user has explicitly requested this
             this.saveLastActiveAt = updatedSaveState.lastActiveAt;
+        },
+        onEditorSaved: function (urlsChanged: boolean) {
+            this.saveDiscard();
+            if (urlsChanged) this.reloadAfterSaveUntil = Date.now() + 10000;
         },
         saveDiscard: function () {
             const ss = JSON.parse(JSON.stringify(this.saveState as SaveState));

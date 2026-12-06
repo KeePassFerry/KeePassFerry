@@ -465,13 +465,15 @@ export default {
                 return;
             }
             const ok = additions ? await additions.commit() : true;
+            // Geänderte Adressen ändern, welche Einträge zur Seite passen: die Liste lädt danach neu
+            const urlsChanged = JSON.stringify((this.saveState as SaveState).newEntry.URLs ?? []) !== this.originalUrls;
             if (this.entryChanged) {
                 this.applyPendingRemovals();
                 Port.postMessage({ action: Action.UpdateEntry, editorResetsState: true } as AddonMessage);
             }
             this.saving = false;
             if (!ok) return;
-            this.$emit("saved-additions-only");
+            this.$emit("saved-additions-only", urlsChanged);
         },
         // In den Papierkorb von KeePass (nie endgültig); danach wie Abbrechen: Bearbeiten beenden, Popup schließen
         deleteEntry: async function () {
