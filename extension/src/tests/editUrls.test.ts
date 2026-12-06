@@ -12,7 +12,7 @@ import { Group } from "../common/model/Group";
 const STUBS = ["v-tooltip", "v-select", "v-text-field", "v-textarea", "v-btn", "v-checkbox", "v-spacer", "FieldEditor", "EntryAddition", "GroupTree"];
 const flushPromises = () => new Promise(resolve => setTimeout(resolve, 0));
 
-// Bearbeiten-Fenster: Hauptadresse und weitere Adressen (KP2A_URL_n) bearbeiten, "Diese Seite hinzufügen"
+// Bearbeiten-Fenster: Hauptadresse und weitere Adressen (KP2A_URL_n) bearbeiten, "Seite hinzufügen"
 describe("Bearbeiten-Fenster: Adressen", () => {
     async function mountWith(urls: string[], tabUrl: string) {
         (globalThis as any).chrome.tabs = { query: vi.fn(async () => [{ url: tabUrl }]) };
@@ -44,18 +44,29 @@ describe("Bearbeiten-Fenster: Adressen", () => {
         expect(vm.pageUrlAdded).toBe(false);
     });
 
-    it("fügt die Seite hinzu, warnt bei fremder Website und bietet sie danach nicht mehr an", async () => {
+    it("belegt das neue Feld mit der Seite vor, warnt bei fremder Website, danach leeres Feld", async () => {
         const { vm, store } = await mountWith(["https://accounts.zalando.com/"], "https://www.zalando.de/myaccount/");
-        vm.addUrl(vm.pageUrl);
+        vm.addPage();
         expect(store.saveState.newEntry.URLs).toEqual(["https://accounts.zalando.com/", "https://www.zalando.de/"]);
         expect(vm.canAddPageUrl).toBe(false);
         expect(vm.pageUrlAdded).toBe(true);
         expect(vm.entryChanged).toBe(true);
+        vm.addPage();
+        expect(store.saveState.newEntry.URLs).toEqual(["https://accounts.zalando.com/", "https://www.zalando.de/", ""]);
+    });
+
+    it("Hinweis verschwindet, wenn die vorbelegte Seite gelöscht wird", async () => {
+        const { vm, store } = await mountWith(["https://accounts.zalando.com/"], "https://www.zalando.de/");
+        vm.addPage();
+        vm.removeUrl(1);
+        expect(store.saveState.newEntry.URLs).toEqual(["https://accounts.zalando.com/"]);
+        expect(vm.pageUrlAdded).toBe(false);
+        expect(vm.canAddPageUrl).toBe(true);
     });
 
     it("warnt nicht, wenn die Seite zur Website einer vorhandenen Adresse gehört", async () => {
         const { vm } = await mountWith(["https://login.example.com/"], "https://www.example.com/konto");
-        vm.addUrl(vm.pageUrl);
+        vm.addPage();
         expect(vm.pageUrlAdded).toBe(false);
     });
 
@@ -64,7 +75,7 @@ describe("Bearbeiten-Fenster: Adressen", () => {
         expect(vm.canAddPageUrl).toBe(false);
         vm.setUrl(1, " https://b2.de/ ");
         vm.removeUrl(2);
-        vm.addUrl("");
+        vm.addPage();
         expect(store.saveState.newEntry.URLs).toEqual(["https://a.de/", "https://b2.de/", ""]);
         vm.applyPendingRemovals();
         expect(store.saveState.newEntry.URLs).toEqual(["https://a.de/", "https://b2.de/"]);
@@ -72,9 +83,9 @@ describe("Bearbeiten-Fenster: Adressen", () => {
 
     it("macht die Seite zur Hauptadresse, wenn der Eintrag keine hat", async () => {
         const { vm, store } = await mountWith([], "https://www.zalando.de/");
-        vm.addUrl(vm.pageUrl);
+        vm.addPage();
         expect(store.saveState.newEntry.URLs).toEqual(["https://www.zalando.de/"]);
-        vm.addUrl("");
+        vm.addPage();
         expect(store.saveState.newEntry.URLs).toEqual(["https://www.zalando.de/", ""]);
     });
 });

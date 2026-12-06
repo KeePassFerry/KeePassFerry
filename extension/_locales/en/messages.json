@@ -632,12 +632,8 @@
     "description": "KeePassFerry: remove an additional address of an entry"
   },
   "ferry_website_add": {
-    "message": "Add address",
-    "description": "KeePassFerry: add an empty address field to the entry"
-  },
-  "ferry_website_add_page": {
-    "message": "Add this page",
-    "description": "KeePassFerry: add the address of the current tab to the entry"
+    "message": "Add page",
+    "description": "KeePassFerry: add an address field to the entry, prefilled with the current tab"
   },
   "ferry_add_url_hint": {
     "message": "Only add it if you're sure the page belongs to this service. A look-alike address is a typical sign of phishing.",

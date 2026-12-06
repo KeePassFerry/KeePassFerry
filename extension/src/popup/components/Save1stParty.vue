@@ -58,15 +58,11 @@
                         </button>
                     </template>
                 </v-text-field>
-                <div class="ferry-url-actions">
-                    <!-- Weitere Adresse erst, wenn es eine Hauptadresse gibt (sonst steht das leere Hauptfeld schon da) -->
-                    <button v-if="website" type="button" class="ferry-entry-action" @click="addUrl('')">
-                        <tabler-plus class="ferry-ico" />
-                        {{ $i18n("ferry_website_add") }}
-                    </button>
-                    <button v-if="canAddPageUrl" type="button" class="ferry-entry-action" @click="addUrl(pageUrl)">
+                <!-- Ein Knopf: neue Adresse, vorbelegt mit der Seite im Tab (falls noch nicht im Eintrag), sonst leer -->
+                <div v-if="website || canAddPageUrl" class="ferry-url-actions">
+                    <button type="button" class="ferry-entry-action" @click="addPage">
                         <tabler-link-plus class="ferry-ico" />
-                        {{ $i18n("ferry_website_add_page") }}
+                        {{ $i18n("ferry_website_add") }}
                     </button>
                 </div>
                 <!-- Adresse des Tabs hinzugefügt, die nicht zum Eintrag passt: Warnhinweis wie beim Speichern -->
@@ -225,7 +221,7 @@ export default {
         // "Gültig bis": Plugin liefert/übernimmt Ablaufdaten (KEEPASSFERRY_EXPIRY), gewählter Zeitraum
         expirySupported: false,
         expiryChoice: null as ExpiryChoice,
-        // Adresse des aktiven Tabs (nur Webseiten, Schema/Host/Port), für "Diese Seite hinzufügen"
+        // Adresse des aktiven Tabs (nur Webseiten, Schema/Host/Port), für "Seite hinzufügen"
         pageUrl: null as string
     }),
     computed: {
@@ -270,7 +266,7 @@ export default {
         extraUrls: function (): string[] {
             return ((this.saveState as SaveState).newEntry.URLs ?? []).slice(1);
         },
-        // "Diese Seite hinzufügen": nur bei einer Webseite im Tab, die noch nicht im Eintrag steht
+        // Seite im Tab vorbelegen: nur eine Webseite, die noch nicht im Eintrag steht
         canAddPageUrl: function (): boolean {
             return !!this.pageUrl && !((this.saveState as SaveState).newEntry.URLs ?? []).includes(this.pageUrl);
         },
@@ -543,6 +539,9 @@ export default {
             while (urls.length < index) urls.push("");
             urls[index] = (value ?? "").trim();
             this.setUrls(urls);
+        },
+        addPage: function () {
+            this.addUrl(this.canAddPageUrl ? this.pageUrl : "");
         },
         // Ohne Hauptadresse wird die hinzugefügte Seite die Hauptadresse
         addUrl: function (value: string) {

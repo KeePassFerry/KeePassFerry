@@ -632,12 +632,8 @@
         "description": "KeePassFerry: remove an additional address of an entry"
     },
     "ferry_website_add": {
-        "message": "Adresse hinzufügen",
-        "description": "KeePassFerry: add an empty address field to the entry"
-    },
-    "ferry_website_add_page": {
-        "message": "Diese Seite hinzufügen",
-        "description": "KeePassFerry: add the address of the current tab to the entry"
+        "message": "Seite hinzufügen",
+        "description": "KeePassFerry: add an address field to the entry, prefilled with the current tab"
     },
     "ferry_add_url_hint": {
         "message": "Nur hinzufügen, wenn du sicher bist, dass die Seite zu diesem Dienst gehört. Eine täuschend ähnliche Adresse ist ein typisches Zeichen für Phishing.",
