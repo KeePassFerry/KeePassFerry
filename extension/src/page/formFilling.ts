@@ -1535,6 +1535,8 @@ export class FormFilling {
         const fUtils = this.formUtils;
 
         function verifyPotentialCandidate(value: HTMLElement, score: number) {
+            // Knopf zum Ein-/Ausblenden des Passworts (Auge) ist nie der Absende-Knopf, wie bei KeePassXC
+            if (togglesPassword(value)) return;
             // abort early if we can't win even with a perfect visibility and distance score
             if (minScoreToWin > score + VISIBLE_SCORE + DISTANCE_MAX_SCORE) return;
 
@@ -1777,7 +1779,10 @@ export class FormFilling {
             "abbrechen",
             "zurück",
             "löschen",
-            "anzeigen"
+            "anzeigen",
+            "einblenden",
+            "ausblenden",
+            "verbergen"
         ];
         let goodScore = false;
         let badScore = false;
@@ -2213,4 +2218,13 @@ export class FormFilling {
         this.fieldIcon.onUnlockRequested = onUnlockRequested;
         this.fieldIcon.lockFieldIcons(findLoginFields(), this.store.state.noDatabaseLoaded);
     }
+}
+
+// Knopf ohne Beschriftung mit "password"/"passwort" in ID oder Klasse (Auge zum Ein-/Ausblenden); Knöpfe mit Text
+// wie "Weiter" in id="passwordNext" (Google) bleiben Absende-Knöpfe
+export function togglesPassword(el: Element): boolean {
+    if (!/pass(word|wort)/i.test((el.id ?? "") + " " + (el.getAttribute("class") ?? ""))) return false;
+    if ((el as HTMLInputElement).type === "submit") return false;
+    const text = (el.textContent ?? "").trim() || ((el as HTMLInputElement).value ?? "").trim();
+    return !text;
 }
