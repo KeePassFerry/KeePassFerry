@@ -1,7 +1,8 @@
 ﻿; KeePassFerry – Installationsprogramm für das KeePass-Plugin (Inno Setup 6)
 ; Baut die Release-Action: iscc /DAppVersion=1.2.3 /DSourceDir=..\release\KeePassFerry installer\KeePassFerry.iss
-; Kopiert das Plugin nach <KeePass>\Plugins\KeePassFerry. KeePass wird über den Restart Manager beendet und
-; danach vom Setup wieder gestartet (als normaler Benutzer), sofern es vorher lief.
+; Kopiert das Plugin nach <KeePass>\Plugins\KeePassFerry. Das KeePass des gewählten Ordners in dieser Windows-Sitzung
+; beendet das Setup selbst (Seite „KeePass schließen“) und startet es danach wieder (als normaler Benutzer). Dateien, die
+; ein KeePass oder Host in einer anderen Sitzung (anderer Benutzer) noch geladen hat, werden umbenannt statt ersetzt.
 ; Kein Deinstallationsprogramm, kein Eintrag unter "Apps"/"Programme und Features" (wie bei KeeLiveSync): entfernt wird
 ; das Plugin wie jedes KeePass-Plugin durch Löschen des Ordners Plugins\KeePassFerry. Den Eintrag früherer Versionen
 ; entfernt das Setup (CurStepChanged).
@@ -37,9 +38,9 @@ Uninstallable=no
 CreateUninstallRegKey=no
 PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=dialog
-CloseApplications=yes
-CloseApplicationsFilter=*.exe,*.dll
-; KeePass meldet sich nicht beim Restart Manager an; den Neustart übernimmt [Run] (StartKeePass)
+; Die Anwendungserkennung des Setups (Restart Manager) schließt nichts, sobald ein KeePass in einer anderen
+; Windows-Sitzung läuft; daher eigene Seite „KeePass schließen“ (ClosePage) wie KeeLiveSync. Neustart über [Run].
+CloseApplications=no
 RestartApplications=no
 OutputDir=..\release
 OutputBaseFilename=KeePassFerry-Setup
@@ -72,10 +73,6 @@ de.SelectDirDesc=In welchem Ordner ist KeePass installiert?
 de.SelectDirLabel3=KeePassFerry wird im Plugin-Ordner von KeePass installiert.
 de.SelectDirBrowseLabel=Der Ordner deines KeePass ist bereits eingetragen. Verwendest du ein anderes, zum Beispiel eine portable Version, wähle über „Durchsuchen“ den Ordner mit KeePass.exe.
 de.PreparingDesc=Das Setup bereitet die Installation von KeePassFerry vor.
-de.ApplicationsFound=KeePass ist geöffnet. Damit KeePassFerry installiert werden kann, muss KeePass geschlossen werden.
-de.ApplicationsFound2=KeePass ist geöffnet. Damit KeePassFerry installiert werden kann, muss KeePass geschlossen werden.
-de.CloseApplications=KeePass &automatisch schließen
-de.DontCloseApplications=KeePass &nicht schließen
 de.InstallingLabel=KeePassFerry wird installiert …
 de.FinishedHeadingLabel=KeePassFerry ist installiert
 de.FinishedLabelNoIcons=KeePassFerry {#AppVersion} ist jetzt in KeePass installiert.
@@ -89,10 +86,6 @@ en.SelectDirDesc=Where is KeePass installed?
 en.SelectDirLabel3=KeePassFerry is installed into the plugin folder of KeePass.
 en.SelectDirBrowseLabel=The folder of your KeePass is already filled in. If you use a different one, for example a portable version, click Browse and select the folder containing KeePass.exe.
 en.PreparingDesc=Setup is preparing to install KeePassFerry.
-en.ApplicationsFound=KeePass is open. KeePass has to be closed so that KeePassFerry can be installed.
-en.ApplicationsFound2=KeePass is open. KeePass has to be closed so that KeePassFerry can be installed.
-en.CloseApplications=&Close KeePass automatically
-en.DontCloseApplications=&Do not close KeePass
 en.InstallingLabel=Installing KeePassFerry …
 en.FinishedHeadingLabel=KeePassFerry is installed
 en.FinishedLabelNoIcons=KeePassFerry {#AppVersion} is now installed in KeePass.
@@ -107,6 +100,15 @@ en.FinishHint=When connecting for the first time, KeePass and the browser show t
 
 de.TargetFolder=Zielordner:%n%1
 en.TargetFolder=Target folder:%n%1
+
+de.KeePassOpen=KeePass ist geöffnet. Damit KeePass die neue Version von KeePassFerry lädt, muss es geschlossen werden (wie Datei → Beenden). Am Ende kannst du KeePass wieder starten.
+en.KeePassOpen=KeePass is open. It has to be closed so that it loads the new version of KeePassFerry (like File → Exit). At the end you can start KeePass again.
+de.KeePassClose=KeePass automatisch schließen
+en.KeePassClose=Close KeePass automatically
+de.KeePassKeep=KeePass nicht schließen (die neue Version gilt ab dem nächsten Start von KeePass)
+en.KeePassKeep=Do not close KeePass (the new version applies from the next start of KeePass)
+de.KeePassStillOpen=KeePass ließ sich nicht schließen. Bitte beende KeePass (Datei → Beenden) und klicke auf „Zurück“ und erneut auf „Installieren“.
+en.KeePassStillOpen=KeePass could not be closed. Please exit KeePass (File → Exit), then click Back and Install again.
 
 de.StartKeePass=KeePass wieder starten
 en.StartKeePass=Start KeePass again
@@ -126,7 +128,7 @@ Type: files; Name: "{app}\Plugins\KeePassFerry\DomainPublicSuffix.dll"
 Source: "{#SourceDir}\*"; DestDir: "{app}\Plugins\KeePassFerry"; Flags: ignoreversion recursesubdirs
 
 [Run]
-; KeePass wieder starten, wenn es vor der Installation lief (auch beim stillen Update aus dem Plugin)
+; KeePass wieder starten, wenn das Setup es beendet hat (auch beim stillen Update aus dem Plugin)
 Filename: "{app}\KeePass.exe"; Description: "{cm:StartKeePass}"; Flags: postinstall nowait runasoriginaluser; Check: KeePassWasRunning
 ; Letzte Seite: je installiertem Browser ein Häkchen; öffnet die Store-Seite der Erweiterung in genau diesem Browser (als normaler Benutzer)
 Filename: "{code:BrowserExe|msedge}"; Parameters: """{#EdgeStoreUrl}"""; Description: "{cm:AddToEdge}"; Flags: postinstall nowait skipifsilent runasoriginaluser; Check: OfferBrowser('msedge', '{#EdgeStoreUrl}')
@@ -138,37 +140,162 @@ const
   OldUninstallKey = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{6E0F2F4B-6C55-4B6E-9A8E-4E4C1F1E8A2D}_is1';
 
 var
-  KeePassRunningAtStart: Boolean;
+  KeePassClosed: Boolean;
   TargetLabel: TNewStaticText;
+  ClosePage: TInputOptionWizardPage;
 
-// Läuft KeePass.exe gerade? (WMI; bei Fehlern: nein)
-function IsKeePassRunning: Boolean;
+// Sitzung des Setups, für den Vergleich mit laufenden Prozessen
+function GetCurrentProcessId: Cardinal; external 'GetCurrentProcessId@kernel32.dll stdcall';
+function ProcessIdToSessionId(ProcessId: Cardinal; var SessionId: Cardinal): Boolean; external 'ProcessIdToSessionId@kernel32.dll stdcall';
+
+// Prozesse Name mit genau diesem Pfad in dieser Windows-Sitzung zählen, auf Wunsch beenden (WMI; bei Fehlern: 0)
+function ProcessesHere(Name, Exe: String; Kill: Boolean): Integer;
 var
-  Locator, Service, Processes: Variant;
+  Session: Cardinal;
+  Locator, Service, Found: Variant;
+  I: Integer;
 begin
-  Result := False;
+  Result := 0;
+  if not ProcessIdToSessionId(GetCurrentProcessId, Session) then Exit;
   try
     Locator := CreateOleObject('WbemScripting.SWbemLocator');
     Service := Locator.ConnectServer('.', 'root\CIMV2');
-    Processes := Service.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = ''KeePass.exe''');
-    Result := Processes.Count > 0;
+    Found := Service.ExecQuery('SELECT SessionId, ExecutablePath FROM Win32_Process WHERE Name = ''' + Name + '''');
+    for I := 0 to Found.Count - 1 do
+      if (Found.ItemIndex(I).SessionId = Session) and not VarIsNull(Found.ItemIndex(I).ExecutablePath) then
+        if CompareText(Found.ItemIndex(I).ExecutablePath, Exe) = 0 then
+        begin
+          Result := Result + 1;
+          if Kill then Found.ItemIndex(I).Terminate;
+        end;
   except
+    Log('Prozessliste nicht lesbar: ' + GetExceptionMessage);
   end;
 end;
 
-// Der Restart Manager prüft nur Dateien, die das Setup ersetzt; bei der Erstinstallation hält KeePass keine davon
-// offen. Daher KeePass.exe des gewählten Ordners zusätzlich anmelden (nur dieses KeePass, keine portablen aus
-// anderen Ordnern). Inno ruft das nach der Ordnerwahl auf, {app} steht dann fest. Wie KeeLiveSync (8dc197a)
-procedure RegisterExtraCloseApplicationsResources;
+// Läuft das KeePass des gewählten Ordners in dieser Windows-Sitzung?
+function KeePassOpen: Boolean;
 begin
-  RegisterExtraCloseApplicationsResource(False, ExpandConstant('{app}\KeePass.exe'));
+  Result := ProcessesHere('KeePass.exe', AddBackslash(WizardDirValue) + 'KeePass.exe', False) > 0;
 end;
 
-// Vor dem Beenden durch den Restart Manager merken, ob KeePass lief
-function InitializeSetup: Boolean;
+function RegisterWindowMessage(Name: String): Cardinal; external 'RegisterWindowMessageW@user32.dll stdcall';
+function GetDesktopWindow: HWND; external 'GetDesktopWindow@user32.dll stdcall';
+function GetWindow(Wnd: HWND; Cmd: Cardinal): HWND; external 'GetWindow@user32.dll stdcall';
+function GetWindowThreadProcessId(Wnd: HWND; var ProcessId: Cardinal): Cardinal; external 'GetWindowThreadProcessId@user32.dll stdcall';
+function PostMessageW(Wnd: HWND; Msg: Cardinal; WParam, LParam: Longint): Boolean; external 'PostMessageW@user32.dll stdcall';
+
+// Wie KeePass.exe -exit-all (IpcBroadcast: registrierte Fensternachricht, wParam AppMessage.Exit = 2 → Datei → Beenden),
+// aber nur an die Fenster der KeePass-Prozesse mit genau diesem Pfad in dieser Sitzung. -exit-all sendet an alle
+// Fenster und beendet jedes KeePass der Sitzung, auch ein portables aus einem anderen Ordner.
+// Wie KeePassFerry-Einrichtungsassistent.ps1 (Send-KeePassBeenden)
+function SendKeePassExit(Exe: String): Integer;
+var
+  Session, Pid: Cardinal;
+  Locator, Service, Found: Variant;
+  Pids: TArrayOfString;
+  Msg: Cardinal;
+  Wnd: HWND;
+  I: Integer;
 begin
-  KeePassRunningAtStart := IsKeePassRunning;
-  Result := True;
+  Result := 0;
+  if not ProcessIdToSessionId(GetCurrentProcessId, Session) then Exit;
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Service := Locator.ConnectServer('.', 'root\CIMV2');
+    Found := Service.ExecQuery('SELECT ProcessId, SessionId, ExecutablePath FROM Win32_Process WHERE Name = ''KeePass.exe''');
+    for I := 0 to Found.Count - 1 do
+      if (Found.ItemIndex(I).SessionId = Session) and not VarIsNull(Found.ItemIndex(I).ExecutablePath) then
+        if CompareText(Found.ItemIndex(I).ExecutablePath, Exe) = 0 then
+        begin
+          SetArrayLength(Pids, GetArrayLength(Pids) + 1);
+          Pids[GetArrayLength(Pids) - 1] := IntToStr(Found.ItemIndex(I).ProcessId);
+        end;
+  except
+    Log('Prozessliste nicht lesbar: ' + GetExceptionMessage);
+    Exit;
+  end;
+  Msg := RegisterWindowMessage('EB2FE38E1A6A4A138CF561442F1CF25A');
+  Wnd := GetWindow(GetDesktopWindow, 5); // GW_CHILD: erstes Fenster oberster Ebene
+  while Wnd <> 0 do
+  begin
+    Pid := 0;
+    GetWindowThreadProcessId(Wnd, Pid);
+    for I := 0 to GetArrayLength(Pids) - 1 do
+      if (IntToStr(Pid) = Pids[I]) and PostMessageW(Wnd, Msg, 2, 0) then Result := Result + 1;
+    Wnd := GetWindow(Wnd, 2); // GW_HWNDNEXT
+  end;
+  Log('Beenden-Nachricht an ' + IntToStr(Result) + ' Fenster von ' + IntToStr(GetArrayLength(Pids)) + ' KeePass-Prozess(en) gesendet');
+end;
+
+// KeePass dieser Sitzung selbst beenden (wie Datei → Beenden, KeePass fragt bei ungespeicherten Änderungen), danach
+// den Host dieser Sitzung, damit der Browser den neuen startet. Ablauf wie KeeLiveSync (e1f8849), Beenden gezielt
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Exe: String;
+  Waited: Integer;
+begin
+  Result := '';
+  Exe := ExpandConstant('{app}\KeePass.exe');
+  if FileExists(Exe) and (ProcessesHere('KeePass.exe', Exe, False) > 0) then
+  begin
+    if ClosePage.SelectedValueIndex = 1 then
+      Log('KeePass läuft, bleibt auf Wunsch offen')
+    else
+    begin
+      Log('KeePass läuft, wird beendet');
+      SendKeePassExit(Exe);
+      Waited := 0;
+      while (ProcessesHere('KeePass.exe', Exe, False) > 0) and (Waited < 30000) do
+      begin
+        Sleep(500);
+        Waited := Waited + 500;
+      end;
+      if ProcessesHere('KeePass.exe', Exe, False) > 0 then
+      begin
+        Result := CustomMessage('KeePassStillOpen');
+        Exit;
+      end;
+      Log('KeePass beendet');
+      KeePassClosed := True;
+    end;
+  end;
+  if ProcessesHere('KeePassFerryHost.exe', ExpandConstant('{app}\Plugins\KeePassFerry\KeePassFerryHost.exe'), True) > 0 then
+    Log('Host dieser Sitzung beendet');
+end;
+
+// Dateien des Plugins, die ein KeePass oder Host in einer anderen Windows-Sitzung noch geladen hat (das Setup kann
+// sie dort nicht schließen): umbenennen statt ersetzen. Das laufende KeePass arbeitet mit den alten Dateien weiter
+// und lädt beim nächsten Start die neuen; KeePass lädt *.old nicht. Reste früherer Ersetzungen werden hier gelöscht.
+procedure MoveAsideFilesInUse;
+var
+  Dir, Old: String;
+  FindRec: TFindRec;
+begin
+  Dir := ExpandConstant('{app}\Plugins\KeePassFerry\');
+  if FindFirst(Dir + '*.old', FindRec) then
+  try
+    repeat
+      if DeleteFile(Dir + FindRec.Name) then Log('Alte Plugin-Datei gelöscht: ' + FindRec.Name);
+    until not FindNext(FindRec);
+  finally
+    FindClose(FindRec);
+  end;
+  if FindFirst(Dir + '*', FindRec) then
+  try
+    repeat
+      if (FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY = 0) and
+         ((CompareText(ExtractFileExt(FindRec.Name), '.dll') = 0) or (CompareText(ExtractFileExt(FindRec.Name), '.exe') = 0)) and
+         not DeleteFile(Dir + FindRec.Name) then
+      begin
+        Old := Dir + FindRec.Name + '.' + GetDateTimeString('yyyymmddhhnnss', #0, #0) + '.old';
+        if RenameFile(Dir + FindRec.Name, Old) then Log('Plugin-Datei in Gebrauch, umbenannt in ' + Old)
+        else Log('Plugin-Datei in Gebrauch, Umbenennen fehlgeschlagen: ' + FindRec.Name);
+      end;
+    until not FindNext(FindRec);
+  finally
+    FindClose(FindRec);
+  end;
 end;
 
 // Eintrag einer früheren Version (bis 1.0.47) unter "Apps" entfernen, nur über die eigene AppId. Das zugehörige
@@ -197,6 +324,7 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
+  if CurStep = ssInstall then MoveAsideFilesInUse;
   if CurStep <> ssPostInstall then Exit;
   RemoveOldEntry(HKLM32);
   if IsWin64 then RemoveOldEntry(HKLM64);
@@ -205,7 +333,7 @@ end;
 
 function KeePassWasRunning: Boolean;
 begin
-  Result := KeePassRunningAtStart;
+  Result := KeePassClosed;
 end;
 
 // Ordner der ersten laufenden KeePass.exe (WMI), sonst leer
@@ -290,13 +418,26 @@ begin
   TargetLabel.Font.Color := clGrayText;
   WizardForm.DirEdit.OnChange := @UpdateTargetLabel;
   UpdateTargetLabel(nil);
+  // Seite „KeePass schließen“ wie bei der Anwendungserkennung des Setups; nur wenn KeePass offen ist
+  ClosePage := CreateInputOptionPage(wpSelectDir, SetupMessage(msgWizardPreparing), SetupMessage(msgPreparingDesc),
+    CustomMessage('KeePassOpen'), True, False);
+  ClosePage.Add(CustomMessage('KeePassClose'));
+  ClosePage.Add(CustomMessage('KeePassKeep'));
+  ClosePage.SelectedValueIndex := 0;
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := (PageID = ClosePage.ID) and not KeePassOpen;
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
-  // Ohne Seite „Bereit zur Installation“ startet die Ordnerwahl die Installation
-  if CurPageID = wpSelectDir then
-    WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
+  // Ohne Seite „Bereit zur Installation“ startet die Ordnerwahl oder die Seite „KeePass schließen“ die Installation
+  if ((CurPageID = wpSelectDir) and not KeePassOpen) or (CurPageID = ClosePage.ID) then
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall)
+  else if CurPageID = wpSelectDir then
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonNext);
   if CurPageID = wpFinished then
   begin
     // Inno setzt den Text erst beim Anzeigen der Seite: dann den Hinweis zum ersten Verbinden vor „Klicke auf …“ einfügen
