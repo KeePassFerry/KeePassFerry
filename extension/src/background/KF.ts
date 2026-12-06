@@ -743,6 +743,14 @@ class Ferry {
         }
     }
 
+    // Listen des Popups für den Vordergrund-Tab wie beim Öffnen: Treffer der Seite, sonst Einträge der Website
+    async popupEntries(): Promise<{ entries?: Entry[]; frameId?: number; siteEntries?: Entry[] }> {
+        const frames = this.tabStates.get(this.foregroundTabId)?.frames;
+        const frameId = frames ? this.frameIdWithMatchedLogins(frames) : -1;
+        if (frameId >= 0) return { entries: frames.get(frameId).entries, frameId };
+        return { siteEntries: await this.siteEntriesForPopup(this.foregroundTabId) };
+    }
+
     // Popup auf Seiten ohne Anmeldeformular (z. B. Zwei-Faktor-Abfrage): Einträge dieser Website, der im Tab
     // zuletzt benutzte zuerst, dann direkte Treffer, dann über zugehörige Domains. Höchstens 2,5 s warten
     // (mit zugehörigen Domains sind es zwei Suchen), damit das Popup nicht hängt.

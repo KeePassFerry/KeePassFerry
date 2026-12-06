@@ -343,6 +343,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case "getEntryExtras":
             work = ferry.rpc.getEntryExtras(msg.uuid, msg.dbFileName);
             break;
+        case "popupEntries":
+            work = ferry.popupEntries();
+            break;
         case "getEntryAttachment":
             work = ferry.rpc.getEntryAttachment(msg.uuid, msg.dbFileName, msg.name);
             break;

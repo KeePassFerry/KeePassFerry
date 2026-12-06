@@ -100,7 +100,7 @@ v-if="news && !newLeaks.length && !otpPending && !showSaveRecovery" class="ferry
                 </div>
                 <SearchResults
                     v-show="showSearchPanel"
-:matched-entries-in="cachedMatchedEntries" :site-entries-in="siteEntries" :frame-id="frameId"
+:matched-entries-in="cachedMatchedEntries" :site-entries-in="cachedSiteEntries" :frame-id="cachedFrameId"
                     @pref-entry-toggle="prefEntryToggle" />
                 <Save1stParty
 v-if="showSaveStart && !showSaveWhere" @save-where-clicked="saveWhere"
@@ -244,8 +244,8 @@ export default {
         return {
             // Knopf "Seite für Diagnose erfassen" nur bei eingeschaltetem Diagnoseprotokoll
             diagnosticsOn: !!configManager.current?.ferryDiagnostics,
-            // Bis zu diesem Zeitpunkt lädt das nächste Datenbank-Update das Popup neu (Adressen geändert)
-            reloadAfterSaveUntil: 0,
+            // Bis zu diesem Zeitpunkt holt das nächste Datenbank-Update die Listen neu (Adressen geändert)
+            refreshAfterSaveUntil: 0,
             pageCaptured: false,
             // We can't use the Vuex property directly because when it changes it causes
             // the app to re-render from scratch, destroying the user input that triggered
@@ -271,6 +271,8 @@ export default {
             preferredGroupUuid: "",
 
             cachedMatchedEntries: this.matchedEntries,
+            cachedSiteEntries: this.siteEntries,
+            cachedFrameId: this.frameId,
 
             // imported constants are only available in Vue if we assign them to data
             tooltipDelay: tooltipDelay,
@@ -427,12 +429,13 @@ export default {
         }
     },
     watch: {
-        // Nach dem Speichern geänderter Adressen: sobald KeePass die neuen Daten liefert, Popup neu laden, damit
-        // "Für diese Website" die Treffer der Seite neu holt (die Seite sucht beim Datenbank-Update selbst neu)
+        // Nach dem Speichern geänderter Adressen: sobald KeePass die neuen Daten liefert, "Für diese Website" neu
+        // holen; Suche und Ansicht bleiben. Die Seite sucht beim Datenbank-Update selbst neu, deshalb zweimal
         KeePassDatabases: function () {
-            if (this.reloadAfterSaveUntil && Date.now() < this.reloadAfterSaveUntil) {
-                this.reloadAfterSaveUntil = 0;
-                window.setTimeout(() => window.location.reload(), 800);
+            if (this.refreshAfterSaveUntil && Date.now() < this.refreshAfterSaveUntil) {
+                this.refreshAfterSaveUntil = 0;
+                window.setTimeout(() => this.refreshPageEntries(), 800);
+                window.setTimeout(() => this.refreshPageEntries(), 2500);
             }
         },
         saveLastActiveAt: function () {
@@ -746,7 +749,14 @@ export default {
         },
         onEditorSaved: function (urlsChanged: boolean) {
             this.saveDiscard();
-            if (urlsChanged) this.reloadAfterSaveUntil = Date.now() + 10000;
+            if (urlsChanged) this.refreshAfterSaveUntil = Date.now() + 10000;
+        },
+        refreshPageEntries: async function () {
+            const r = await chrome.runtime.sendMessage({ keepassferry: "popupEntries" }).catch(() => null);
+            if (!r) return;
+            this.cachedMatchedEntries = r.entries ?? null;
+            this.cachedFrameId = r.frameId;
+            this.cachedSiteEntries = r.siteEntries?.length ? r.siteEntries : null;
         },
         saveDiscard: function () {
             const ss = JSON.parse(JSON.stringify(this.saveState as SaveState));

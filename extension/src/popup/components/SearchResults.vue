@@ -76,6 +76,10 @@ export default {
         }
     },
     watch: {
+        // Neue Treffer der Seite vom Popup (z. B. nach geänderten Adressen eines Eintrags)
+        matchedEntriesIn: function (newVal) {
+            this.matchedEntries = newVal;
+        },
         matchedEntries: function (newVal) {
             FerryLog.debug("about to reinit");
             this.initAndSearchMatchedEntries(newVal);
