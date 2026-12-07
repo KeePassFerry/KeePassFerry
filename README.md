@@ -101,7 +101,8 @@ Browser extension ──native messaging──▶ KeePassFerryHost.exe ──nam
 ## Requirements
 
 - Windows 10/11, KeePass Password Safe 2.48 or newer (tested with 2.61.1), .NET Framework 4.8
-- Microsoft Edge, Google Chrome or Firefox 128 or newer (other Chromium browsers are not tested yet)
+- Microsoft Edge, Google Chrome or Firefox 128 or newer. Vivaldi and Opera also work with the Chrome Web Store version
+  (tested with Vivaldi 8.3 and Opera 141); other Chromium browsers are not tested yet.
 
 ## Installation
 
@@ -268,7 +269,8 @@ Browser-Erweiterung ──Native Messaging──▶ KeePassFerryHost.exe ──N
 ### Voraussetzungen
 
 - Windows 10/11, KeePass Password Safe 2.48 oder neuer (getestet mit 2.61.1), .NET Framework 4.8
-- Microsoft Edge, Google Chrome oder Firefox ab Version 128 (andere Chromium-Browser sind noch nicht getestet)
+- Microsoft Edge, Google Chrome oder Firefox ab Version 128. Vivaldi und Opera funktionieren mit der Version aus dem
+  Chrome Web Store ebenfalls (getestet mit Vivaldi 8.3 und Opera 141); andere Chromium-Browser sind noch nicht getestet.
 
 ### Installation
 
