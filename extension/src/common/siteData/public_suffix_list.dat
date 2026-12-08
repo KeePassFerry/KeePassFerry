@@ -5,8 +5,8 @@
 // Please pull this list from, and only from https://publicsuffix.org/list/public_suffix_list.dat,
 // rather than any other VCS sites. Pulling from any other URL is not guaranteed to be supported.
 
-// VERSION: 2026-12-07_11-29-04_UTC
-// COMMIT: f28627ad3c98a51859b832beaf45185a3da651ff
+// VERSION: 2026-12-07_19-49-44_UTC
+// COMMIT: 8b4c3bc36e0f449abc4e7fb60cd3302535f6bdca
 
 // Instructions on pulling and using this list can be found at https://publicsuffix.org/list/.
 
@@ -11314,6 +11314,10 @@ aem.reviews
 adobeio-static.net
 adobeioruntime.net
 
+// Adri AI : https://getadri.ai
+// Submitted by Adri AI Security <security@getadri.app>
+getadri.app
+
 // Africa.com Web Solutions Ltd : https://registry.africa.com
 // Submitted by Gavin Brown <gavin.brown@centralnic.com>
 africa.com
@@ -12413,6 +12417,10 @@ cdn.amba.host
 fn.amba.host
 go.amba.host
 
+// Amp Frontier Corporation : https://ampcode.com/
+// Submitted by Quinn Slack <security@ampcode.com>
+onamp.dev
+
 // Anomaly : https://opencode.ai
 // Submitted by Dax Raad <security@anoma.ly>
 opentunnel.xyz
@@ -12915,6 +12923,10 @@ codepen.dev
 // Submitted by Ives van Hoorne <abuse@codesandbox.io>
 csb.app
 preview.csb.app
+
+// Codicon : https://codigate.nl
+// Submitted by Codigate security team <security@codigate.nl>
+codigate.app
 
 // CoDNS B.V.
 co.nl
@@ -14430,6 +14442,10 @@ info.cx
 // Infusion : https://infusion.cloud
 // Submitted by Ana Pessoa <suporte@infusion.cloud>
 infusion-ai.cloud
+
+// Intent : https://www.int.yt/
+// Submitted by Intent Team <admin@int.yt>
+int.yt
 
 // Interlegis : http://www.interlegis.leg.br
 // Submitted by Gabriel Ferreira <registrobr@interlegis.leg.br>
@@ -16843,6 +16859,10 @@ wpsquared.site
 // WebWaddle Ltd : https://webwaddle.com/
 // Submitted by Merlin Glander <hostmaster@webwaddle.com>
 *.wadl.top
+
+// WENTIAN : https://wwxx.uk
+// Submitted by WENTIAN maintainers <admin@wwxx.uk>
+wwxx.uk
 
 // Western Digital Technologies, Inc : https://www.wdc.com
 // Submitted by Jung Jin <jungseok.jin@wdc.com>
