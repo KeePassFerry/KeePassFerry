@@ -943,6 +943,14 @@
         "message": "Die Kopplung wurde abgelehnt oder KeePass meldet einen anderen Schlüssel als bisher. Wenn das von dir ausging (z. B. KeePass neu eingerichtet), setze die Kopplung zurück.",
         "description": "KeePassFerry settings"
     },
+    "ferry_status_not_allowed": {
+        "message": "Diese Version der Erweiterung ist nicht zugelassen",
+        "description": "KeePassFerry settings"
+    },
+    "ferry_status_not_allowed_hint": {
+        "message": "KeePass akzeptiert nur die Erweiterung aus dem Store des Browsers. Installiere sie von dort oder lass diese hier in KeePass zu: Extras → KeePassFerry → Optionen … → Adressen und Browser → „Testversion der Erweiterung zulassen“.",
+        "description": "KeePassFerry settings"
+    },
     "ferry_status_no_host": {
         "message": "KeePassFerry-Plugin nicht gefunden",
         "description": "KeePassFerry settings"

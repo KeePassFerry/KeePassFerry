@@ -164,9 +164,10 @@ export class NativeSessionManager {
             return;
         }
 
+        // Der Host läuft, ein früherer Startfehler ist erledigt
+        this.lastHostError = null;
         switch (hostStatus) {
             case "connected":
-                this.lastHostError = null;
                 if (this.channel) return;
                 if (!this.cb.onOpening()) return;
                 this.startChannel();

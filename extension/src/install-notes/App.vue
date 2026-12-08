@@ -83,12 +83,14 @@
 import { computed, ref } from "vue";
 import "../styles";
 import { isFirefox } from "webext-detect";
+import { offlineTexts } from "../common/hostProblem";
 
 type Status = {
     hostRunning: boolean;
     connected: boolean;
     pairingCode: string;
     blockedUntil: number;
+    hostError?: string;
     databases: string[];
     pluginOutdated?: boolean;
 };
@@ -142,7 +144,7 @@ const statusTitle = computed(() => {
     if (s.pairingCode) return $STR("ferry_status_pairing");
     if (s.connected) return $STR("ferry_status_locked");
     if (s.blockedUntil) return $STR("ferry_status_blocked");
-    return $STR("ferry_status_not_running");
+    return $STR(offlineTexts(s.hostError)[0]);
 });
 
 const statusDetail = computed(() => {
@@ -153,7 +155,7 @@ const statusDetail = computed(() => {
     if (s.pairingCode) return $STRF("ferry_status_pairing_hint", [formattedCode.value]);
     if (s.connected) return $STR("ferry_status_locked_hint");
     if (s.blockedUntil) return $STR("ferry_status_blocked_hint");
-    return $STR("ferry_status_not_running_hint");
+    return $STR(offlineTexts(s.hostError)[1]);
 });
 
 async function setup() {

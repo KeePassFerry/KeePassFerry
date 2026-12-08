@@ -1,0 +1,15 @@
+import { describe, expect, it } from "vitest";
+import { hostProblem, offlineTexts } from "../common/hostProblem";
+
+describe("hostProblem", () => {
+    it("tells a blocked extension ID from a missing host", () => {
+        expect(hostProblem("Access to the specified native messaging host is forbidden.")).toBe("forbidden");
+        expect(hostProblem("Specified native messaging host not found.")).toBe("missing");
+    });
+
+    it("treats everything else as KeePass not running", () => {
+        expect(hostProblem(null)).toBeNull();
+        expect(hostProblem("Native host has exited.")).toBeNull();
+        expect(offlineTexts(undefined)[0]).toBe("ferry_status_not_running");
+    });
+});

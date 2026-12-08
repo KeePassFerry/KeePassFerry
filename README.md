@@ -145,7 +145,9 @@ KeePassFerry does not need Kee or KeePassRPC and can be installed alongside them
 Releases are built by GitHub Actions when a tag `v*` is pushed (see `.github/workflows/release.yml`).
 
 For testing a release build of the extension: extract `KeePassFerry-Extension-<version>.zip`, open `edge://extensions`,
-enable developer mode and choose "Load unpacked".
+enable developer mode and choose "Load unpacked". The unpacked extension has its own ID, which the plugin blocks by
+default: allow it in KeePass under Tools → KeePassFerry → Options … → Addresses and browsers → "Allow the test version
+of the extension". For everyday use, install the extension from the store.
 
 To try a fix before the next release, see [`TESTING.md`](TESTING.md) (test builds of `main`).
 

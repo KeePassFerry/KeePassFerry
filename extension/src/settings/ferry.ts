@@ -6,6 +6,7 @@ ferry.ts: Ergänzungen der Einstellungsseite
 */
 import { CONFIG_PREFIX, configManager } from "../common/ConfigManager";
 import { browserName } from "../common/browserName";
+import { offlineTexts } from "../common/hostProblem";
 
 type Status = {
     hostRunning: boolean;
@@ -184,14 +185,9 @@ async function refreshStatus() {
         tone = "warn";
         t = $STR("ferry_status_blocked");
         d = $STR("ferry_status_blocked_hint");
-    } else if (s.hostError && /not found|nicht gefunden|Specified native messaging host/i.test(s.hostError)) {
-        tone = "off";
-        t = $STR("ferry_status_no_host");
-        d = $STR("ferry_status_no_host_hint");
     } else {
         tone = "off";
-        t = $STR("ferry_status_not_running");
-        d = $STR("ferry_status_not_running_hint");
+        [t, d] = offlineTexts(s.hostError).map(key => $STR(key));
     }
     // KeePass gerade verbunden und entsperrt (z. B. nach dem Neuladen der Erweiterung): Plugin-Einstellungen neu lesen
     const ready = !!s?.connected && !s?.pluginOutdated && (s?.databases?.length ?? 0) > 0;

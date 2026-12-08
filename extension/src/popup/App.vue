@@ -212,6 +212,7 @@ import { reconcileURLs } from "./reconcileURLs";
 import { displayDomains } from "../common/displayDomain";
 import { submittedCredentials } from "../common/submittedLogin";
 import { databaseLabel } from "../common/databaseLabel";
+import { offlineTexts } from "../common/hostProblem";
 import type { Database } from "../common/model/Database";
 import { fetchFavicon, getFaviconSource } from "./favicon";
 import { autoRecoveryTimeMs, manualRecoveryPromptTimeMs, tooltipDelay } from "../common/Timings";
@@ -260,6 +261,7 @@ export default {
             canStartKeePass: false,
             // Erstkopplung abgelehnt ("denied") oder KeePass blieb gesperrt ("unlock"): Knopf "Erneut verbinden"
             pairingStopped: null as string,
+            hostError: null as string,
             // Prüfcode einer laufenden Erstkopplung
             pairingCode: null as string,
             // Ende der Ruhezeit nach einer Ablehnung (ms) und Uhr für den Countdown
@@ -367,7 +369,7 @@ export default {
                     }
                     return ["ferry_status_pairing_denied", "ferry_status_pairing_denied_hint"];
                 }
-                return ["ferry_status_not_running", "ferry_status_not_running_hint"];
+                return offlineTexts(this.hostError);
             }
             return this.noDatabaseLoaded
                 ? ["ferry_status_no_database", "ferry_popup_no_database_hint"]
@@ -649,6 +651,7 @@ export default {
                 .then(s => {
                     this.canStartKeePass = !!s?.canStartKeePass;
                     this.pairingStopped = s?.pairingStopped ?? null;
+                    this.hostError = s?.hostError ?? null;
                     this.pairingCode = s?.pairingCode ?? null;
                     this.pairingRetryAt = s?.pairingRetryAt ?? 0;
                     this.connecting = !!s?.connecting;

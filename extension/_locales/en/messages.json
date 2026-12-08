@@ -943,6 +943,14 @@
     "message": "The pairing was declined or KeePass presented a different key than before. If you caused this (e.g. by setting up KeePass again), reset the pairing.",
     "description": "KeePassFerry settings"
   },
+  "ferry_status_not_allowed": {
+    "message": "This version of the extension is not allowed",
+    "description": "KeePassFerry settings"
+  },
+  "ferry_status_not_allowed_hint": {
+    "message": "KeePass only accepts the extension from the browser's store. Install it from there, or allow this one in KeePass: Tools → KeePassFerry → Options … → Addresses and browsers → \"Allow the test version of the extension\".",
+    "description": "KeePassFerry settings"
+  },
   "ferry_status_no_host": {
     "message": "KeePassFerry plugin not found",
     "description": "KeePassFerry settings"
