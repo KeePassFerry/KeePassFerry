@@ -1,6 +1,6 @@
 {
  "source": "https://github.com/apple/password-manager-resources",
- "commit": "d21740609294a398b5d11f9bd607dcdc17085a9d",
+ "commit": "35aeed9254906acfa794c5c4bbff0c88e759e1b9",
  "license": "MIT, Copyright (c) Apple Inc.",
  "passwordRules": {
   "163.com": "minlength: 6; maxlength: 16;",
@@ -345,7 +345,7 @@
   "pay.citizensbank.com": "minlength: 8; maxlength: 24; required: lower; required: upper; required: digit; allowed: [!#$%&*@];",
   "paypal.com": "minlength: 8; maxlength: 20; max-consecutive: 3; required: lower, upper; required: digit, [!@#$%^&*()];",
   "payvgm.youraccountadvantage.com": "minlength: 8; required: lower; required: upper; required: digit; required: special;",
-  "pilotflyingj.com": "minlength: 7; required: digit; allowed: lower, upper;",
+  "pilotcompany.com": "minlength: 8; required: lower; required: upper; required: digit; required: [-#$%&*?^];",
   "pixnet.cc": "minlength: 4; maxlength: 16; allowed: lower, upper;",
   "planetary.org": "minlength: 5; maxlength: 20; required: lower; required: upper; required: digit; allowed: ascii-printable;",
   "plazapremiumlounge.com": "minlength: 8; maxlength: 15; required: lower; required: upper; required: digit; allowed: [!#$%&*,@^];",
@@ -1072,7 +1072,7 @@
   "peacocktv.com": "https://www.peacocktv.com/forgot",
   "pearson.com": "https://www.pearson.com/my-account/update-password",
   "picsart.com": "https://picsart.com/settings/",
-  "pilotflyingj.com": "https://portal.pilotflyingj.com/myrewards/forgot-password",
+  "pilotcompany.com": "https://pilotcompany.com/api/auth/reset-password",
   "pinterest.com": "https://www.pinterest.com/settings/account-settings",
   "pixieset.com": "https://gallery.pixieset.com/account/",
   "pl.canalplus.com": "https://logowanie.pl.canalplus.com/zmien-haslo",
@@ -1715,6 +1715,21 @@
    "bsky.social"
   ],
   [
+   "buendeal.com",
+   "bushbusinessfurniture.com",
+   "bushhome.com",
+   "casemates.com",
+   "hammacher.com",
+   "lewisconger.com",
+   "mediocre.com",
+   "mediocre.org",
+   "meh.com",
+   "mercatalyst.com",
+   "morningsave.com",
+   "sidedeal.com",
+   "stores.com"
+  ],
+  [
    "campreservation.com",
    "scoutingevent.com"
   ],
@@ -1733,17 +1748,6 @@
   [
    "care360.com",
    "questdiagnostics.com"
-  ],
-  [
-   "casemates.com",
-   "hammacher.com",
-   "mediocre.com",
-   "mediocre.org",
-   "meh.com",
-   "mercatalyst.com",
-   "morningsave.com",
-   "sidedeal.com",
-   "stores.com"
   ],
   [
    "celebritycruises.com",
@@ -1785,6 +1789,10 @@
   [
    "comcast.net",
    "xfinity.com"
+  ],
+  [
+   "comhem.com",
+   "tele2play.se"
   ],
   [
    "coolblue.be",
@@ -2021,6 +2029,10 @@
    "kp.org"
   ],
   [
+   "kardoapp.com",
+   "kardopos.com"
+  ],
+  [
    "liebherr.com",
    "myliebherr.com"
   ],
@@ -2031,6 +2043,11 @@
   [
    "lookmark.io",
    "lookmark.link"
+  ],
+  [
+   "loterie-nationale.be",
+   "nationale-loterij.be",
+   "nationallotterie.be"
   ],
   [
    "lrz.de",
@@ -2100,6 +2117,10 @@
   [
    "mywellness.com",
    "technogym.com"
+  ],
+  [
+   "namey.baby",
+   "namey.pet"
   ],
   [
    "neatorama.com",
@@ -2306,6 +2327,37 @@
    "wiimmfi.de"
   ],
   [
+   "zalando.at",
+   "zalando.be",
+   "zalando.bg",
+   "zalando.ch",
+   "zalando.co.uk",
+   "zalando.com",
+   "zalando.cz",
+   "zalando.de",
+   "zalando.dk",
+   "zalando.ee",
+   "zalando.es",
+   "zalando.fi",
+   "zalando.fr",
+   "zalando.gr",
+   "zalando.hr",
+   "zalando.hu",
+   "zalando.ie",
+   "zalando.it",
+   "zalando.lt",
+   "zalando.lu",
+   "zalando.lv",
+   "zalando.nl",
+   "zalando.no",
+   "zalando.pl",
+   "zalando.pt",
+   "zalando.ro",
+   "zalando.se",
+   "zalando.si",
+   "zalando.sk"
+  ],
+  [
    "zixmail.net",
    "zixmessagecenter.com"
   ]
@@ -2418,6 +2470,14 @@
    ],
    "to": [
     "costco.com"
+   ]
+  },
+  {
+   "from": [
+    "cox.com"
+   ],
+   "to": [
+    "spectrum.net"
    ]
   },
   {
@@ -2603,6 +2663,22 @@
   },
   {
    "from": [
+    "ifttt.com"
+   ],
+   "to": [
+    "ifttt.ai"
+   ]
+  },
+  {
+   "from": [
+    "immolibero.com"
+   ],
+   "to": [
+    "immolibero.de"
+   ]
+  },
+  {
+   "from": [
     "ing.de"
    ],
    "to": [
@@ -2662,6 +2738,14 @@
    ],
    "to": [
     "deel.com"
+   ]
+  },
+  {
+   "from": [
+    "matriarchapp.com"
+   ],
+   "to": [
+    "matriarchfitness.com"
    ]
   },
   {
@@ -2754,6 +2838,14 @@
    ],
    "to": [
     "nordaccount.com"
+   ]
+  },
+  {
+   "from": [
+    "novia-financial.co.uk"
+   ],
+   "to": [
+    "wealthtime.com"
    ]
   },
   {
@@ -2858,6 +2950,14 @@
    ],
    "to": [
     "t-mobile.com"
+   ]
+  },
+  {
+   "from": [
+    "stellarium-web.org"
+   ],
+   "to": [
+    "stellarium.com"
    ]
   },
   {
