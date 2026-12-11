@@ -7,6 +7,7 @@ import { submittedCredentials, supersedesSubmission, usernameMatches } from "../
 import type { PersistentDataItem } from "./PersistentDataItem";
 import type { PersistentTabState } from "./PersistentTabState";
 import type { SubmittedData } from "../common/SubmittedData";
+import { checkSubmissionBeforeSave, removeSubmission, scheduleSubmissionRecheck, updateImpossible, withUpdateTarget } from "./submissions";
 import { BROWSER_UPDATE_PLUGIN_VERSION, pluginVersionAtLeast } from "../common/FeatureFlags";
 import { onFieldsAvailable } from "./pageFields";
 import { checkExpiryAfterFill, openChangePasswordFromNotice, snoozeExpiryNotice } from "./expiryNotice";
@@ -359,17 +360,6 @@ export function discardSubmission(tabId: number) {
     ferry.store.updateSubmittedData(null);
 }
 
-function removeSubmission(tabId: number, item: PersistentDataItem) {
-    const state = ferry.persistentTabStates.get(tabId);
-    state.items = state.items.filter(i => i !== item);
-    ferry.configureBrowserActionIcon();
-    try {
-        ferry.tabStates.get(tabId)?.framePorts?.get(0)?.postMessage({ action: Action.WithdrawSaveNotice } as AddonMessage);
-    } catch (e) {
-        // Seite lädt gerade neu
-    }
-}
-
 export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMessage) {
     if (FerryLog && FerryLog.debug) {
         FerryLog.debug("In background script, received message from page script.");
@@ -501,11 +491,7 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
             ergebnis: submittedMatch.kind
         });
     }
-    // Vorhandener Eintrag in einer schreibgeschützten Datenbank (z. B. nur lesend geteilt): Aktualisieren ginge nicht
-    const updateImpossible =
-        submittedMatch?.kind === "passwordChanged" &&
-        !!ferry.store.state.KeePassDatabases.find(db => db.fileName === submittedMatch.entry.dbFileName)?.readOnly;
-    if (msg.submittedData && (submittedMatch.kind === "known" || updateImpossible)) {
+    if (msg.submittedData && (submittedMatch.kind === "known" || (submittedMatch.kind !== "unchecked" && updateImpossible(submittedMatch)))) {
         FerryLog.debug("Submitted data matches an existing entry; no save offer");
         // Auch ein bekannter Benutzername allein (erster Schritt einer mehrstufigen Anmeldung) erledigt ein Angebot
         dropSupersededSubmission(this.sender.tab.id, msg.submittedData.url, submittedUser);
@@ -513,16 +499,14 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
         FerryLog.debug("Submitted form has no password; no save offer");
     } else if (msg.submittedData) {
         const target = submittedMatch.kind === "passwordChanged" ? submittedMatch.entry : null;
-        // Bezeichnung im Hinweis nie leer (sonst zeigt die Seite "speichern?" statt "aktualisieren?")
-        const label = target
-            ? target.username || target.title || FerryURL.fromString(msg.submittedData.url ?? "")?.domainOrIPAddress || "?"
-            : null;
-        const persistentItem = {
-            itemType: "submittedData" as const,
-            submittedData: target
-                ? { ...msg.submittedData, updateTarget: { uuid: target.uuid, dbFileName: target.dbFileName, label, passwordFrom: target.passwordFrom } }
-                : msg.submittedData,
-            creationDate: new Date()
+        // KeePass gesperrt oder noch beim Öffnen: erst danach prüfen und anbieten
+        const unchecked = submittedMatch.kind === "unchecked";
+        const persistentItem: PersistentDataItem = {
+            itemType: "submittedData",
+            submittedData: withUpdateTarget(msg.submittedData, target),
+            creationDate: new Date(),
+            unchecked,
+            port: this
         };
 
         if (!ferry.persistentTabStates.get(this.sender.tab.id)) {
@@ -544,13 +528,14 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
 
         ferry.configureBrowserActionIcon();
         ferry.offerSaveNotice(this.sender.tab.id);
+        if (unchecked && ferry.store.state.KeePassDatabases.length > 0) scheduleSubmissionRecheck();
     }
     if (msg.action === Action.WebAuthnRequest && msg.webauthn) {
         const w = msg.webauthn;
         let res: any = {};
-        if (w.step === "prepare") res = await preparePasskey(this.sender, w.kind, w.payload);
-        else if (w.step === "finish") res = await finishPasskey(this.sender, w.prepareId, w.choice);
-        else if (w.step === "cancel") cancelPasskey(w.prepareId);
+        if (w.step === "prepare") res = await preparePasskey(this, w.kind, w.payload);
+        else if (w.step === "finish") res = await finishPasskey(this, w.prepareId, w.choice);
+        else if (w.step === "cancel") cancelPasskey(this, w.prepareId);
         else if (w.step === "signal") res = await signalPasskey(this.sender, w.kind, w.payload);
         else if (w.step === "signalFinish") res = await finishSignal(this.sender, w.signalId, w.key, !!w.remove);
         try {
@@ -656,7 +641,9 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
         // Der anfragende Tab ist der Vordergrund-Tab (nach einem Neustart ist der Wert sonst noch leer).
         ferry.foregroundTabId = this.sender.tab.id;
         // "Neues Passwort erkannt" → "Aktualisieren": direkt speichern, ohne Bearbeiten-Fenster (Michael, 13.11.)
-        if (await updatePasswordDirectly(this.sender.tab.id)) return;
+        const check = await checkSubmissionBeforeSave(this.sender.tab.id);
+        if (check.known) return;
+        if (!check.newTarget && (await updatePasswordDirectly(this.sender.tab.id))) return;
         try {
             await chrome.action.setPopup({ popup: "dist/popup/index.html?save=1" });
             await chrome.action.openPopup();

@@ -115,19 +115,31 @@ v-if="showSaveWhere" :display-reason="displayWhereReason"
                     <span class="ferry-dot" />
                     <span class="ferry-status-text">{{ footerStatus }}</span>
                     <tabler-chevron-up v-if="hasStatusMenu" class="ferry-ico ferry-status-chevron" />
-                    <!-- Geöffnete Datenbanken: welche aktiv ist, welche nur gelesen werden kann; KeePass öffnen -->
+                    <!-- Datenbanken: entsperrt oder gesperrt, welche nur gelesen werden kann; KeePass öffnen -->
                     <v-menu v-if="hasStatusMenu" activator="parent" location="top start" :offset="6">
                         <div class="ferry-db-menu">
-                            <div v-if="openDatabases.length" class="ferry-db-menu-title">{{ $i18n("ferry_db_menu_title") }}</div>
-                            <div v-for="db of openDatabases" :key="db.fileName" class="ferry-db-row">
+                            <div v-if="listedDatabases.length" class="ferry-db-menu-title">{{ $i18n("ferry_db_menu_title") }}</div>
+                            <div v-for="db of listedDatabases" :key="db.fileName" class="ferry-db-row">
                                 <tabler-database class="ferry-ico" />
-                                <span class="ferry-db-name">{{ db.label }}</span>
-                                <span v-if="db.active" class="ferry-db-tag ok">{{ $i18n("ferry_db_active") }}</span>
-                                <span v-if="db.readOnly" class="ferry-db-tag">
-                                    <tabler-lock class="ferry-ico" />{{ $i18n("ferry_db_read_only") }}
+                                <span class="ferry-db-name">
+                                    {{ db.label }}
+                                    <v-tooltip location="top" activator="parent">{{ db.fileName }}</v-tooltip>
                                 </span>
-                                <v-tooltip location="top" activator="parent">{{ db.fileName }}</v-tooltip>
+                                <span v-if="db.readOnly" class="ferry-db-tag">{{ $i18n("ferry_db_read_only") }}</span>
+                                <button v-if="db.locked" type="button" class="ferry-db-tag" @click="unlockDatabase(db.fileName)">
+                                    <tabler-lock class="ferry-ico" />{{ $i18n("ferry_db_locked") }}
+                                    <v-tooltip location="top" activator="parent">{{ $i18n("ferry_db_unlock") }}</v-tooltip>
+                                </button>
+                                <span v-else class="ferry-db-tag ok">
+                                    <tabler-lock-open class="ferry-ico" />{{ $i18n("ferry_db_unlocked") }}
+                                </span>
                             </div>
+                            <button
+                                v-if="lockedDatabases && openDatabases.length" type="button" class="ferry-db-row ferry-db-action"
+                                @click="lockWorkspace">
+                                <tabler-lock class="ferry-ico" />
+                                <span class="ferry-db-name">{{ $i18n("ferry_lock_workspace") }}</span>
+                            </button>
                             <button
                                 v-if="showOpenKeePassButton" id="password-open-keepass" type="button" class="ferry-db-row ferry-db-action"
                                 @click="openKeePass">
@@ -247,6 +259,8 @@ export default {
             diagnosticsOn: !!configManager.current?.ferryDiagnostics,
             // Bis zu diesem Zeitpunkt holt das nächste Datenbank-Update die Listen neu (Adressen geändert)
             refreshAfterSaveUntil: 0,
+            // null: älteres Plugin, ohne diese Liste und ohne "Arbeitsbereich sperren"
+            lockedDatabases: null as { fileName: string; name: string }[],
             pageCaptured: false,
             // We can't use the Vuex property directly because when it changes it causes
             // the app to re-render from scratch, destroying the user input that triggered
@@ -322,7 +336,6 @@ export default {
             "connectedNative",
             "saveEntryResult",
             "KeePassDatabases",
-            "ActiveKeePassDatabaseIndex",
             "noDatabaseLoaded"
         ]),
         statusTone: function () {
@@ -345,9 +358,8 @@ export default {
                 new Date(Date.now() - this.manualRecoveryPromptTimeMs)
             );
         },
-        // Geöffnete Datenbanken für die Liste an der Statusanzeige
         hasStatusMenu: function (): boolean {
-            return this.openDatabases.length > 0 || this.showOpenKeePassButton;
+            return this.listedDatabases.length > 0 || this.showOpenKeePassButton;
         },
         // KeePass läuft nicht, der Helfer kann es aber starten: Knopf in der Mitte
         // Überschrift und Hinweis, wenn keine Einträge gezeigt werden können
@@ -380,12 +392,21 @@ export default {
         },
         openDatabases: function () {
             if (!this.connected || !this.databaseIsOpen) return [];
-            return (this.KeePassDatabases as Database[]).map((db, i) => ({
+            return (this.KeePassDatabases as Database[]).map(db => ({
                 fileName: db.fileName,
                 label: databaseLabel(db),
-                active: i === this.ActiveKeePassDatabaseIndex,
+                locked: false,
                 readOnly: !!db.readOnly
             }));
+        },
+        // Entsperrte und gesperrte Datenbanken für die Liste an der Statusanzeige
+        listedDatabases: function () {
+            if (!this.connected) return [];
+            const open = this.openDatabases;
+            const locked = ((this.lockedDatabases ?? []) as { fileName: string; name: string }[])
+                .filter(db => !open.some(o => o.fileName === db.fileName))
+                .map(db => ({ fileName: db.fileName, label: databaseLabel(db), locked: true, readOnly: false }));
+            return [...open, ...locked].sort((a, b) => a.label.localeCompare(b.label));
         },
         footerStatus: function () {
             if (this.connected && this.databaseIsOpen) {
@@ -434,6 +455,7 @@ export default {
         // Nach dem Speichern geänderter Adressen: sobald KeePass die neuen Daten liefert, "Für diese Website" neu
         // holen; Suche und Ansicht bleiben. Die Seite sucht beim Datenbank-Update selbst neu, deshalb zweimal
         KeePassDatabases: function () {
+            this.loadLockedDatabases();
             if (this.refreshAfterSaveUntil && Date.now() < this.refreshAfterSaveUntil) {
                 this.refreshAfterSaveUntil = 0;
                 window.setTimeout(() => this.refreshPageEntries(), 800);
@@ -461,6 +483,7 @@ export default {
         }
     },
     mounted: async function () {
+        this.loadLockedDatabases();
         this.saveLastActiveAt = this.saveState?.lastActiveAt;
         this.updateEditOpen();
 
@@ -613,15 +636,36 @@ export default {
             await markNewsSeen();
         },
         // Aktualisieren: wie auf der Seite direkt speichern; geht das nicht, den Eintrag im Bearbeiten-Fenster öffnen.
+        loadLockedDatabases: async function () {
+            this.lockedDatabases = (await chrome.runtime.sendMessage({ keepassferry: "lockedDatabases" }).catch(() => null)) || null;
+        },
+        unlockDatabase: async function (fileName: string) {
+            await chrome.runtime.sendMessage({ keepassferry: "unlockDatabase", fileName }).catch(() => null);
+            window.close();
+        },
+        lockWorkspace: async function () {
+            await chrome.runtime.sendMessage({ keepassferry: "lockWorkspace" }).catch(() => null);
+            window.close();
+        },
         // Speichern: Speichern-Dialog mit den erkannten Daten
         pendingSaveStart: async function () {
             const target = (this.saveState as SaveState).submittedData?.updateTarget;
-            if (!target) {
-                await this.saveStart();
-                return;
-            }
             this.pendingSaveBusy = true;
             try {
+                const check = await chrome.runtime.sendMessage({ keepassferry: "checkSubmissionBeforeSave" }).catch(() => null);
+                if (check?.known) {
+                    this.pendingSaveDiscarded = true;
+                    window.close();
+                    return;
+                }
+                if (check?.newTarget) {
+                    await this.updateStart(check.newTarget);
+                    return;
+                }
+                if (!target) {
+                    await this.saveStart();
+                    return;
+                }
                 const saved = await chrome.runtime.sendMessage({ keepassferry: "updatePasswordDirectly" }).catch(() => false);
                 if (saved) {
                     this.pendingSaveDiscarded = true;
@@ -1024,7 +1068,7 @@ button.ferry-status:disabled { cursor: default; }
     text-align: left;
     cursor: pointer;
 }
-.ferry-db-action:not(:first-child) {
+.ferry-db-row:not(.ferry-db-action) + .ferry-db-action {
     margin-top: 4px;
     border-radius: 0 0 6px 6px;
     border-top: 1px solid rgba(128, 128, 128, 0.25);
@@ -1040,6 +1084,8 @@ button.ferry-status:disabled { cursor: default; }
     font-weight: 600;
     background: var(--ferry-hover);
 }
+button.ferry-db-tag { cursor: pointer; }
+button.ferry-db-tag:hover { box-shadow: inset 0 0 0 1px currentColor; }
 .ferry-db-tag .ferry-ico { width: 12px; height: 12px; }
 .ferry-db-tag.ok { background: rgba(var(--v-theme-success), 0.14); color: rgb(var(--v-theme-success)); }
 .ferry-status-text {

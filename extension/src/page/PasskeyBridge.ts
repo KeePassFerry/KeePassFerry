@@ -59,7 +59,9 @@ export class PasskeyBridge {
             Port.postMessage({ action: Action.WebAuthnRequest, webauthn: { reqId, step, ...data } } as AddonMessage);
             // Abbruch nach 5 Minuten (WebAuthn-Zeitlimit der meisten Seiten)
             setTimeout(() => {
-                if (this.waiting.delete(reqId)) resolve({ result: "fallback" });
+                if (!this.waiting.delete(reqId)) return;
+                resolve({ result: "fallback" });
+                if (step === "prepare") this.background("cancel", { prepareId: "" });
             }, 5 * 60 * 1000);
         });
     }
@@ -75,6 +77,7 @@ export class PasskeyBridge {
         if (d.type === "abort") {
             this.aborted.add(d.id);
             document.getElementById("keepassferry-passkey-dialog")?.remove();
+            this.background("cancel", { prepareId: "" });
             return;
         }
         if (d.type === "note") {

@@ -151,6 +151,7 @@ namespace KeePassFerry
                         Base64 = IconCache<string>.GetIconEncoding(pwd.IOConnectionInfo.Path) ?? ""
                     };
 
+                _databaseNames[pwd.IOConnectionInfo.Path] = pwd.Name;
                 return new Database2(pwd.Name, pwd.IOConnectionInfo.Path, rt,
                     (pwd == _host.Database) ? true : false, icon);
             }

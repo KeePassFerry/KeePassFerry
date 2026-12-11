@@ -1,7 +1,8 @@
 import { hasPendingOtpSetup, offerPendingOtpSetup, otpSetupViewing, recheckPendingOtpSetups } from "./otpSetup";
 import { selectionViewing } from "./selectionSave";
+import { scheduleSubmissionRecheck, submissionReady } from "./submissions";
 import { sameSite } from "../common/relatedDomains";
-import { LoginCandidate, SubmittedLoginMatch, matchSubmittedLogin, submittedCredentials } from "../common/submittedLogin";
+import { LoginCandidate, SubmittedLoginCheck, matchSubmittedLogin, submittedCredentials } from "../common/submittedLogin";
 import { expiryState } from "../common/expiry";
 import { diag } from "./ferryDiag";
 import { pageMutationOf, pageStateOf } from "./pageState";
@@ -169,7 +170,7 @@ class Ferry {
                         this.persistentTabStates
                             .get(this.foregroundTabId)
                             .items.forEach(item => {
-                                if (item.itemType === "submittedData") {
+                                if (item.itemType === "submittedData" && submissionReady(this.foregroundTabId, item)) {
                                     submittedData = item.submittedData;
                                 }
                             });
@@ -383,7 +384,7 @@ class Ferry {
     // Im Tab ist etwas zu speichern, bis es gespeichert oder verworfen ist (Öffnen des Popups allein erledigt nichts):
     // weggeklickte Zugangsdaten, ein gefundener Zwei-Faktor-Schlüssel oder ein begonnener neuer Eintrag (#54)
     hasOpenSaveItem(tabId: number): boolean {
-        if (this.persistentTabStates.get(tabId)?.items?.some(i => i.itemType === "submittedData")) return true;
+        if (this.persistentTabStates.get(tabId)?.items?.some(i => i.itemType === "submittedData" && submissionReady(tabId, i))) return true;
         if (hasPendingOtpSetup(tabId)) return true;
         const ss = this.store?.state?.saveState;
         const pc = ss?.pendingCreate;
@@ -548,9 +549,37 @@ class Ferry {
 
     private unlockCancelListeners = new Set<() => void>();
 
-    // Entsperren anstoßen und warten, bis eine Datenbank offen ist. false nach Abbruch in KeePass
+    private allOpenedListeners = new Set<() => void>();
+
+    // Nach dem Entsperren warten, bis KeeLiveSync alle Datenbanken geöffnet hat, mit Windows Hello oder Masterpasswort
+    // (Signal 14 oder Verbindungsende, ohne Zeitlimit). "unknown": KeeLiveSync fehlt oder meldet es nicht
+    async waitForAllDatabases(): Promise<"done" | "unknown"> {
+        for (;;) {
+            let opened: () => void;
+            const signal = new Promise<void>(resolve => (opened = resolve));
+            // Vor der Abfrage anmelden, damit das Signal nicht dazwischen verloren geht
+            this.allOpenedListeners.add(opened);
+            try {
+                const status = await this.rpc.getUnlockStatus().catch(() => "unknown" as const);
+                if (status !== "opening") return status;
+                diag("hintergrund", "warte auf weitere datenbanken");
+                await signal;
+                if (!this.store.state.connected) return "unknown";
+            } finally {
+                this.allOpenedListeners.delete(opened);
+            }
+        }
+    }
+
+    // Entsperren anstoßen und warten, bis alle Datenbanken offen sind (ohne KeeLiveSync: bis eine offen ist). false nach Abbruch in KeePass
     // (Plugin meldet ihn ab 1.0.28 sofort, ältere Plugins erst nach timeoutMs)
     async unlockAndWait(tabId: number, url: string, timeoutMs = 45000): Promise<boolean> {
+        if (!(await this.unlockFirstDatabase(tabId, url, timeoutMs))) return false;
+        await this.waitForAllDatabases();
+        return this.store.state.connected;
+    }
+
+    private async unlockFirstDatabase(tabId: number, url: string, timeoutMs: number): Promise<boolean> {
         if (!this.store.state.connected) return false;
         if (this.store.state.KeePassDatabases.length > 0) return true;
         let cancelled = false;
@@ -564,9 +593,11 @@ class Ferry {
             const until = Date.now() + timeoutMs;
             while (Date.now() < until) {
                 if (this.store.state.KeePassDatabases.length > 0) return true;
-                if (cancelled) return false;
+                if (cancelled) break;
                 await new Promise(r => setTimeout(r, 250));
             }
+            // Zeitlimit und Abbruch gelten der ersten Abfrage: KeeLiveSync kann noch beim Öffnen sein
+            if ((await this.waitForAllDatabases()) === "done") await this.rpc.getAllDatabases().catch(() => undefined);
             return this.store.state.KeePassDatabases.length > 0;
         } finally {
             this.unlockCancelListeners.delete(onCancel);
@@ -578,7 +609,7 @@ class Ferry {
         const item = this.persistentTabStates
             .get(tabId)
             ?.items?.find(i => i.itemType === "submittedData");
-        if (!item || item.noticeDismissed) return;
+        if (!item || item.noticeDismissed || !submissionReady(tabId, item)) return;
         if (!this.store.state.connected || this.store.state.KeePassDatabases.length === 0) return;
         const top = this.tabStates.get(tabId)?.framePorts?.get(0);
         // Auf derselben Website anbieten; auf einer anderen nur kurz nach dem Absenden (Weiterleitung nach einer
@@ -597,6 +628,7 @@ class Ferry {
                 saveNoticeUpdateFrom: item.submittedData?.updateTarget?.passwordFrom,
                 saveNoticeLoginSite: foreign ? loginSite : undefined
             } as AddonMessage);
+            if (top) item.noticeShown = true;
         } catch (e) {
             // Seite lädt gerade neu; der Hinweis kommt beim nächsten Verbinden
         }
@@ -685,6 +717,7 @@ class Ferry {
         this.store.updateActiveKeePassDatabaseIndex(-1);
         this.store.updateConnected(false);
         this.store.updateConnectedNative(false);
+        this.allOpenedListeners.forEach(listener => listener());
         this.store.updateCurrentSearchTerm(null);
         this.store.updateSearchResults(null);
 
@@ -709,20 +742,31 @@ class Ferry {
     }
 
     // Prüft abgeschickte Formulardaten gegen die Einträge der Seite (siehe submittedLogin.ts): bekannt, Passwort eines
-    // vorhandenen Eintrags geändert oder neu. Ohne offene Datenbank oder bei Fehlern: neu (Hinweis wie bisher).
+    // vorhandenen Eintrags geändert oder neu. Ohne offene Datenbank oder solange noch welche öffnen: ungeprüft; bei Fehlern: neu.
+    // submittedAt: Zeitpunkt des Absendens, wenn erst nach dem Entsperren geprüft wird
     async classifySubmittedData(
         submitted: { url: string; fields: { type: string; value: string }[] },
-        tabId: number
-    ): Promise<SubmittedLoginMatch> {
+        tabId: number,
+        submittedAt = Date.now()
+    ): Promise<SubmittedLoginCheck> {
+        const locked = () => !this.store.state.connected || this.store.state.KeePassDatabases.length === 0;
         try {
-            if (!this.store.state.connected || this.store.state.KeePassDatabases.length === 0) return { kind: "new" };
+            if (locked()) return { kind: "unchecked" };
             const { username, password } = submittedCredentials(submitted?.fields ?? []);
             if (!password && !username) return { kind: "new" };
+            // KeeLiveSync öffnet noch Datenbanken: der Eintrag kann in einer späteren liegen
+            const status = await Promise.race([
+                this.rpc.getUnlockStatus(),
+                new Promise<string>(resolve => self.setTimeout(() => resolve("unknown"), 2000))
+            ]);
+            if (status === "opening") return { kind: "unchecked" };
             const entries: Entry[] =
                 (await Promise.race([
                     this.rpc.findLogins(submitted.url, null, null, null, null, null),
                     new Promise<Entry[]>(resolve => self.setTimeout(() => resolve(null), 2000))
                 ])) ?? [];
+            // Während der Abfrage gesperrt: das Ergebnis sagt nichts aus
+            if (locked()) return { kind: "unchecked" };
             const candidates: LoginCandidate[] = entries.map(e => ({
                 uuid: e.uuid,
                 dbFileName: e.database?.fileName,
@@ -735,11 +779,11 @@ class Ferry {
             // Gerade in diesem Tab ausgefüllter Eintrag derselben Website (für Formulare ohne Benutzerfeld)
             const last = this.persistentTabStates.get(tabId)?.lastFilledEntry;
             const domain = FerryURL.fromString(submitted.url)?.domainOrIPAddress;
-            const recent = last && sameSite(last.domain, domain) && last.at > Date.now() - 5 * 60 * 1000 ? last : null;
+            const recent = last && sameSite(last.domain, domain) && last.at <= submittedAt && last.at > submittedAt - 5 * 60 * 1000 ? last : null;
             return matchSubmittedLogin(submitted.fields ?? [], candidates, recent);
         } catch (e) {
             FerryLog.debug("classifySubmittedData failed: " + e);
-            return { kind: "new" };
+            return { kind: locked() ? "unchecked" : "new" };
         }
     }
 
@@ -815,6 +859,8 @@ class Ferry {
                 break;
             }
         }
+        // In KeePass ist ein gesperrter Tab vorne: die erste offene Datenbank gilt als aktiv
+        if (newDatabaseActiveIndex < 0 && newDatabases.length > 0) newDatabaseActiveIndex = 0;
         // Bleiben dieselben Datenbanken offen (z. B. nach dem Speichern eines Eintrags), Suche im Popup behalten:
         // mit gleichem Suchbegriff neu ausführen und bereits geladene Details aufgeklappter Einträge übernehmen
         const previousTerm = this.store.state.currentSearchTerm;
@@ -873,6 +919,8 @@ class Ferry {
         if (becameAvailable) this.rescanActiveTab();
         // Ohne offene Datenbank gefundene Zwei-Faktor-Schlüssel nachprüfen (schon gespeichert -> Hinweis weg)
         if (becameAvailable) recheckPendingOtpSetups();
+        // Bei gesperrtem KeePass abgeschickte Zugangsdaten prüfen, sobald alle Datenbanken offen sind
+        if (newDatabases.length > 0 && !sameDatabases) scheduleSubmissionRecheck();
     }
 
     private async rescanActiveTab() {
@@ -1246,6 +1294,11 @@ class Ferry {
             case "13":
                 FerryLog.info("KeePass unlock prompt was cancelled.");
                 this.unlockCancelListeners.forEach(listener => listener());
+                break;
+            case "14":
+                FerryLog.info("All databases have been opened.");
+                this.allOpenedListeners.forEach(listener => listener());
+                refresh = true;
                 break;
             default:
                 FerryLog.error("Invalid signal received by FerryListener (" + sig + ")");

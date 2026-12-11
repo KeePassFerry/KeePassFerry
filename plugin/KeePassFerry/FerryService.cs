@@ -45,14 +45,19 @@ namespace KeePassFerry
         /// </summary>
         private bool EnsureDBisOpen()
         {
-            if (!_host.Database.IsOpen)
-            {
-                _host.MainWindow.BeginInvoke((MethodInvoker)delegate { PromptUserToOpenDb(null, true); });
-                if (!_host.Database.IsOpen)
-                    return false;
-            }
+            // Eine offene Datenbank reicht, auch wenn in KeePass gerade ein gesperrter Tab vorne ist
+            if (AnyOpenDatabase().IsOpen) return true;
+            _host.MainWindow.BeginInvoke((MethodInvoker)delegate { PromptUserToOpenDb(null, true); });
+            return AnyOpenDatabase().IsOpen;
+        }
 
-            return true;
+        // Datenbank des aktiven Tabs; ist er gesperrt, die erste offene
+        private PwDatabase AnyOpenDatabase()
+        {
+            PwDatabase active = _host.Database;
+            if (active.IsOpen) return active;
+            List<PwDatabase> open = _host.MainWindow.DocumentManager.GetOpenDatabases();
+            return open.Count > 0 ? open[0] : active;
         }
 
         private void PromptUserToOpenDb(IOConnectionInfo ioci, bool returnFocus)
@@ -517,9 +522,9 @@ namespace KeePassFerry
                     throw new Exception(
                         "Could not find the group shared with the browser. Has it been deleted? Share another group and try again.");
 
-                var rid = _host.Database.RecycleBinUuid;
+                var rid = pwd.RecycleBinUuid;
                 if (rid != null && !ReferenceEquals(rid, PwUuid.Zero) &&
-                    matchedGroup.IsOrIsContainedIn(_host.Database.RootGroup.FindGroup(rid, true)))
+                    matchedGroup.IsOrIsContainedIn(pwd.RootGroup.FindGroup(rid, true)))
                     throw new Exception(
                         "The group shared with the browser is in the Recycle Bin. Restore it or share another group and try again.");
 
@@ -656,7 +661,7 @@ namespace KeePassFerry
         
         private PwDatabase SelectDatabase(string dbFileName)
         {
-            PwDatabase chosenDB = _host.Database;
+            PwDatabase chosenDB = AnyOpenDatabase();
             if (!string.IsNullOrEmpty(dbFileName))
             {
                 try

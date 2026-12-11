@@ -653,6 +653,7 @@ Technical detail: " + ex.Message);
             if (_updateTimer != null) _updateTimer.Dispose();
             if (Hibp != null) Hibp.Dispose();
             FerryTempFiles.CleanUp();
+            UnlockStatus.Disconnect();
             if (_RPCServer != null)
                 _RPCServer.Stop();
             lock (_lockRPCClientManagers)
@@ -678,6 +679,18 @@ Technical detail: " + ex.Message);
 
             if (logger != null)
                 logger.Close();
+        }
+
+        private KeeLiveSyncStatus _unlockStatus;
+
+        /// <summary>Öffnet KeeLiveSync gerade noch Datenbanken? Nur im UI-Thread</summary>
+        internal KeeLiveSyncStatus UnlockStatus
+        {
+            get
+            {
+                return _unlockStatus ?? (_unlockStatus = new KeeLiveSyncStatus(
+                    delegate { SignalAllManagedRPCClients(Signal.ALL_DATABASES_OPENED); }));
+            }
         }
 
         private void OnKPDBSelected(object sender, EventArgs e)

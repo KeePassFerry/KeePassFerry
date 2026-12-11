@@ -132,11 +132,23 @@
     "description": "KeePassFerry"
   },
   "ferry_db_menu_title": {
-    "message": "Open databases",
+    "message": "Databases",
     "description": "KeePassFerry"
   },
-  "ferry_db_active": {
-    "message": "active",
+  "ferry_lock_workspace": {
+    "message": "Lock workspace",
+    "description": "KeePassFerry"
+  },
+  "ferry_db_unlock": {
+    "message": "Unlock",
+    "description": "KeePassFerry"
+  },
+  "ferry_db_locked": {
+    "message": "locked",
+    "description": "KeePassFerry"
+  },
+  "ferry_db_unlocked": {
+    "message": "unlocked",
     "description": "KeePassFerry"
   },
   "ferry_db_read_only": {
@@ -1798,6 +1810,10 @@
   },
   "ferry_leaks_none": {
     "message": "No affected entries.",
+    "description": "KeePassFerry"
+  },
+  "ferry_already_saved_title": {
+    "message": "Already saved in KeePass",
     "description": "KeePassFerry"
   },
   "ferry_saved_title": {

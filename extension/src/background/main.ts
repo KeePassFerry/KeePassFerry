@@ -25,6 +25,7 @@ import { appleChangePasswordUrl, changePasswordUrl } from "./changePassword";
 import { forgetExpiryNotice } from "./expiryNotice";
 import { discardSubmission, startPluginUpdate, updatePasswordDirectly } from "./messageHandlers";
 import { copyStringToClipboard } from "../common/copyStringToClipboard";
+import { checkSubmissionBeforeSave } from "./submissions";
 
 function appleChangePasswordUrlFor(entryUrl: string): string {
     try {
@@ -266,6 +267,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             // Popup: Hinweis "Nicht gespeichert" verworfen
             discardSubmission(ferry.foregroundTabId);
             work = Promise.resolve(true);
+            break;
+        case "lockedDatabases":
+            // Popup: Liste an der Statusanzeige
+            work = ferry.rpc.getLockedDatabases();
+            break;
+        case "lockWorkspace":
+            work = ferry.rpc.lockWorkspace();
+            break;
+        case "unlockDatabase":
+            work = ferry.rpc.unlockDatabase(msg.fileName);
+            break;
+        case "checkSubmissionBeforeSave":
+            // Popup: inzwischen schon in KeePass? Dann zeigt die Seite das an
+            work = checkSubmissionBeforeSave(ferry.foregroundTabId);
             break;
         case "updatePasswordDirectly":
             // Popup: neues Passwort eines vorhandenen Eintrags übernehmen wie mit "Aktualisieren" auf der Seite

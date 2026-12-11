@@ -72,7 +72,10 @@ namespace KeePassFerry
             "KEEPASSFERRY_PASSKEY_GROUP",
 
             // KeePassFerry: Suche für Seiten ohne Passwörter und geschützte Werte (FindLoginsWithoutSecrets, #56)
-            "KEEPASSFERRY_FIND_WITHOUT_SECRETS"
+            "KEEPASSFERRY_FIND_WITHOUT_SECRETS",
+
+            // KeePassFerry: öffnet KeeLiveSync noch Datenbanken (GetUnlockStatus, Signal ALL_DATABASES_OPENED)
+            "KEEPASSFERRY_UNLOCK_STATUS"
         };
 
         // Zusätzlich die Produktversion des Plugins ("KEEPASSFERRY_VERSION_1.2.3"): Die Erweiterung erkennt daran ein

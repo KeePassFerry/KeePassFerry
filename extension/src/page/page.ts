@@ -375,7 +375,7 @@ if (document.body) {
             }
 
             if (m.action == Action.ShowSavedNotice) {
-                showSaveNotice("saved", null, { title: $STR("ferry_saved_title"), text: m.savedEntryTitle ?? "" });
+                showSaveNotice("saved", null, { title: $STR(m.alreadySaved ? "ferry_already_saved_title" : "ferry_saved_title"), text: m.savedEntryTitle ?? "" });
             }
 
             if (m.action == Action.ShowExpiryNotice && m.expiryNotice) {

@@ -26,6 +26,9 @@ export type SubmittedLoginMatch =
     | { kind: "passwordChanged"; entry: LoginCandidate }
     | { kind: "new" };
 
+// "unchecked": keine Datenbank offen, Vergleich erst nach dem Entsperren möglich
+export type SubmittedLoginCheck = SubmittedLoginMatch | { kind: "unchecked" };
+
 // Benutzername und Passwort wie beim Speichern: erstes ausgefülltes Passwortfeld, erstes ausgefülltes anderes Feld
 export function submittedCredentials(fields: { type: string; value: string }[]): { username: string; password: string } {
     // Manche Seiten (z. B. Banken) ersetzen das Passwort vor dem Absenden durch Sternchen: dann zählt es nicht

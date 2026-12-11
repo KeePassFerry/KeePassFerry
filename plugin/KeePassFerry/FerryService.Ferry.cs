@@ -984,6 +984,48 @@ namespace KeePassFerry
             return state;
         }
 
+        // Namen der zuletzt offenen Datenbanken (Pfad → Name): in der gesperrten Datei ist der Name verschlüsselt
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _databaseNames =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, string>();
+
+        /// <summary>
+        /// Gesperrte Datenbanken (Tabs) für die Liste im Popup: fileName und name (leer, wenn seit dem Start von
+        /// KeePass noch nicht geöffnet)
+        /// </summary>
+        [JsonRpcMethod]
+        public Jayrock.Json.JsonArray GetLockedDatabases()
+        {
+            var mw = _host.MainWindow;
+            var result = new Jayrock.Json.JsonArray();
+            mw.Invoke((System.Windows.Forms.MethodInvoker)delegate
+            {
+                foreach (KeePass.UI.PwDocument doc in mw.DocumentManager.Documents)
+                {
+                    if (!mw.IsFileLocked(doc)) continue;
+                    string path = doc.LockedIoc.Path;
+                    string name;
+                    if (!_databaseNames.TryGetValue(path, out name)) name = "";
+                    result.Add(new Jayrock.Json.JsonObject { { "fileName", path }, { "name", name } });
+                }
+            });
+            return result;
+        }
+
+        /// <summary>
+        /// "opening" (KeeLiveSync öffnet noch Datenbanken, danach Signal ALL_DATABASES_OPENED), "done" oder
+        /// "unknown" (KeeLiveSync fehlt oder meldet es nicht)
+        /// </summary>
+        [JsonRpcMethod]
+        public string GetUnlockStatus()
+        {
+            string status = "unknown";
+            _host.MainWindow.Invoke((System.Windows.Forms.MethodInvoker)delegate
+            {
+                status = _keePassRpcPlugin.UnlockStatus.Current;
+            });
+            return status;
+        }
+
         /// <summary>
         /// Entsperrt eine gesperrte Datenbank im Hintergrund über KeePass' eigene Entsperr-Routine
         /// (wie "Arbeitsbereich entsperren" im Tray-Menü): Es erscheint nur die Schlüsselabfrage, die z. B.
@@ -993,14 +1035,84 @@ namespace KeePassFerry
         [JsonRpcMethod]
         public string RequestUnlock()
         {
+            return StartUnlock(null);
+        }
+
+        /// <summary>
+        /// Wie RequestUnlock für eine bestimmte gesperrte Datenbank (Liste im Popup)
+        /// </summary>
+        [JsonRpcMethod]
+        public string UnlockDatabase(string fileName)
+        {
+            return string.IsNullOrEmpty(fileName) ? "notLocked" : StartUnlock(fileName);
+        }
+
+        /// <summary>
+        /// Sperrt alle Datenbanken wie "Arbeitsbereich sperren" in KeePass. Ergebnis: "started" oder, wenn ein Fenster von
+        /// KeePass offen ist (z. B. ein Eintrag in Bearbeitung), wie bei RequestUnlock "busy"/"focused". Das Sperren läuft
+        /// danach asynchron, weil KeePass bei ungespeicherten Änderungen nachfragen kann.
+        /// </summary>
+        [JsonRpcMethod]
+        public string LockWorkspace()
+        {
+            var mw = _host.MainWindow;
+            string result = "started";
+            mw.Invoke((System.Windows.Forms.MethodInvoker)delegate
+            {
+                if (_ferryUnlockInProgress || mw.UIIsInteractionBlocked() || !mw.Enabled || KeePass.UI.GlobalWindowManager.WindowCount > 0)
+                {
+                    result = FocusOpenDialog();
+                    return;
+                }
+                // Rückfrage zum Speichern nicht hinter dem Browser
+                bool asks = false;
+                if (!KeePass.Program.Config.Application.FileClosing.AutoSave)
+                    foreach (KeePassLib.PwDatabase db in mw.DocumentManager.GetOpenDatabases())
+                        if (db.Modified) asks = true;
+                mw.BeginInvoke((System.Windows.Forms.MethodInvoker)delegate
+                {
+                    if (asks) mw.EnsureVisibleForegroundWindow(true, true);
+                    mw.LockAllDocuments();
+                });
+            });
+            return result;
+        }
+
+        // Ein KeePass-Dialog ist schon offen (z. B. Schlüsselabfrage beim Start): diesen nach vorne holen
+        private string FocusOpenDialog()
+        {
+            try
+            {
+                System.Windows.Forms.Form top = KeePass.UI.GlobalWindowManager.TopWindow;
+                if (top != null && top.Visible)
+                {
+                    bool fg = FerryForeground.Bring(top);
+                    bool hello = FerryForeground.BringHelloPrompt();
+                    // Für das Diagnoseprotokoll: welches Fenster, ob vorne, ob Hello-Abfrage gefunden
+                    return "focused:" + top.GetType().FullName + ",opacity=" + top.Opacity + ",vorne=" + fg + ",hello=" + hello;
+                }
+                return "busy:" + (top == null ? "keinFenster" : top.GetType().FullName + ",unsichtbar")
+                       + ",inProgress=" + _ferryUnlockInProgress + ",mwEnabled=" + _host.MainWindow.Enabled;
+            }
+            catch (Exception)
+            {
+                return "busy";
+            }
+        }
+
+        // fileName null: aktiver Tab, sonst der erste gesperrte
+        private string StartUnlock(string fileName)
+        {
             var mw = _host.MainWindow;
             string result = "notLocked";
             mw.Invoke((System.Windows.Forms.MethodInvoker)delegate
             {
-                KeePass.UI.PwDocument locked = null;
+                KeePass.UI.PwDocument active = mw.DocumentManager.ActiveDocument;
+                KeePass.UI.PwDocument locked = fileName == null && active != null && mw.IsFileLocked(active) ? active : null;
                 foreach (KeePass.UI.PwDocument doc in mw.DocumentManager.Documents)
                 {
-                    if (mw.IsFileLocked(doc))
+                    if (locked != null) break;
+                    if (mw.IsFileLocked(doc) && (fileName == null || doc.LockedIoc.Path == fileName))
                     {
                         locked = doc;
                         break;
@@ -1011,6 +1123,7 @@ namespace KeePassFerry
                 KeePassLib.Serialization.IOConnectionInfo lastFile = null;
                 if (locked == null)
                 {
+                    if (fileName != null) return;
                     bool anyOpen = false;
                     foreach (KeePass.UI.PwDocument doc in mw.DocumentManager.Documents)
                         if (doc.Database.IsOpen) anyOpen = true;
@@ -1020,27 +1133,7 @@ namespace KeePassFerry
                 }
                 if (_ferryUnlockInProgress || mw.UIIsAutoUnlockBlocked() || !mw.Enabled)
                 {
-                    // Ein KeePass-Dialog ist schon offen (z. B. Schlüsselabfrage beim Start): diesen nach vorne holen
-                    result = "busy";
-                    try
-                    {
-                        System.Windows.Forms.Form top = KeePass.UI.GlobalWindowManager.TopWindow;
-                        if (top != null && top.Visible)
-                        {
-                            bool fg = FerryForeground.Bring(top);
-                            bool hello = FerryForeground.BringHelloPrompt();
-                            // Für das Diagnoseprotokoll: welches Fenster, ob vorne, ob Hello-Abfrage gefunden
-                            result = "focused:" + top.GetType().FullName + ",opacity=" + top.Opacity + ",vorne=" + fg + ",hello=" + hello;
-                        }
-                        else
-                        {
-                            result = "busy:" + (top == null ? "keinFenster" : top.GetType().FullName + ",unsichtbar")
-                                     + ",inProgress=" + _ferryUnlockInProgress + ",mwEnabled=" + mw.Enabled;
-                        }
-                    }
-                    catch (Exception)
-                    {
-                    }
+                    result = FocusOpenDialog();
                     return;
                 }
                 _ferryUnlockInProgress = true;
@@ -1075,6 +1168,9 @@ namespace KeePassFerry
                         if (locked == null)
                             foreach (KeePass.UI.PwDocument doc in mw.DocumentManager.Documents)
                                 if (doc.Database.IsOpen) open = true;
+                        // Abgebrochen: zurück zum vorher offenen Tab
+                        if (!open && active != null && active != locked && active.Database.IsOpen)
+                            mw.MakeDocumentActive(active);
                         if (!open)
                             _keePassRpcPlugin.SignalAllManagedRPCClients(KeePassFerry.Models.DataExchange.Signal.UNLOCK_CANCELLED);
                     }

@@ -86,6 +86,8 @@ export interface AddonMessage {
     expiryNotice?: { expired: boolean; title: string; text: string };
     // ShowSavedNotice: Titel des gespeicherten Eintrags
     savedEntryTitle?: string;
+    // ShowSavedNotice nach "Speichern": die Zugangsdaten waren schon in KeePass
+    alreadySaved?: boolean;
     // FilledLoginSubmitted: Benutzername der abgeschickten Anmeldung (fehlt bei reinen Passwortseiten)
     submittedUsername?: string;
     unlocked?: boolean;

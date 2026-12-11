@@ -14,6 +14,7 @@ import { ferry } from "./KF";
 import { FerryURL } from "../common/FerryURL";
 import { hostInDomains, relatedDomains } from "../common/relatedDomains";
 import { FIND_WITHOUT_SECRETS_FEATURE, omitSecrets } from "../common/secrets";
+import { UNLOCK_STATUS_FEATURE } from "../common/FeatureFlags";
 
 /*
 jsonrpcClient provides a JSON-RPC client and method proxies for
@@ -395,6 +396,40 @@ export class jsonrpcClient {
         if (!sessionManager) return "locked";
         const responses = await this.pluginClient.request([sessionManager], "GetWorkspaceState", []);
         return responses?.[0]?.resultWrapper?.result ?? "locked";
+    }
+
+    // Alle Datenbanken sperren; "started", wenn KeePass es ausführt
+    async lockWorkspace(): Promise<string> {
+        const sessionManager = this.pluginClient.getPrimarySessionManager();
+        if (!sessionManager) return "notConnected";
+        this.pluginClient.allowKeePassForeground();
+        const responses = await this.pluginClient.request([sessionManager], "LockWorkspace", []);
+        return responses?.[0]?.resultWrapper?.result;
+    }
+
+    // Bestimmte gesperrte Datenbank entsperren (Liste im Popup)
+    async unlockDatabase(fileName: string): Promise<string> {
+        const sessionManager = this.pluginClient.getPrimarySessionManager();
+        if (!sessionManager) return "notConnected";
+        this.pluginClient.allowKeePassForeground();
+        const responses = await this.pluginClient.request([sessionManager], "UnlockDatabase", [fileName]);
+        return responses?.[0]?.resultWrapper?.result;
+    }
+
+    // Gesperrte Datenbanken (Tabs in KeePass); null: älteres Plugin, auch ohne LockWorkspace
+    async getLockedDatabases(): Promise<{ fileName: string; name: string }[]> {
+        const sessionManager = this.pluginClient.getPrimarySessionManager();
+        if (!sessionManager) return null;
+        const responses = await this.pluginClient.request([sessionManager], "GetLockedDatabases", []);
+        return responses?.[0]?.resultWrapper?.result ?? null;
+    }
+
+    // Öffnet KeeLiveSync noch Datenbanken? "unknown" ohne KeeLiveSync oder mit älterem Plugin
+    async getUnlockStatus(): Promise<"opening" | "done" | "unknown"> {
+        const sessionManager = this.pluginClient.getPrimarySessionManager();
+        if (!sessionManager || !(this.pluginClient.nativeSessionManager.features() ?? []).includes(UNLOCK_STATUS_FEATURE)) return "unknown";
+        const responses = await this.pluginClient.request([sessionManager], "GetUnlockStatus", []);
+        return responses?.[0]?.resultWrapper?.result ?? "unknown";
     }
 
     // Gesperrte Datenbank im Hintergrund entsperren lassen (Schlüsselabfrage/Windows Hello, ohne KeePass-Fenster)
