@@ -2304,6 +2304,38 @@
         "message": "Versteckte Köderfelder außerhalb des Bildschirms bekommen keinen Benutzernamen mehr (z. B. EA), und die Liste am Feldsymbol bleibt nicht mehr leer.",
         "description": "KeePassFerry"
     },
+    "ferry_news_1_0_49_1_title": {
+        "message": "Speichern nur für Neues",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_49_1_text": {
+        "message": "Hast du dich bei gesperrtem KeePass angemeldet, prüft KeePassFerry nach dem Entsperren, ob das Passwort schon gespeichert ist, und fragt nur dann nach. Nach einer Anmeldung mit Passkey kommt kein „Speichern?“ mehr.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_49_2_title": {
+        "message": "Datenbanken im Blick",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_49_2_text": {
+        "message": "Die Liste unten links im Popup zeigt, welche Datenbanken entsperrt und welche gesperrt sind. Ein Klick auf „gesperrt“ entsperrt diese Datenbank, „Arbeitsbereich sperren“ sperrt alle.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_49_3_title": {
+        "message": "Weitere Adressen",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_49_3_text": {
+        "message": "Im Bearbeiten-Fenster lassen sich alle Adressen eines Eintrags ändern. „Seite hinzufügen“ trägt die Seite im Tab als weitere Adresse ein, zum Beispiel für eine zweite Anmeldeseite.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_49_4_title": {
+        "message": "Setup bei mehreren Benutzern",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_49_4_text": {
+        "message": "Ist KeePass in einem anderen Windows-Konto geöffnet, klappt das Setup trotzdem: Es schließt nur dein KeePass, das andere bekommt die neue Version bei seinem nächsten Start.",
+        "description": "KeePassFerry"
+    },
     "ferry_news_1_0_48_1_title": {
         "message": "Updates von selbst",
         "description": "KeePassFerry"

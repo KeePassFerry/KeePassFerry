@@ -2304,6 +2304,38 @@
     "message": "Hidden decoy fields outside the screen no longer receive the user name (e.g. EA), and the list at the field icon no longer stays empty.",
     "description": "KeePassFerry"
   },
+  "ferry_news_1_0_49_1_title": {
+    "message": "Save only what's new",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_49_1_text": {
+    "message": "If you signed in while KeePass was locked, KeePassFerry checks after unlocking whether the password is already saved and only asks if it is not. After signing in with a passkey, \"Save?\" no longer appears.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_49_2_title": {
+    "message": "Databases at a glance",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_49_2_text": {
+    "message": "The list at the bottom left of the popup shows which databases are unlocked and which are locked. Click \"locked\" to unlock that database; \"Lock workspace\" locks all.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_49_3_title": {
+    "message": "More addresses",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_49_3_text": {
+    "message": "In the edit window you can change all addresses of an entry. \"Add page\" adds the page in the tab as another address, for example for a second sign-in page.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_49_4_title": {
+    "message": "Setup with several users",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_49_4_text": {
+    "message": "If KeePass is open in another Windows account, the setup still works: it closes only your KeePass, and the other one gets the new version at its next start.",
+    "description": "KeePassFerry"
+  },
   "ferry_news_1_0_48_1_title": {
     "message": "Updates by themselves",
     "description": "KeePassFerry"

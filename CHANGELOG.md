@@ -2,7 +2,7 @@
 
 English · [Deutsch](#deutsch)
 
-## Unreleased
+## 1.0.49 – 2026-12-12
 
 - Saving: a password made visible with the eye icon still counts as a password, not as the user name; a text field with `autocomplete="new-password"` or `"current-password"` too. Previously, on a sign-up page such as Telekom's second step, the password ended up in both fields and the e-mail address from the first step was lost.
 - Saving: of several different passwords (e.g. password and security answer, or old and new password) only one is taken, as in KeePassXC: the one KeePassFerry did not fill in itself, otherwise the first. A field whose value is the password is never taken as the user name.
@@ -857,7 +857,7 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 
 # Deutsch
 
-## Unveröffentlicht
+## 1.0.49 – 12.12.2026
 
 - Speichern: Ein über das Auge sichtbar gemachtes Passwort zählt weiter als Passwort, nicht als Benutzername; ebenso ein Textfeld mit `autocomplete="new-password"` oder `"current-password"`. Bisher landete z. B. im zweiten Schritt der Telekom-Registrierung das Passwort in beiden Feldern, und die E-Mail-Adresse aus dem ersten Schritt fehlte.
 - Speichern: Von mehreren verschiedenen Passwörtern (z. B. Passwort und Sicherheitsantwort oder altes und neues Passwort) wird nur eines übernommen, wie bei KeePassXC: das, das KeePassFerry nicht selbst eingetragen hat, sonst das erste. Ein Feld mit dem Passwort als Wert wird nie als Benutzername genommen.
