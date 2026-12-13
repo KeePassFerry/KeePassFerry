@@ -2316,6 +2316,22 @@
         "message": "Versteckte Köderfelder außerhalb des Bildschirms bekommen keinen Benutzernamen mehr (z. B. EA), und die Liste am Feldsymbol bleibt nicht mehr leer.",
         "description": "KeePassFerry"
     },
+    "ferry_news_1_0_50_1_title": {
+        "message": "Weniger Last im Browser",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_50_1_text": {
+        "message": "KeePassFerry sucht Zwei-Faktor-QR-Codes jetzt sparsamer: Fotos und Vorschaubilder werden übersprungen, Bildschirmfotos gibt es nur noch auf Seiten mit Codefeld. Das funktioniert in jeder Sprache.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_50_2_title": {
+        "message": "QR-Code per Rechtsklick",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_50_2_text": {
+        "message": "Erkennt KeePassFerry eine Einrichtung nicht von selbst: Rechtsklick auf den QR-Code → KeePassFerry → „QR-Code als Zwei-Faktor-Schlüssel übernehmen“.",
+        "description": "KeePassFerry"
+    },
     "ferry_news_1_0_49_1_title": {
         "message": "Speichern nur für Neues",
         "description": "KeePassFerry"

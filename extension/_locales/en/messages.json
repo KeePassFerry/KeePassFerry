@@ -2316,6 +2316,22 @@
     "message": "Hidden decoy fields outside the screen no longer receive the user name (e.g. EA), and the list at the field icon no longer stays empty.",
     "description": "KeePassFerry"
   },
+  "ferry_news_1_0_50_1_title": {
+    "message": "Less load in the browser",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_50_1_text": {
+    "message": "KeePassFerry now looks for two-factor QR codes more sparingly: photos and thumbnails are skipped, and tab screenshots only happen on pages with a code field. This works in any language.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_50_2_title": {
+    "message": "QR code by right-click",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_50_2_text": {
+    "message": "If KeePassFerry does not detect a setup by itself: right-click the QR code → KeePassFerry → \"Save QR code as two-factor key\".",
+    "description": "KeePassFerry"
+  },
   "ferry_news_1_0_49_1_title": {
     "message": "Save only what's new",
     "description": "KeePassFerry"
