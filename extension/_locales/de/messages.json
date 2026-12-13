@@ -2112,6 +2112,18 @@
         "message": "Das ist ein Feld für Einmalcodes. KeePassFerry trägt den Code selbst ein, sobald der Eintrag einen Zwei-Faktor-Schlüssel hat.",
         "description": "KeePassFerry"
     },
+    "ferry_menu_read_qr": {
+        "message": "QR-Code als Zwei-Faktor-Schlüssel übernehmen",
+        "description": "KeePassFerry"
+    },
+    "ferry_qr_none": {
+        "message": "Kein QR-Code mit Zwei-Faktor-Schlüssel gefunden. Der QR-Code muss vollständig sichtbar sein.",
+        "description": "KeePassFerry"
+    },
+    "ferry_qr_stored": {
+        "message": "Dieser Zwei-Faktor-Schlüssel ist schon in KeePass gespeichert.",
+        "description": "KeePassFerry"
+    },
     "ferry_menu_add_selection": {
         "message": "„%s“ zu Eintrag hinzufügen …",
         "description": "KeePassFerry"

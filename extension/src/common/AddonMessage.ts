@@ -97,6 +97,8 @@ export interface AddonMessage {
         otpQrRects?: { x: number; y: number; w: number; h: number }[];
         otpQrImages?: string[];
         viewportWidth?: number;
+        // Codefeld auf der Seite: auch nicht schwarz-weiße Bilder dekodieren, Bildschirmfoto erlaubt
+        thorough?: boolean;
     };
     filledEntry?: { uuid: string; dbFileName: string };
     // Popup: welche Feldarten die Seite hat, und einzelnes Feld aus dem Popup füllen

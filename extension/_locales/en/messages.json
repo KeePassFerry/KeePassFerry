@@ -2112,6 +2112,18 @@
     "message": "This is a field for one-time codes. KeePassFerry fills in the code itself once the entry has a two-factor key.",
     "description": "KeePassFerry"
   },
+  "ferry_menu_read_qr": {
+    "message": "Save QR code as two-factor key",
+    "description": "KeePassFerry"
+  },
+  "ferry_qr_none": {
+    "message": "No QR code with a two-factor key found. The QR code must be fully visible.",
+    "description": "KeePassFerry"
+  },
+  "ferry_qr_stored": {
+    "message": "This two-factor key is already saved in KeePass.",
+    "description": "KeePassFerry"
+  },
   "ferry_menu_add_selection": {
     "message": "Add \"%s\" to entry …",
     "description": "KeePassFerry"

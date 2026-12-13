@@ -2,6 +2,11 @@
 
 English · [Deutsch](#deutsch)
 
+## Unreleased
+
+- Less load in the browser: the two-factor QR detection no longer copies pictures in the page and no longer reads the whole page source on every change. Square pictures go to the background once each, by address; it decodes only those that are black and white like a QR code, so photos, thumbnails and product pictures are skipped. Screenshots of the tab and the search in the whole page source happen only on pages with a code field, as two-factor setup pages almost always ask for a confirmation code. The check runs at most every two seconds. All of this works without reading the page text, so in any language. An `otpauth` link is still recognised on any page.
+- New context menu item "Save QR code as two-factor key": right-click the QR code (or anywhere on the page) to read it on demand, also on pages the automatic detection does not recognise. KeePassFerry reads the clicked picture, otherwise the visible tab, and then offers the key as usual. If no QR code is found or the key is already saved, a notification says so.
+
 ## 1.0.49 – 2026-12-12
 
 - Saving: a password made visible with the eye icon still counts as a password, not as the user name; a text field with `autocomplete="new-password"` or `"current-password"` too. Previously, on a sign-up page such as Telekom's second step, the password ended up in both fields and the e-mail address from the first step was lost.
@@ -856,6 +861,11 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## Unveröffentlicht
+
+- Weniger Last im Browser: Die Erkennung von Zwei-Faktor-QR-Codes kopiert keine Bilder mehr im Tab und liest nicht mehr bei jeder Änderung den ganzen Quelltext der Seite. Quadratische Bilder gehen je einmal als Adresse an den Hintergrund; der dekodiert nur solche, die schwarz-weiß wie ein QR-Code sind – Fotos, Vorschau- und Produktbilder fallen vorher heraus. Bildschirmfotos des Tabs und die Suche im ganzen Quelltext gibt es nur noch auf Seiten mit Codefeld, denn eine Zwei-Faktor-Einrichtung fragt fast immer nach einem Bestätigungscode. Geprüft wird höchstens alle zwei Sekunden. Das alles kommt ohne Seitentext aus und funktioniert so in jeder Sprache. Ein `otpauth`-Link wird weiter auf jeder Seite erkannt.
+- Neuer Eintrag im Kontextmenü „QR-Code als Zwei-Faktor-Schlüssel übernehmen“: Rechtsklick auf den QR-Code (oder irgendwo auf die Seite) liest ihn auf Wunsch, auch auf Seiten, die die Automatik nicht erkennt. KeePassFerry liest das angeklickte Bild, sonst den sichtbaren Tab, und bietet den Schlüssel dann wie gewohnt an. Findet sich kein QR-Code oder ist der Schlüssel schon gespeichert, sagt eine Benachrichtigung das.
 
 ## 1.0.49 – 12.12.2026
 

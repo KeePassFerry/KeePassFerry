@@ -173,9 +173,15 @@ export function findOtpTarget(allowFilled = false): HTMLInputElement[] | null {
 }
 
 const OTPAUTH_RE = /otpauth:\/\/totp\/[^\s"'<>]+/i;
-function findOtpauthUri(): string {
+const SETUP_SCAN_INTERVAL_MS = 2000;
+// otpauth-Link zum Antippen: gezielte Suche, auf jeder Seite
+function findOtpauthLink(): string {
     const link = document.querySelector("a[href^='otpauth:' i]") as HTMLAnchorElement;
-    if (link && OTPAUTH_RE.test(link.href)) return link.href.match(OTPAUTH_RE)[0];
+    return link && OTPAUTH_RE.test(link.href) ? link.href.match(OTPAUTH_RE)[0] : null;
+}
+
+// otpauth-URI irgendwo im Dokument (Attribut, Skript): liest die ganze Seite, nur bei Zwei-Faktor-Kontext
+function findOtpauthInDocument(): string {
     const html = document.documentElement.outerHTML.slice(0, 2000000).replace(/&amp;/g, "&");
     const m = html.match(OTPAUTH_RE);
     return m ? m[0] : null;
@@ -186,6 +192,30 @@ export interface QrRect {
     y: number;
     w: number;
     h: number;
+}
+
+// Für „Seite für Diagnose erfassen“: was die Erkennung einer Zwei-Faktor-Einrichtung hier sieht.
+// Nie Bildadressen oder Inhalte (eine QR-Adresse kann den Schlüssel enthalten), nur Art, Größe und Lage
+export function otpSetupDiagnostics() {
+    const kind = (el: HTMLElement) => {
+        if (el instanceof HTMLCanvasElement) return "canvas";
+        if (!(el instanceof HTMLImageElement)) return "svg";
+        const src = el.currentSrc || el.src;
+        return "img-" + (/^https:/i.test(src) ? "https" : /^data:/i.test(src) ? "daten" : /^blob:/i.test(src) ? "blob" : "andere");
+    };
+    return {
+        codefeld: !!findOtpTarget(true),
+        otpauthLink: !!findOtpauthLink(),
+        bilderGesamt: document.querySelectorAll("img, canvas, svg").length,
+        kandidaten: qrCandidateElements(false).map(el => {
+            const r = el.getBoundingClientRect();
+            return {
+                art: kind(el),
+                element: el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (el.getAttribute("class") ? "." + el.getAttribute("class").trim().split(/\s+/).slice(0, 3).join(".") : ""),
+                pos: [r.left, r.top, r.width, r.height].map(Math.round).join(",")
+            };
+        })
+    };
 }
 
 // Sichtbare, annähernd quadratische Bilder/Canvas/SVG als mögliche QR-Codes (Viewport-Koordinaten in CSS-Pixeln).
@@ -261,11 +291,20 @@ async function qrCandidateImages(seen: WeakMap<Element, string>): Promise<string
         const signature = el instanceof HTMLImageElement ? el.currentSrc : el instanceof HTMLCanvasElement ? `${el.width}x${el.height}` : el.outerHTML.length.toString();
         if (seen.get(el) === signature && !(el instanceof HTMLCanvasElement)) continue;
         seen.set(el, signature);
-        try {
-            const data = await elementToDataUrl(el);
-            if (data) images.push(data);
-        } catch (e) {
-            if (el instanceof HTMLImageElement && /^https:/i.test(el.currentSrc)) images.push(el.currentSrc);
+        // Rasterbilder mit Adresse lädt der Hintergrund selbst (keine Kopie im Tab). Canvas, SVG (auch als <img>,
+        // der Hintergrund kann SVG nicht dekodieren) und blob:-Bilder im Tab kopieren
+        const src = el instanceof HTMLImageElement ? el.currentSrc || el.src : "";
+        const svgImage = /^data:image\/svg/i.test(src) || /^https:[^?#]*\.svgz?([?#]|$)/i.test(src);
+        if (/^(https:|data:image\/)/i.test(src) && !svgImage) {
+            images.push(src);
+        } else {
+            try {
+                const data = await elementToDataUrl(el);
+                if (data) images.push(data);
+            } catch (e) {
+                // fremdes Bild ohne CORS: Adresse versuchen, sonst nur über das Bildschirmfoto
+                if (/^https:/i.test(src)) images.push(src);
+            }
         }
         if (images.length >= 4) break;
     }
@@ -385,13 +424,32 @@ export class OtpFields {
         });
     }
 
-    // Hinweise auf eine Zwei-Faktor-Einrichtung melden (je Art einmal pro Seite)
+    private lastSetupScan = 0;
+    private setupRetryTimer: number = null;
+    private lastThorough: boolean = null;
+
+    // Hinweise auf eine Zwei-Faktor-Einrichtung melden (je Art einmal pro Seite).
+    // Höchstens alle SETUP_SCAN_INTERVAL_MS; eine dazwischen fallende Suche wird danach nachgeholt
     private scanSetup(): Promise<void> {
         if (!document.body || configManager.current.ferryDetectOtpSetup === false) return Promise.resolve();
+        const wait = this.lastSetupScan + SETUP_SCAN_INTERVAL_MS - Date.now();
+        if (wait > 0) {
+            if (this.setupRetryTimer === null) {
+                this.setupRetryTimer = window.setTimeout(() => {
+                    this.setupRetryTimer = null;
+                    this.scanSoon();
+                }, wait);
+            }
+            return Promise.resolve();
+        }
+        this.lastSetupScan = Date.now();
         const send = (otpSetup: AddonMessage["otpSetup"]) => Port.postMessage({ action: Action.OtpSetupCandidate, otpSetup } as AddonMessage);
 
-        // 1. otpauth-Link im Dokument: eindeutig, in jeder Sprache
-        const uri = findOtpauthUri();
+        // Codefeld auf der Seite (Einrichtung verlangt fast immer einen Bestätigungscode): gründlicher suchen
+        const thorough = !!findOtpTarget(true);
+
+        // 1. otpauth-Link: eindeutig, in jeder Sprache. Im ganzen Quelltext nur mit Codefeld
+        const uri = findOtpauthLink() ?? (thorough ? findOtpauthInDocument() : null);
         if (uri) {
             const key = "uri:" + uri;
             if (!this.setupReported.has(key)) {
@@ -402,13 +460,18 @@ export class OtpFields {
             return Promise.resolve();
         }
 
-        // 2. QR-Code-Kandidaten: in jeder Sprache, Prüfung im Hintergrund über den Inhalt.
-        // Bilddaten in jedem Frame (z. B. Einstellungen im iframe), Bildschirmfoto-Ausschnitt nur im Hauptframe;
-        // das Bildschirmfoto nimmt der Hintergrund nur, wenn die Bilddaten keinen Schlüssel ergeben
+        if (thorough !== this.lastThorough) {
+            this.lastThorough = thorough;
+            pageDiag("otp-einrichtung suche", { codefeld: thorough });
+        }
+
+        // 2. QR-Code-Kandidaten (quadratische Bilder, Canvas, SVG): jedes einmal an den Hintergrund, der vor dem
+        // Dekodieren prüft, ob es schwarz-weiß wie ein QR-Code ist. Bildschirmfoto-Ausschnitte nur mit Codefeld
+        // und nur im Hauptframe; das Foto nimmt der Hintergrund nur, wenn die Bilddaten keinen Schlüssel ergeben
         return qrCandidateImages(this.qrImagesSeen)
             .catch(() => [] as string[])
             .then(found => {
-                const rects = window.top === window ? qrCandidateRects() : [];
+                const rects = thorough && window.top === window ? qrCandidateRects() : [];
                 const imagesKey = "img:" + found.map(i => i.length + i.slice(-32)).join(";");
                 const rectsKey = "qr:" + rects.map(r => `${r.x},${r.y},${r.w}`).join(";");
                 const images = found.length > 0 && !this.setupReported.has(imagesKey) ? found : [];
@@ -423,7 +486,7 @@ export class OtpFields {
                         arten: images.map(i => (i.startsWith("data:") ? "daten" : "adresse"))
                     });
                 }
-                send({ otpQrImages: images, otpQrRects: newRects, viewportWidth: window.innerWidth });
+                send({ otpQrImages: images, otpQrRects: newRects, viewportWidth: window.innerWidth, thorough });
             });
     }
 

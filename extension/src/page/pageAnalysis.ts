@@ -1,7 +1,7 @@
 import { pageDiag } from "./ferryDiagPage";
 import { isUsernameField } from "./loginFields";
 import { fieldFrameRect } from "./fieldFrame";
-import { isOtpField, kpfFilledHow, pageHas2faContext } from "./OtpFields";
+import { isOtpField, kpfFilledHow, pageHas2faContext, otpSetupDiagnostics } from "./OtpFields";
 
 /*
 pageAnalysis.ts: Knopf "Seite für Diagnose erfassen" im Popup (nur bei eingeschaltetem Diagnoseprotokoll).
@@ -158,4 +158,7 @@ export function capturePageAnalysis(selection: Record<string, unknown>, roleOf?:
             eltern: parents
         });
     });
+
+    // Zwei-Faktor-Einrichtung: Codefeld, otpauth-Link und QR-Kandidaten, wie die automatische Erkennung sie sieht
+    pageDiag("seiten-analyse qr", otpSetupDiagnostics());
 }
