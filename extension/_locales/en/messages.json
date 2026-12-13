@@ -1656,6 +1656,14 @@
     "message": "Fingerprint, face or PIN instead of the master password, with the KeePass plugin KeePassWinHello.",
     "description": "KeePassFerry"
   },
+  "ferry_tip_keelivesync_title": {
+    "message": "Sync your database live",
+    "description": "KeePassFerry"
+  },
+  "ferry_tip_keelivesync_text": {
+    "message": "Using the same database on several PCs, for example via OneDrive? The KeePass plugin KeeLiveSync picks up changes right away and merges them safely, without reloading.",
+    "description": "KeePassFerry"
+  },
   "ferry_tip_otp_title": {
     "message": "Fill in one-time codes automatically",
     "description": "KeePassFerry"

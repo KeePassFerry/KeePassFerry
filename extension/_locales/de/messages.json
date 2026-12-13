@@ -1656,6 +1656,14 @@
         "message": "Fingerabdruck, Gesicht oder PIN statt Master-Passwort, mit dem KeePass-Plugin KeePassWinHello.",
         "description": "KeePassFerry"
     },
+    "ferry_tip_keelivesync_title": {
+        "message": "Datenbank live abgleichen",
+        "description": "KeePassFerry"
+    },
+    "ferry_tip_keelivesync_text": {
+        "message": "Nutzt ihr dieselbe Datenbank auf mehreren PCs, etwa über OneDrive? Das KeePass-Plugin KeeLiveSync übernimmt Änderungen sofort und führt sie sicher zusammen, ohne Neuladen.",
+        "description": "KeePassFerry"
+    },
     "ferry_tip_otp_title": {
         "message": "Einmalcodes automatisch ausfüllen",
         "description": "KeePassFerry"

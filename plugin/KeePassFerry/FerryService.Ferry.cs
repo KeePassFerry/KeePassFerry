@@ -536,7 +536,7 @@ namespace KeePassFerry
         }
 
         /// <summary>
-        /// Merkmale für die Tipps der Erweiterung (keine Inhalte): KeePassWinHello geladen, irgendein Eintrag mit
+        /// Merkmale für die Tipps der Erweiterung (keine Inhalte): KeePassWinHello bzw. KeeLiveSync geladen, irgendein Eintrag mit
         /// Einmalcode in den geöffneten Datenbanken, Passwortprüfung eingeschaltet
         /// </summary>
         [JsonRpcMethod]
@@ -544,8 +544,13 @@ namespace KeePassFerry
         {
             var result = new Jayrock.Json.JsonObject();
             bool winHello = false;
+            bool keeLiveSync = false;
             foreach (System.Reflection.Assembly a in AppDomain.CurrentDomain.GetAssemblies())
-                if (a.GetName().Name.IndexOf("WinHello", StringComparison.OrdinalIgnoreCase) >= 0) { winHello = true; break; }
+            {
+                string name = a.GetName().Name;
+                if (name.IndexOf("WinHello", StringComparison.OrdinalIgnoreCase) >= 0) winHello = true;
+                if (string.Equals(name, "KeeLiveSync", StringComparison.OrdinalIgnoreCase)) keeLiveSync = true;
+            }
             bool anyOtp = false;
             bool anyPasskey = false;
             foreach (PwDatabase db in _host.MainWindow.DocumentManager.GetOpenDatabases())
@@ -559,6 +564,7 @@ namespace KeePassFerry
                 if (anyOtp && anyPasskey) break;
             }
             result["winHello"] = winHello;
+            result["keeLiveSync"] = keeLiveSync;
             result["anyOtp"] = anyOtp;
             result["anyPasskey"] = anyPasskey;
             result["hibpCheck"] = GetHibpCheck();

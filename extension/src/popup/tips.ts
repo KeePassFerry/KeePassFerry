@@ -39,7 +39,7 @@ export async function saveDismissedTips(ids: string[]) {
 export async function loadTips(reload: () => void = () => undefined): Promise<{ tips: Tip[]; connected: boolean }> {
     const tips: Tip[] = [];
     let status: any = null;
-    let info: { winHello: boolean; anyOtp: boolean; anyPasskey?: boolean; hibpCheck: boolean; hibpUndecided?: string[] } = null;
+    let info: { winHello: boolean; keeLiveSync?: boolean; anyOtp: boolean; anyPasskey?: boolean; hibpCheck: boolean; hibpUndecided?: string[] } = null;
     try {
         status = await chrome.runtime.sendMessage({ keepassferry: "connectionStatus" });
         if (status?.hibpCheck) info = await chrome.runtime.sendMessage({ keepassferry: "getFerryTips" });
@@ -75,6 +75,12 @@ export async function loadTips(reload: () => void = () => undefined): Promise<{ 
     if (info && !info.winHello) {
         tips.push({ id: "winhello", icon: "fingerprint", tone: "plain", action: "ferry_tip_guide", run: () => {
             chrome.tabs.create({ url: "https://github.com/sirAndros/KeePassWinHello" });
+            window.close();
+        } });
+    }
+    if (info?.keeLiveSync === false) {
+        tips.push({ id: "keelivesync", icon: "refresh", tone: "plain", action: "ferry_tip_guide", run: () => {
+            chrome.tabs.create({ url: "https://github.com/KeeLiveSync/KeeLiveSync" });
             window.close();
         } });
     }
