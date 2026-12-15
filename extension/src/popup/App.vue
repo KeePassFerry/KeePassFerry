@@ -276,6 +276,7 @@ export default {
             // Erstkopplung abgelehnt ("denied") oder KeePass blieb gesperrt ("unlock"): Knopf "Erneut verbinden"
             pairingStopped: null as string,
             hostError: null as string,
+            otherChannel: false,
             // Prüfcode einer laufenden Erstkopplung
             pairingCode: null as string,
             // Ende der Ruhezeit nach einer Ablehnung (ms) und Uhr für den Countdown
@@ -381,7 +382,7 @@ export default {
                     }
                     return ["ferry_status_pairing_denied", "ferry_status_pairing_denied_hint"];
                 }
-                return offlineTexts(this.hostError);
+                return offlineTexts(this.hostError, this.otherChannel);
             }
             return this.noDatabaseLoaded
                 ? ["ferry_status_no_database", "ferry_popup_no_database_hint"]
@@ -696,6 +697,7 @@ export default {
                     this.canStartKeePass = !!s?.canStartKeePass;
                     this.pairingStopped = s?.pairingStopped ?? null;
                     this.hostError = s?.hostError ?? null;
+                    this.otherChannel = !!s?.otherChannel;
                     this.pairingCode = s?.pairingCode ?? null;
                     this.pairingRetryAt = s?.pairingRetryAt ?? 0;
                     this.connecting = !!s?.connecting;

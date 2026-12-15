@@ -1,3 +1,4 @@
+import "../common/psl";
 import { SiteConfig } from "../common/config";
 import { FerryLog } from "../common/Logger";
 import { configManager } from "../common/ConfigManager";

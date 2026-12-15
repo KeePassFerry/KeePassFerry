@@ -2,6 +2,22 @@
 
 English · [Deutsch](#deutsch)
 
+## Prereleases (recommended)
+
+Prereleases are new versions a few days before the release, signed and reviewed by the browser stores like a release.
+Regular users don't see them.
+
+1. In KeePass: **Tools → KeePassFerry → Options … → General → "Also offer prereleases"** → OK.
+2. KeePassFerry opens the store page of the extension **"KeePassFerry Prerelease"** in Edge and Chrome (wherever it is
+   not installed yet). Click **Add**, then confirm the verification code in KeePass once.
+3. Done. KeePass offers each new prerelease ("Update to version …"), the extension updates itself. Your regular
+   KeePassFerry extension pauses meanwhile (its popup says so); no need to remove it.
+
+Back to releases: clear the tick. The regular extension takes over again, the prerelease extension pauses. The plugin
+stays on its version until the next release passes it. Firefox has no prerelease extension; there, use the test build.
+
+## Test build of every change
+
 Every change on `main` that passes the automated tests is published as a **test build**:
 [Releases → "Test build (main)"](https://github.com/KeePassFerry/KeePassFerry/releases/tag/testing).
 Use it to check a fix before the next release. It is **not signed and not reviewed by the browser stores**, so only
@@ -59,6 +75,23 @@ Advanced), reproduce it and attach the log (button "Open log folder"). It contai
 
 <a id="deutsch"></a>
 # Testversion ausprobieren
+
+## Vorabversionen (empfohlen)
+
+Vorabversionen sind neue Versionen ein paar Tage vor dem Release, signiert und von den Browser-Stores geprüft wie ein
+Release. Normale Nutzer bekommen sie nicht.
+
+1. In KeePass: **Extras → KeePassFerry → Optionen … → Allgemein → „Auch Vorabversionen anbieten“** → OK.
+2. KeePassFerry öffnet in Edge und Chrome die Store-Seite der Erweiterung **„KeePassFerry Prerelease“** (wo sie noch
+   fehlt). Auf **Hinzufügen** klicken und in KeePass einmal den Prüfcode bestätigen.
+3. Fertig. KeePass bietet jede neue Vorabversion an („Auf Version … aktualisieren“), die Erweiterung aktualisiert sich
+   selbst. Die normale KeePassFerry-Erweiterung pausiert solange (ihr Popup sagt das); entfernen musst du sie nicht.
+
+Zurück zu Releases: Häkchen entfernen. Dann arbeitet wieder die normale Erweiterung, die Vorabversion pausiert. Das
+Plugin bleibt auf seiner Version, bis das nächste Release sie überholt. Für Firefox gibt es keine Prerelease-Erweiterung;
+dort die Testversion nehmen.
+
+## Testversion jeder Änderung
 
 Jede Änderung auf `main`, die die automatischen Tests besteht, erscheint als **Testversion**:
 [Releases → „Test build (main)“](https://github.com/KeePassFerry/KeePassFerry/releases/tag/testing).

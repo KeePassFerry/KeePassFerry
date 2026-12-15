@@ -43,7 +43,7 @@ namespace KeePassFerry
             {
                 PwUuid pwuuid = new PwUuid(MemUtil.HexStringToByteArray(uuid));
 
-                PwGroup matchedGroup = GetRootPwGroup(db).FindGroup(pwuuid, true);
+                PwGroup matchedGroup = BrowserAccess.FindGroup(db, pwuuid);
 
                 if (matchedGroup == null)
                     throw new Exception("Could not find requested entry.");
@@ -70,7 +70,7 @@ namespace KeePassFerry
             {
                 PwUuid pwuuid = new PwUuid(MemUtil.HexStringToByteArray(uuid));
 
-                PwEntry matchedLogin = GetRootPwGroup(db).FindEntry(pwuuid, true);
+                PwEntry matchedLogin = BrowserAccess.FindEntry(db, pwuuid);
 
                 if (matchedLogin == null)
                     throw new Exception("Could not find requested entry.");
@@ -245,7 +245,7 @@ namespace KeePassFerry
             {
                 PwUuid pwuuid = new PwUuid(MemUtil.HexStringToByteArray(uuid));
 
-                PwEntry matchedLogin = GetRootPwGroup(_host.Database).FindEntry(pwuuid, true);
+                PwEntry matchedLogin = BrowserAccess.FindEntry(_host.Database, pwuuid);
 
                 if (matchedLogin == null)
                     throw new Exception("Could not find requested entry.");
@@ -307,7 +307,7 @@ namespace KeePassFerry
             {
                 PwUuid pwuuid = new PwUuid(MemUtil.HexStringToByteArray(uuid));
 
-                PwGroup matchedGroup = GetRootPwGroup(_host.Database).FindGroup(pwuuid, true);
+                PwGroup matchedGroup = BrowserAccess.FindGroup(_host.Database, pwuuid);
 
                 if (matchedGroup == null)
                     throw new Exception("Could not find requested entry.");
@@ -380,13 +380,13 @@ namespace KeePassFerry
             // find the database
             PwDatabase chosenDB = SelectDatabase(dbFileName);
 
-            PwGroup parentGroup = GetRootPwGroup(chosenDB); // if in doubt we'll stick it in the root folder
+            PwGroup parentGroup = chosenDB.RootGroup; // if in doubt we'll stick it in the root folder
 
             if (parentUUID != null && parentUUID.Length > 0)
             {
                 PwUuid pwuuid = new PwUuid(MemUtil.HexStringToByteArray(parentUUID));
 
-                PwGroup matchedGroup = GetRootPwGroup(chosenDB).FindGroup(pwuuid, true);
+                PwGroup matchedGroup = BrowserAccess.FindGroup(chosenDB, pwuuid);
 
                 if (matchedGroup != null)
                     parentGroup = matchedGroup;
@@ -418,13 +418,13 @@ namespace KeePassFerry
             PwGroup newGroup = new PwGroup(true, true);
             newGroup.Name = name;
 
-            PwGroup parentGroup = GetRootPwGroup(_host.Database); // if in doubt we'll stick it in the root folder
+            PwGroup parentGroup = _host.Database.RootGroup; // if in doubt we'll stick it in the root folder
 
             if (parentUUID != null && parentUUID.Length > 0)
             {
                 PwUuid pwuuid = new PwUuid(MemUtil.HexStringToByteArray(parentUUID));
 
-                PwGroup matchedGroup = _host.Database.RootGroup.FindGroup(pwuuid, true);
+                PwGroup matchedGroup = BrowserAccess.FindGroup(_host.Database, pwuuid);
 
                 if (matchedGroup != null)
                     parentGroup = matchedGroup;
@@ -473,7 +473,7 @@ namespace KeePassFerry
             PwDatabase chosenDB = SelectDatabase(dbFileName);
 
             PwUuid pwuuid = new PwUuid(MemUtil.HexStringToByteArray(oldLoginUUID));
-            PwEntry entryToUpdate = GetRootPwGroup(chosenDB).FindEntry(pwuuid, true);
+            PwEntry entryToUpdate = BrowserAccess.FindEntry(chosenDB, pwuuid);
             if (entryToUpdate == null)
                 throw new Exception("oldLoginUUID could not be resolved to an existing entry.");
 
@@ -501,18 +501,17 @@ namespace KeePassFerry
             if (!EnsureDBisOpen()) return null;
 
             PwUuid pwuuid = new PwUuid(MemUtil.HexStringToByteArray(uuid));
-            PwGroup rootGroup = GetRootPwGroup(_host.Database);
 
             try
             {
-                PwEntry thisEntry = rootGroup.FindEntry(pwuuid, true);
+                PwEntry thisEntry = BrowserAccess.FindEntry(_host.Database, pwuuid);
                 if (thisEntry != null && thisEntry.ParentGroup != null)
                 {
                     output = GetGroupFromPwGroup(thisEntry.ParentGroup);
                     return output;
                 }
 
-                PwGroup thisGroup = rootGroup.FindGroup(pwuuid, true);
+                PwGroup thisGroup = BrowserAccess.FindGroup(_host.Database, pwuuid);
                 if (thisGroup != null && thisGroup.ParentGroup != null)
                 {
                     output = GetGroupFromPwGroup(thisGroup.ParentGroup);
@@ -524,7 +523,7 @@ namespace KeePassFerry
                 return null;
             }
 
-            output = GetGroupFromPwGroup(rootGroup);
+            output = GetGroupFromPwGroup(_host.Database.RootGroup);
             return output;
         }
 
@@ -535,7 +534,7 @@ namespace KeePassFerry
         [JsonRpcMethod]
         public Group GetRoot()
         {
-            return GetGroupFromPwGroup(GetRootPwGroup(_host.Database));
+            return GetGroupFromPwGroup(_host.Database.RootGroup);
         }
 
         [JsonRpcMethod]
@@ -664,11 +663,11 @@ namespace KeePassFerry
 
                 PwUuid pwuuid = new PwUuid(MemUtil.HexStringToByteArray(uuid));
 
-                PwGroup matchedGroup = _host.Database.RootGroup.FindGroup(pwuuid, true);
+                PwGroup matchedGroup = BrowserAccess.FindGroup(_host.Database, pwuuid);
 
                 if (matchedGroup == null)
                     throw new Exception(
-                        "Could not find the group shared with the browser. Has it been deleted? Share another group and try again.");
+                        "Could not find the group.");
 
                 groups = new Group[1];
                 groups[0] = GetGroupFromPwGroup(matchedGroup);
@@ -762,7 +761,7 @@ namespace KeePassFerry
                 //foreach DB...
                 foreach (PwDatabase db in dbs)
                 {
-                    PwEntry matchedLogin = GetRootPwGroup(db).FindEntry(pwuuid, true);
+                    PwEntry matchedLogin = BrowserAccess.FindEntry(db, pwuuid);
 
                     // Wie die Suche nach Adressen: Einträge im Papierkorb gibt es für den Browser nicht mehr
                     if (matchedLogin == null || EntryIsInRecycleBin(matchedLogin, db))
@@ -782,7 +781,7 @@ namespace KeePassFerry
                     PwObjectList<PwEntry> output =
                         new PwObjectList<PwEntry>();
 
-                    PwGroup searchGroup = GetRootPwGroup(db);
+                    PwGroup searchGroup = db.RootGroup;
                     SearchParameters sp = new SearchParameters();
                     sp.ComparisonMode = StringComparison.InvariantCultureIgnoreCase;
                     sp.SearchString = freeTextSearch;
@@ -794,7 +793,7 @@ namespace KeePassFerry
 
                     foreach (PwEntry pwe in output)
                     {
-                        if (IsHiddenExpired(pwe)) continue;
+                        if (IsHiddenExpired(pwe) || BrowserAccess.IsBlockedByGroup(pwe)) continue;
                         Entry kpe = (Entry)GetEntryFromPwEntry(pwe, MatchAccuracy.None, true, db);
                         if (kpe != null)
                         {
@@ -834,7 +833,7 @@ namespace KeePassFerry
                     PwObjectList<PwEntry> output =
                         new PwObjectList<PwEntry>();
 
-                    PwGroup searchGroup = GetRootPwGroup(db);
+                    PwGroup searchGroup = db.RootGroup;
                     output = searchGroup.GetEntries(true);
                     List<string> configErrors = new List<string>(1);
 
@@ -844,7 +843,7 @@ namespace KeePassFerry
                         string entryUserName = pwe.Strings.ReadSafe(PwDefs.UserNameField);
                         entryUserName =
                             References.Resolve(pwe, entryUserName, db);
-                        if (EntryIsInRecycleBin(pwe, db) || IsHiddenExpired(pwe))
+                        if (EntryIsInRecycleBin(pwe, db) || IsHiddenExpired(pwe) || BrowserAccess.IsBlockedByGroup(pwe))
                             continue; // ignore if it's in the recycle bin (or expired and hidden)
 
                         EntryConfigv2 conf =
@@ -1004,13 +1003,13 @@ namespace KeePassFerry
             // find the database
             PwDatabase chosenDb = SelectDatabase(dbFileName);
 
-            PwGroup parentGroup = GetRootPwGroup(chosenDb); // if in doubt we'll stick it in the root folder
+            PwGroup parentGroup = chosenDb.RootGroup; // if in doubt we'll stick it in the root folder
 
             if (!string.IsNullOrEmpty(parentUuid))
             {
                 PwUuid pwuuid = new PwUuid(MemUtil.HexStringToByteArray(parentUuid));
 
-                PwGroup matchedGroup = GetRootPwGroup(chosenDb).FindGroup(pwuuid, true);
+                PwGroup matchedGroup = BrowserAccess.FindGroup(chosenDb, pwuuid);
 
                 if (matchedGroup != null)
                     parentGroup = matchedGroup;
@@ -1066,7 +1065,7 @@ namespace KeePassFerry
             PwDatabase chosenDb = SelectDatabase(dbFileName);
 
             PwUuid pwuuid = new PwUuid(MemUtil.HexStringToByteArray(oldLoginUuid));
-            PwEntry entryToUpdate = GetRootPwGroup(chosenDb).FindEntry(pwuuid, true);
+            PwEntry entryToUpdate = BrowserAccess.FindEntry(chosenDb, pwuuid);
             if (entryToUpdate == null)
                 throw new Exception("oldLoginUUID could not be resolved to an existing entry.");
 
@@ -1230,7 +1229,7 @@ namespace KeePassFerry
 
                 foreach (PwDatabase db in dbs)
                 {
-                    PwEntry matchedLogin = GetRootPwGroup(db).FindEntry(pwuuid, true);
+                    PwEntry matchedLogin = BrowserAccess.FindEntry(db, pwuuid);
 
                     // Wie die Suche nach Adressen: Einträge im Papierkorb gibt es für den Browser nicht mehr
                     if (matchedLogin == null || EntryIsInRecycleBin(matchedLogin, db))
@@ -1250,7 +1249,7 @@ namespace KeePassFerry
                     PwObjectList<PwEntry> output =
                         new PwObjectList<PwEntry>();
 
-                    PwGroup searchGroup = GetRootPwGroup(db);
+                    PwGroup searchGroup = db.RootGroup;
                     SearchParameters sp = new SearchParameters();
                     sp.ComparisonMode = StringComparison.InvariantCultureIgnoreCase;
                     sp.SearchString = freeTextSearch;
@@ -1301,7 +1300,7 @@ namespace KeePassFerry
                     PwObjectList<PwEntry> output =
                         new PwObjectList<PwEntry>();
 
-                    PwGroup searchGroup = GetRootPwGroup(db);
+                    PwGroup searchGroup = db.RootGroup;
                     output = searchGroup.GetEntries(true);
                     List<string> configErrors = new List<string>(1);
 
@@ -1311,7 +1310,7 @@ namespace KeePassFerry
                         string entryUserName = pwe.Strings.ReadSafe(PwDefs.UserNameField);
                         entryUserName =
                             References.Resolve(pwe, entryUserName, db);
-                        if (EntryIsInRecycleBin(pwe, db) || IsHiddenExpired(pwe))
+                        if (EntryIsInRecycleBin(pwe, db) || IsHiddenExpired(pwe) || BrowserAccess.IsBlockedByGroup(pwe))
                             continue; // ignore if it's in the recycle bin (or expired and hidden)
 
                         EntryConfigv2 conf =

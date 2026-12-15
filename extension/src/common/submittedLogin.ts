@@ -1,5 +1,3 @@
-import { FerryURL } from "./FerryURL";
-import { sameSite } from "./relatedDomains";
 
 /*
 submittedLogin.ts: Abgeschickte Anmeldedaten mit den Einträgen der Seite vergleichen.
@@ -41,7 +39,7 @@ export function isMasked(value: string): boolean {
     return /^[*•●∙·]+$/.test(value);
 }
 
-function sameUsername(a: string, b: string): boolean {
+export function sameUsername(a: string, b: string): boolean {
     return (a ?? "").toLowerCase() === (b ?? "").toLowerCase();
 }
 
@@ -55,16 +53,6 @@ export function usernameMatches(typed: string, entryUsername: string): boolean {
     return !t.includes("@") && e.includes("@") && e.slice(0, e.indexOf("@")) === t;
 }
 
-// Erledigt eine neue Anmeldung ein noch offenes Angebot (z. B. für ein vertipptes Passwort)? Ja auf derselben Website
-// mit demselben Benutzer; fehlt der Benutzername auf einer Seite (mehrstufige Anmeldung), zählt die Website allein
-export function supersedesSubmission(
-    previous: { url: string; username: string },
-    current: { url: string; username: string }
-): boolean {
-    const domain = (url: string) => FerryURL.fromString(url ?? "")?.domainOrIPAddress;
-    if (!sameSite(domain(previous.url), domain(current.url))) return false;
-    return !previous.username || !current.username || sameUsername(previous.username, current.username);
-}
 
 export function matchSubmittedLogin(
     fields: { type: string; value: string }[],

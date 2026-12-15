@@ -36,10 +36,11 @@ namespace KeePassFerry
         // version information
         public static readonly Version PluginVersion = new Version(2, 0, 2);
 
-        // KeePass prüft hier auf neue Plugin-Versionen (Zeile "KeePassFerry:1.2.3", wie der AssemblyTitle)
+        // KeePass prüft hier auf neue Plugin-Versionen (Zeile "KeePassFerry:1.2.3", wie der AssemblyTitle); mit
+        // "Auch Vorabversionen anbieten" in version-prerelease.txt
         public override string UpdateUrl
         {
-            get { return "https://raw.githubusercontent.com/KeePassFerry/KeePassFerry/main/version.txt"; }
+            get { return FerryUpdater.VersionUrl; }
         }
 
         private BackgroundWorker _BackgroundWorker; // used to invoke main thread from other threads
@@ -99,7 +100,8 @@ namespace KeePassFerry
 
                 // KeePass-Update-Prüfung: version.txt ist mit dem Release-Schlüssel signiert (signing/sign-version.ps1);
                 // unsignierte oder veränderte Dateien zeigt KeePass als Fehler statt einer falschen Version
-                UpdateCheckEx.SetFileSigKey(UpdateUrl, FerryReleaseKey.PublicKeyXml);
+                UpdateCheckEx.SetFileSigKey(FerryUpdater.StableVersionUrl, FerryReleaseKey.PublicKeyXml);
+                UpdateCheckEx.SetFileSigKey(FerryUpdater.PrereleaseVersionUrl, FerryReleaseKey.PublicKeyXml);
 
                 _BackgroundWorker = new BackgroundWorker();
                 _BackgroundWorker.WorkerReportsProgress = true;
@@ -730,9 +732,13 @@ Technical detail: " + ex.Message);
             int accuracyChanges = MatchAccuracySettings.ImportOnce(openedDb);
             if (accuracyChanges > 0 && RPCService != null)
                 RPCService.PluginDiag("plugin genauigkeit übernommen {\"aenderungen\":" + accuracyChanges + "}");
-            if (keeImported)
+            // Einmalig: frühere Freigabe genau einer Gruppe in Sperren je Gruppe/Eintrag umwandeln (gleiche Sichtbarkeit)
+            int migrated = BrowserAccess.MigrateSharedGroup(openedDb);
+            if (migrated >= 0 && RPCService != null)
+                RPCService.PluginDiag("plugin freigabe umgestellt {\"gesperrt\":" + migrated + "}");
+            if (keeImported || migrated >= 0)
             {
-                if (RPCService != null) RPCService.PluginDiag("plugin kee-import " + importSummary);
+                if (keeImported && RPCService != null) RPCService.PluginDiag("plugin kee-import " + importSummary);
                 if (!wasModified)
                     _host.MainWindow.BeginInvoke(new MethodInvoker(delegate
                     {

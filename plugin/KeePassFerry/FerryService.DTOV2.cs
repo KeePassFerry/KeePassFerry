@@ -132,7 +132,7 @@ namespace KeePassFerry
                 if (fullDetail && noDetail)
                     throw new ArgumentException("Don't be silly");
 
-                PwGroup pwg = GetRootPwGroup(pwd);
+                PwGroup pwg = pwd.RootGroup;
                 Group2 rt = GetGroup2FromPwGroup(pwg);
                 if (fullDetail)
                     rt.ChildEntries = (Entry2[])GetChildEntries2(pwd, pwg, fullDetail, urlRequired);
@@ -277,7 +277,7 @@ namespace KeePassFerry
 
                 foreach (PwEntry pwe in output)
                 {
-                    if (EntryIsInRecycleBin(pwe, pwd) || IsHiddenExpired(pwe))
+                    if (EntryIsInRecycleBin(pwe, pwd) || IsHiddenExpired(pwe) || BrowserAccess.IsBlockedByGroup(pwe))
                         continue; // ignore if it's in the recycle bin (or expired and hidden)
 
                     if (urlRequired && string.IsNullOrEmpty(pwe.Strings.ReadSafe("URL")))
@@ -329,8 +329,8 @@ namespace KeePassFerry
 
             foreach (PwGroup pwg in output)
             {
-                if (pwd.RecycleBinUuid.Equals(pwg.Uuid))
-                    continue; // ignore if it's the recycle bin
+                if (pwd.RecycleBinUuid.Equals(pwg.Uuid) || BrowserAccess.IsGroupHiddenItself(pwg))
+                    continue; // Papierkorb und für den Browser gesperrte Gruppen
 
                 Group2 kpg = GetGroup2FromPwGroup(pwg);
 

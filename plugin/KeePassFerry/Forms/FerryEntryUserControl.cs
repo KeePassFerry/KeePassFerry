@@ -55,9 +55,23 @@ namespace KeePassFerry.Forms
             // Datenleck-Prüfung für diesen Eintrag (Ausnahme im Feld wie HIBP Offline Check; gilt mit dem Speichern)
             _checkHibp = new CheckBox { AutoSize = true, Text = FerryText.T("Passwort auf Datenlecks prüfen", "Check password for data breaches") };
             tabPage1.Controls.Add(_checkHibp);
+            _blockedNote = new Label { AutoSize = true, Visible = false, ForeColor = SystemColors.GrayText };
+            tabPage1.Controls.Add(_blockedNote);
+            // Gesperrte übergeordnete Gruppe: eigene Einstellung bleibt sichtbar, gilt aber erst wieder, wenn die Gruppe frei ist
+            PwGroup blocking = BrowserAccess.BlockingGroup(_entry.ParentGroup);
+            if (blocking != null)
+            {
+                _blockedNote.Text = FerryText.T(
+                    "Zugriff verweigert durch übergeordnete Gruppe „" + blocking.Name + "“. Die Einstellung dieses Eintrags bleibt erhalten und wird wieder wirksam, sobald der Zugriff für „" + blocking.Name + "“ zugelassen ist.",
+                    "Access denied by parent group \"" + blocking.Name + "\". The setting of this entry is kept and takes effect again once access is allowed for \"" + blocking.Name + "\".");
+                _blockedNote.Visible = true;
+                _blockedByGroup = true;
+            }
         }
 
         private readonly CheckBox _checkHibp;
+        private readonly Label _blockedNote;
+        private readonly bool _blockedByGroup;
 
         // Erst nach dem Laden schreiben: Beim Füllen der Steuerelemente lösen deren Ereignisse aus, ohne dass der
         // Benutzer etwas geändert hat (sonst bekäme jeder geöffnete Eintrag eigene Einstellungen)
@@ -75,9 +89,9 @@ namespace KeePassFerry.Forms
             }
         }
         
-        private void checkBoxHideFromFerry_CheckedChanged(object sender, EventArgs e)
+        private void checkBoxOfferInBrowser_CheckedChanged(object sender, EventArgs e)
         {
-            if (checkBoxHideFromFerry.Checked)
+            if (!checkBoxOfferInBrowser.Checked)
             {
                 var list = _conf.MatcherConfigs.ToList();
                 if (list.All(emc => emc.MatcherType != EntryMatcherType.Hide))
@@ -135,7 +149,7 @@ namespace KeePassFerry.Forms
             }
             if (_conf.Fields == null || _conf.Fields.Length <= 2) tabControl1.TabPages.Remove(tabPage3);
 
-            checkBoxHideFromFerry.CheckedChanged += checkBoxHideFromFerry_CheckedChanged;
+            checkBoxOfferInBrowser.CheckedChanged += checkBoxOfferInBrowser_CheckedChanged;
 
             // Datenleck-Prüfung: an, außer der Eintrag ist ausgenommen; nur bedienbar, wenn die Prüfung für diese
             // Datenbank eingeschaltet ist (sonst mit Hinweis, wo)
@@ -149,7 +163,12 @@ namespace KeePassFerry.Forms
                     "Die Datenleck-Prüfung ist für diese Datenbank aus. Einschalten: Extras → KeePassFerry-Optionen.",
                     "Breach checking is off for this database. Turn it on in Tools → KeePassFerry options."));
 
-            if (_conf.MatcherConfigs != null && _conf.MatcherConfigs.Any(emc => emc != null && emc.MatcherType == EntryMatcherType.Hide)) { checkBoxHideFromFerry.Checked = true; }
+            // Eigene Freigabe des Eintrags. Erst lesen, dann setzen: jedes Setzen löst den Handler aus, der _conf ändert.
+            // „Checked“ zuerst auf true, damit das Abschalten die Bereiche sperrt
+            bool hiddenItself = _conf.MatcherConfigs != null && _conf.MatcherConfigs.Any(emc => emc != null && emc.MatcherType == EntryMatcherType.Hide);
+            checkBoxOfferInBrowser.Checked = true;
+            if (hiddenItself) checkBoxOfferInBrowser.Checked = false;
+            checkBoxOfferInBrowser.Enabled = !_blockedByGroup;
             var urlMc = _conf.MatcherConfigs != null ? _conf.MatcherConfigs.FirstOrDefault(emc => emc != null && emc.MatcherType == EntryMatcherType.Url) : null;
             if (urlMc == null || urlMc.UrlMatchMethod == MatchAccuracyMethod.Exact)
             {
@@ -226,10 +245,13 @@ namespace KeePassFerry.Forms
         // Knöpfe auf ihren Text verbreitern
         private void ArrangeForTranslatedTexts()
         {
-            int margin = checkBoxHideFromFerry.Height;
+            int margin = checkBoxOfferInBrowser.Height;
             int pageWidth = tabPage1.ClientSize.Width;
-            checkBoxHideFromFerry.Location = new Point(margin, margin);
-            _checkHibp.Location = new Point(margin, checkBoxHideFromFerry.Bottom + margin / 2);
+            checkBoxOfferInBrowser.Location = new Point(margin, margin);
+            _blockedNote.Location = new Point(margin + margin, checkBoxOfferInBrowser.Bottom + margin / 4);
+            _blockedNote.MaximumSize = new Size(pageWidth - 3 * margin, 0);
+            int below = _blockedByGroup ? _blockedNote.Bottom : checkBoxOfferInBrowser.Bottom;
+            _checkHibp.Location = new Point(margin, below + margin / 2);
             groupBox1.Location = new Point(margin, _checkHibp.Bottom + margin);
             groupBox1.Width = pageWidth - 2 * margin;
             FerryLayout.LabelColumn(margin, margin / 2, 0, label3, comboBoxAutoFill, label4, comboBoxAutoSubmit);

@@ -1,3 +1,4 @@
+import "../common/psl";
 import { MatchedLoginsPanel } from "./MatchedLoginsPanel";
 import "../common/ferry-ui.css";
 import { ferryVuetifyOptions } from "../common/ferryTheme";

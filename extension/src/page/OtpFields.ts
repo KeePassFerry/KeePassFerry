@@ -1,3 +1,4 @@
+import { timeWork } from "./pageLoad";
 import { Port } from "../common/port";
 import { Action } from "../common/Action";
 import type { AddonMessage } from "../common/AddonMessage";
@@ -401,7 +402,7 @@ export class OtpFields {
     };
 
     private scan() {
-        const setupReported = this.scanSetup();
+        const setupReported = timeWork("zwei-faktor einrichtung", () => this.scanSetup());
         const target = findOtpTarget();
         diagScan(target);
         if (!target) return;

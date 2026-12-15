@@ -28,8 +28,12 @@ jobs:
           $hostV = ([xml](Get-Content host/KeePassFerryHost/KeePassFerryHost.csproj -Raw)).Project.PropertyGroup.Version
           "package.json=$pkg AssemblyInfo=$asm Host=$hostV"
           if ($pkg -ne $asm -or $pkg -ne $hostV) { throw "Versionen stimmen nicht überein" }
-          # Update-Prüfung von KeePass liest version.txt aus main
-          if (-not (Select-String version.txt -Pattern "^KeePassFerry:$([regex]::Escape($pkg))$" -Quiet)) { throw "version.txt nennt nicht $pkg" }
+          # Update-Prüfung von KeePass liest version.txt aus main; Vorabversion: nur version-prerelease.txt nennt sie
+          $line = "^KeePassFerry:$([regex]::Escape($pkg))$"
+          $stable = Select-String version.txt -Pattern $line -Quiet
+          $pre = (Test-Path version-prerelease.txt) -and (Select-String version-prerelease.txt -Pattern $line -Quiet)
+          if (-not $stable -and -not $pre) { throw "Weder version.txt noch version-prerelease.txt nennt $pkg" }
+          "PRERELEASE=$(if ($stable) { 'false' } else { 'true' })" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           if ("${{ github.ref_type }}" -eq "tag") {
             $tag = "${{ github.ref_name }}".TrimStart("v")
             if ($tag -ne $pkg) { throw "Tag v$tag passt nicht zur Version $pkg" }
@@ -114,6 +118,24 @@ jobs:
           $manifest | ConvertTo-Json -Depth 20 | Set-Content "$ext/manifest.json" -Encoding utf8NoBOM
           New-Item -ItemType Directory -Force "$out/store" | Out-Null
           Compress-Archive -Path "$ext/*" -DestinationPath "$out/store/KeePassFerry-Store-$env:VERSION.zip"
+
+      # Store-Paket für den versteckten Eintrag "KeePassFerry Prerelease" (Chrome/Edge), bei jedem Release: Wird eine
+      # Vorabversion freigegeben, ist alles schon gebaut und signiert
+      - name: Prerelease-Paket
+        shell: pwsh
+        run: |
+          Push-Location extension
+          npm run build-chrome:prerelease
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Pop-Location
+          $pre = "release/prerelease"
+          Copy-Item extension/extension $pre -Recurse
+          Get-ChildItem $pre -Recurse -Filter *.map | Remove-Item
+          $manifest = Get-Content "$pre/manifest.json" -Raw | ConvertFrom-Json
+          if ($manifest.name -ne "__MSG_extNamePrerelease__") { throw "Prerelease-Build ohne eigenen Namen" }
+          $manifest.PSObject.Properties.Remove("key")
+          $manifest | ConvertTo-Json -Depth 20 | Set-Content "$pre/manifest.json" -Encoding utf8NoBOM
+          Compress-Archive -Path "$pre/*" -DestinationPath "release/store/KeePassFerry-Prerelease-Store-$env:VERSION.zip"
 
       # Eigener Build für Firefox (Gecko-ID, Event-Page statt Service Worker); nur für addons.mozilla.org,
       # denn Firefox installiert nur von Mozilla signierte Add-ons dauerhaft
@@ -208,6 +230,7 @@ jobs:
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3
         with:
           draft: true
+          prerelease: ${{ env.PRERELEASE == 'true' }}
           name: KeePassFerry ${{ env.VERSION }}
           body_path: release/NOTES.md
           files: |

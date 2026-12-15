@@ -12,8 +12,10 @@ const urlStringHost1 = "https://www.example.com";
 const exampleEntryUUID1 = "1111";
 const exampleEntryUUID2 = "2222";
 
-beforeEach(() => {
+beforeEach(async () => {
     vi.resetModules();
+    // Domainliste nach dem Zurücksetzen der Module neu anmelden (wie im Hintergrund)
+    await import("../common/psl");
 });
 
 it("resolved site config returns matching uuid with Domain preference set", async () => {

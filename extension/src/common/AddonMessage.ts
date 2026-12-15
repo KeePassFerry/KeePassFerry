@@ -53,6 +53,8 @@ export interface AddonMessage {
     editEntryInPopup?: { uuid: string; DBfilename: string };
     loginsFound?: boolean;
     initialState?: FerryState;
+    // Domain des Frames (Public Suffix List nur im Hintergrund)
+    pageDomain?: { host: string; domain: string };
     resetState?: FerryState;
     mutation?: Mutation;
     url?: string;

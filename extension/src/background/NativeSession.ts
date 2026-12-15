@@ -27,7 +27,7 @@ export interface NativeSessionCallbacks {
     onClose: () => void;
     onMessage: (obj: any) => void;
     onPairingCode: (code: string) => void;
-    onProblem: (kind: "denied" | "needsUnlock" | "serverKeyChanged" | "pairingNeedsUpdate" | "error") => void;
+    onProblem: (kind: "denied" | "needsUnlock" | "serverKeyChanged" | "pairingNeedsUpdate" | "otherChannel" | "error") => void;
     clientFeatures: () => string[];
 }
 
@@ -92,6 +92,9 @@ export class NativeSessionManager {
     public unregisterCallback(requestId: number) {
         delete this.callbacks[requestId];
     }
+
+    // KeePass ist auf den anderen Kanal eingestellt (Vorabversion ↔ normale Erweiterung)
+    private otherChannel = false;
 
     startup() {
         // Wurde die Kopplung vor einem Neustart des Service Workers gestoppt, nicht von selbst erneut fragen
@@ -204,6 +207,7 @@ export class NativeSessionManager {
             onReady: features => {
                 if (this.channel !== channel) return;
                 this.pendingPairingCode = null;
+                this.otherChannel = false;
                 this.setPairingStopped(null, 0);
                 FerryLog.info("Secure channel to KeePass established");
                 this.keePassConnected = true;
@@ -234,6 +238,11 @@ export class NativeSessionManager {
                     // Möglicher Angriff oder neu eingerichtetes KeePass: nicht automatisch weiterverbinden
                     this.connectionProhibitedUntil = new Date(Date.now() + 24 * 3600 * 1000);
                     this.cb.onProblem("serverKeyChanged");
+                } else if (reason.includes("OTHER_CHANNEL")) {
+                    // KeePass nimmt die andere Erweiterung (Vorabversion ↔ normale): stumm bleiben, ab und zu nachsehen
+                    this.otherChannel = true;
+                    this.connectionProhibitedUntil = new Date(Date.now() + 30000);
+                    this.cb.onProblem("otherChannel");
                 } else if (reason.includes("PAIRING_NEEDS_PLUGIN_UPDATE")) {
                     // Erst nach einem Plugin-Update erneut versuchen (KeePass-Neustart verbindet ohnehin neu)
                     this.connectionProhibitedUntil = new Date(Date.now() + 10 * 60 * 1000);
@@ -345,8 +354,10 @@ export class NativeSessionManager {
             // Handshake läuft, KeePass hat noch nicht geantwortet (z. B. wartet auf die Entsperr-Abfrage)
             connecting: !this.isActive() && this.channel !== null && !this.pendingPairingCode,
             pairingRetryAt: this.pairingRetryAt > Date.now() ? this.pairingRetryAt : 0,
-            blockedUntil: this.pairingStopped ? 0 : this.connectionProhibitedUntil.getTime() > Date.now() ? this.connectionProhibitedUntil.getTime() : 0,
-            hostError: this.lastHostError
+            blockedUntil: this.pairingStopped || this.otherChannel ? 0
+                : this.connectionProhibitedUntil.getTime() > Date.now() ? this.connectionProhibitedUntil.getTime() : 0,
+            hostError: this.lastHostError,
+            otherChannel: this.otherChannel
         };
     }
 

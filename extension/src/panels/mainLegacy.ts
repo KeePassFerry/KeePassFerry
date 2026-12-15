@@ -1,3 +1,4 @@
+import "../common/psl";
 import { MatchedLoginsPanel } from "./MatchedLoginsPanel";
 import { FrameState } from "../common/FrameState";
 import { Action } from "../common/Action";

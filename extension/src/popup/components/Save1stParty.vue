@@ -97,8 +97,11 @@
                 v-if="editingExisting" ref="addition"
                 :uuid="saveState.newEntry.uuid" :db-file-name="saveState.newEntry.database.fileName"
                 :title="saveState.newEntry.title" :not-created-yet="!!createOnSave" :page-fields="pageFields"
-                :removed-page-fields="pendingRemoval" @changed="additionsChanged = $event"
+                :removed-page-fields="pendingRemoval" @changed="additionsChanged = $event" @editing="additionEditing = $event"
                 @page-field-changed="fieldValueChanged" @page-field-toggled="fieldDeleted({ uuid: $event })"
+                @page-field-linked="fieldLinked"
+                @stored-field-renamed="storedFieldRenamed"
+                @page-field-discarded="pageFieldDiscarded"
                 @stored-field-toggled="storedFieldToggled" />
         </div>
         <!-- Eintrag löschen: nur in den Papierkorb von KeePass. Die Rückfrage steht als Kasten an der Stelle der
@@ -133,16 +136,16 @@
             <v-btn variant="text" @click="cancel">
                 {{ $i18n("cancel") }}
             </v-btn>
-            <v-btn v-if="!loading && !editingExisting && !skipWhere" color="primary" variant="flat" @click="nextClicked">
+            <v-btn v-if="!loading && !editingExisting && !skipWhere" color="primary" variant="flat" :disabled="additionEditing" @click="nextClicked">
                 {{ $i18n("next") }}
             </v-btn>
-            <v-btn v-if="!loading && !editingExisting && skipWhere" color="primary" variant="flat" @click="saveEntry">
+            <v-btn v-if="!loading && !editingExisting && skipWhere" color="primary" variant="flat" :disabled="additionEditing" @click="saveEntry">
                 {{ $i18n("save") }}
             </v-btn>
             <v-btn v-if="loading && !editingExisting" loading color="primary" variant="flat"> ......... </v-btn>
             <v-btn
                 v-if="editingExisting"
-                :disabled="!hasChanges || (showURLMismatchWarning && !differentSiteConfirmation)"
+                :disabled="!hasChanges || additionEditing || (showURLMismatchWarning && !differentSiteConfirmation)"
                 :loading="saving" color="primary" variant="flat" @click="saveAll">
                 {{ $i18n("save") }}
             </v-btn>
@@ -158,6 +161,7 @@ import { Entry } from "../../common/model/Entry";
 import FieldEditor from "./FieldEditor.vue";
 import EntryAddition from "./EntryAddition.vue";
 import { Field } from "../../common/model/Field";
+import { sameFieldTarget } from "../../common/fieldLocators";
 import { AddonMessage } from "../../common/AddonMessage";
 import { FerryURL } from "../../common/FerryURL";
 import { TemporaryIDString, GroupSummary } from "../../common/model/GroupSummary";
@@ -205,9 +209,13 @@ export default {
         primaryFound: false,
         titleFocussed: true,
         additionsChanged: false,
+        // Formular eines Felds offen: erst "Übernehmen", dann "Speichern" (wie bei allen Feldern)
+        additionEditing: false,
         saving: false,
         // Zum Entfernen vorgemerkte Felder (uuid); entfernt wird erst beim Speichern
         pendingRemoval: [] as string[],
+        // Je verknüpftem Feld von der Seite: durch die Verknüpfung entfernte alte Zuordnungen (uuids), zum Zurücknehmen
+        linkReplaced: {} as Record<string, string[]>,
         // Nur bei createOnSave: Zielgruppe des neuen Eintrags
         targetGroup: null as { uuid: string; dbFileName: string; label: string },
         groupPickerOpen: false,
@@ -350,7 +358,7 @@ export default {
         }
     },
     async mounted() {
-        this.originalFieldCount = (this.saveState as SaveState).newEntry.fields.length;
+        this.originalFieldCount = this.storedFieldCount();
         this.originalUrls = JSON.stringify((this.saveState as SaveState).newEntry.URLs ?? []);
         chrome.tabs.query({ active: true, currentWindow: true }).then(
             tabs => {
@@ -571,7 +579,8 @@ export default {
             ];
             const newField = new Field({
                 ...originalField,
-                value: change.value
+                value: change.value,
+                ...(change.name ? { name: change.name } : {})
             });
             //TODO:5: faster deep clone
             const newFields = JSON.parse(
@@ -584,15 +593,80 @@ export default {
             });
             this.updateSaveState(updatedSaveState);
         },
+        // Von der Seite übernommenes Feld mit einem vorhandenen Stringfeld verknüpfen (leer = neues Stringfeld). War das
+        // Stringfeld schon einem Feld der Seite zugeordnet (z. B. unter alter id), wird diese Zuordnung entfernt
+        // (umgehängt); wählt man wieder ein anderes, kommt sie zurück
+        fieldLinked: function (change: { uuid: string; stringName: string; oldId?: string; oldName?: string }) {
+            const updated = JSON.parse(JSON.stringify(this.saveState)) as SaveState;
+            const all = updated.newEntry.fields as Field[];
+            const stored = all.filter(f => !f.fromPage && !isStandardField(f));
+            const before = this.linkReplaced[change.uuid] ?? [];
+            const replaced = !change.stringName
+                ? []
+                : stored
+                      .filter(f => f.name === change.stringName
+                          || (!!change.oldId && f.locators[0]?.id === change.oldId)
+                          || (!change.oldId && !!change.oldName && f.locators[0]?.name === change.oldName))
+                      .map(f => f.uuid);
+            this.pendingRemoval = [
+                ...this.pendingRemoval.filter((u: string) => !before.includes(u)),
+                ...replaced.filter(u => !this.pendingRemoval.includes(u) || before.includes(u))
+            ];
+            this.linkReplaced = { ...this.linkReplaced, [change.uuid]: replaced };
+            const fields = all.map(f =>
+                // Verknüpft: zunächst bleibt der Wert aus KeePass (leerer Wert), der der Seite wird gemerkt; gelöst: wieder der der Seite
+                f.uuid === change.uuid
+                    ? new Field({
+                        ...f,
+                        stringName: change.stringName || undefined,
+                        offeredValue: f.offeredValue ?? f.value,
+                        value: change.stringName ? "" : (f.offeredValue ?? f.value)
+                    })
+                    : f
+            );
+            updated.newEntry = new Entry({ ...updated.newEntry, fields });
+            this.updateSaveState(updated);
+        },
+        // Stringfeld in KeePass umbenannt: Felder dieses Fensters, die es nutzen, zeigen auf den neuen Namen (das folgende
+        // Aktualisieren des Eintrags legt sonst ein Feld mit dem alten Namen an)
+        storedFieldRenamed: function (change: { from: string; to: string }) {
+            const updated = JSON.parse(JSON.stringify(this.saveState)) as SaveState;
+            const fields = (updated.newEntry.fields as Field[]).map(f => {
+                if (f.fromPage && f.stringName === change.from) return new Field({ ...f, stringName: change.to });
+                if (!f.fromPage && !isStandardField(f) && f.name === change.from) return new Field({ ...f, name: change.to });
+                return f;
+            });
+            updated.newEntry = new Entry({ ...updated.newEntry, fields });
+            this.updateSaveState(updated);
+        },
+        // Hinzufügen eines Felds der Seite zurücknehmen: neues Feld fällt weg, ein bekanntes bekommt seinen alten Wert;
+        // eine durch Verknüpfen ersetzte Zuordnung kommt zurück
+        // Felder des Eintrags in KeePass: ein gerade von der Seite hinzugefügtes zählt nicht (X nimmt es wieder heraus)
+        storedFieldCount: function (): number {
+            const fields = (this.saveState as SaveState).newEntry.fields as Field[];
+            return this.editingExisting ? fields.filter(f => !f.addedFromPage).length : fields.length;
+        },
+        pageFieldDiscarded: function (uuid: string) {
+            this.fieldLinked({ uuid, stringName: "" });
+            const updated = JSON.parse(JSON.stringify(this.saveState)) as SaveState;
+            const fields = (updated.newEntry.fields as Field[])
+                .filter(f => f.uuid !== uuid || !f.addedFromPage)
+                .map(f => (f.uuid === uuid ? new Field({ ...f, value: f.resetValue, fromPage: false, offeredValue: undefined }) : f));
+            updated.newEntry = new Entry({ ...updated.newEntry, fields });
+            this.pendingRemoval = this.pendingRemoval.filter((u: string) => u !== uuid);
+            this.updateSaveState(updated);
+        },
         fieldDeleted: function (field: Partial<Field>) {
             this.pendingRemoval = this.pendingRemoval.includes(field.uuid)
                 ? this.pendingRemoval.filter((u: string) => u !== field.uuid)
                 : [...this.pendingRemoval, field.uuid];
         },
         // Unten ein gespeichertes Feld entfernt (oder zurückgenommen): seine Zuordnung zu einem Feld der Seite ebenso
-        storedFieldToggled: function (change: { name: string; removed: boolean }) {
+        storedFieldToggled: function (change: { name: string; removed: boolean; linkedId?: string; linkedName?: string }) {
+            const linked = { id: change.linkedId ?? "", name: change.linkedName ?? "" };
             const uuids = ((this.saveState as SaveState).newEntry.fields as Field[])
-                .filter(f => !f.fromPage && !isStandardField(f) && f.name === change.name)
+                .filter(f => !f.fromPage && !isStandardField(f)
+                    && (f.name === change.name || (f.inString && sameFieldTarget(f.locators[0], linked))))
                 .map(f => f.uuid);
             const others = this.pendingRemoval.filter((u: string) => !uuids.includes(u));
             this.pendingRemoval = change.removed ? [...others, ...uuids] : others;

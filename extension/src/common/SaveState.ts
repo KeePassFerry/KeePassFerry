@@ -31,5 +31,15 @@ export interface AdditionDraft {
     // Vorgemerkte neue Zeilen (Bilder als Base64 in data)
     staged: Record<string, unknown>[];
     // Vorgemerkte Änderungen vorhandener Zeilen
-    changes: { key: string; removed?: boolean; newValue?: string; newProtect?: boolean }[];
+    changes: { key: string; removed?: boolean; newValue?: string; newProtect?: boolean; newName?: string; unlink?: boolean }[];
+    // Offenes Stift-Formular einer Zeile mit seinen Eingaben
+    edit?: {
+        key: string;
+        value: string;
+        link: string;
+        name: string;
+        protect: boolean;
+        unlink?: boolean;
+        fromAdd?: boolean;
+    } | null;
 }

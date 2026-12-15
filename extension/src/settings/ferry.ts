@@ -17,6 +17,7 @@ type Status = {
     pairingRetryAt?: number;
     blockedUntil: number;
     hostError: string;
+    otherChannel?: boolean;
     databases: string[];
     pluginVersion?: string;
     pluginOutdated?: boolean;
@@ -187,7 +188,7 @@ async function refreshStatus() {
         d = $STR("ferry_status_blocked_hint");
     } else {
         tone = "off";
-        [t, d] = offlineTexts(s.hostError).map(key => $STR(key));
+        [t, d] = offlineTexts(s.hostError, s.otherChannel).map(key => $STR(key));
     }
     // KeePass gerade verbunden und entsperrt (z. B. nach dem Neuladen der Erweiterung): Plugin-Einstellungen neu lesen
     const ready = !!s?.connected && !s?.pluginOutdated && (s?.databases?.length ?? 0) > 0;

@@ -1,3 +1,4 @@
+import "../common/psl";
 import { diag, watchDiagSwitch } from "./ferryDiag";
 import { getOtpSetupForPopup, getOtpSetupSummary, applyOtpSetup, createOtpEntry, forgetOtpSetup, setOtpSetupViewing } from "./otpSetup";
 import { parseOtpauth } from "../common/otpauth";
@@ -399,6 +400,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
                 return result;
             });
             break;
+        case "renameEntryField":
+            work = ferry.rpc.renameEntryField(msg.uuid, msg.dbFileName, msg.name ?? "", msg.newName ?? "");
+            break;
         case "setEntryFieldProtection":
             work = ferry.rpc.setEntryFieldProtection(msg.uuid, msg.dbFileName, msg.name ?? "", !!msg.protect);
             break;
@@ -488,7 +492,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             return;
     }
     // Änderungen an Einträgen aus dem Popup: Ansicht und Seitentreffer auffrischen
-    if (["setTotp", "addEntryText", "updateEntryText", "removeEntryExtra", "addImageAttachment", "applyOtpSetup", "setHibpExcluded"].includes(request)) {
+    if (["setTotp", "addEntryText", "updateEntryText", "renameEntryField", "removeEntryExtra", "addImageAttachment", "applyOtpSetup", "setHibpExcluded"].includes(request)) {
         work = work.then(async result => {
             await ferry.refreshAfterEntryChange();
             return result;

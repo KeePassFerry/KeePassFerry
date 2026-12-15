@@ -116,7 +116,8 @@ import Save1stParty from "./components/Save1stParty.vue";
 import { SearcherAll } from "../common/SearcherAll";
 import { configManager } from "../common/ConfigManager";
 import { supplementEntryState } from "./supplementEntryState";
-import { requestAddition } from "./extras";
+import { requestAddition, requestExtraEdit } from "./extras";
+import { sameFieldTarget } from "../common/fieldLocators";
 import { SaveState } from "../common/SaveState";
 import { Entry } from "../common/model/Entry";
 import type { Field } from "../common/model/Field";
@@ -308,6 +309,13 @@ export default {
             updated.pendingCreate = isNew ? { kind: "selection", tabId } : null;
             updated.additionDraft = null;
             if (!field) requestAddition(entry.uuid, this.setup.text);
+            // Übernommenes Feld gleich im Formular zeigen (Wert, "Wert aus"); gespeichert wird erst nach "Übernehmen"
+            const added = field
+                ? target.fields.find(f => f.fromPage && (f.uuid === field.uuid || sameFieldTarget(f.locators[0], field.locators[0])))
+                : null;
+            if (added) requestExtraEdit(entry.uuid, "page:" + added.uuid);
+            // Feld gibt es mit demselben Wert schon im Eintrag: dessen Formular öffnen
+            else if (field) requestExtraEdit(entry.uuid, "loc:" + JSON.stringify([field.locators[0]?.id ?? "", field.locators[0]?.name ?? ""]));
             this.updateSaveState(updated);
             this.editing = true;
         },

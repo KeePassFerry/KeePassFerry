@@ -28,7 +28,7 @@ namespace KeePassFerry
             PwDatabase db = SelectDatabase(dbFileName);
             if (db == null) return null;
 
-            PwEntry entry = GetRootPwGroup(db).FindEntry(new PwUuid(MemUtil.HexStringToByteArray(uuid)), true);
+            PwEntry entry = BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)));
             if (entry == null || !Totp.HasTotp(entry)) return null;
 
             return Totp.Compute(entry, db, DateTime.UtcNow);
@@ -73,7 +73,7 @@ namespace KeePassFerry
             PwDatabase db = SelectDatabase(dbFileName);
             PwEntry entry = (db == null || string.IsNullOrEmpty(uuid))
                 ? null
-                : GetRootPwGroup(db).FindEntry(new PwUuid(MemUtil.HexStringToByteArray(uuid)), true);
+                : BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)));
             if (entry == null)
                 return new SetTotpResult { status = "notfound" };
 
@@ -136,7 +136,7 @@ namespace KeePassFerry
 
             PwDatabase db = SelectDatabase(dbFileName);
             if (db == null) return null;
-            PwEntry entry = GetRootPwGroup(db).FindEntry(new PwUuid(MemUtil.HexStringToByteArray(uuid)), true);
+            PwEntry entry = BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)));
             if (entry == null) return null;
 
             string name;
@@ -338,6 +338,60 @@ namespace KeePassFerry
         }
 
         /// <summary>
+        /// Benennt ein vorhandenes eigenes Feld um; Formularfelder, die ihren Wert daraus holen ("Wert aus"), zeigen auf den
+        /// neuen Namen. Vorher wandert der alte Stand in die Eintragshistorie. Standard- und interne Felder bleiben unberührt,
+        /// ein schon vorhandener Name wird nicht überschrieben.
+        /// </summary>
+        [JsonRpcMethod]
+        public bool RenameEntryField(string uuid, string dbFileName, string name, string newName)
+        {
+            if (!EnsureDBisOpen()) return false;
+            PwDatabase db;
+            PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
+            if (entry == null) return false;
+            if (!RenameString(entry, name, newName, db)) return false;
+            entry.Touch(true);
+            _host.MainWindow.BeginInvoke(new dlgSaveDB(saveDB), db);
+            return true;
+        }
+
+        /// <summary>Entfernt ein eigenes Feld samt der Formularfelder, die ihren Wert daraus holen ("Wert aus").</summary>
+        internal static void RemoveString(PwEntry entry, string name)
+        {
+            entry.Strings.Remove(name);
+            var conf = entry.GetFerryConfigNormalised(MatchAccuracySettings.Default);
+            if (conf == null || conf.Fields == null || !conf.Fields.Any(f => f != null && f.ValuePath == name)) return;
+            conf.Fields = conf.Fields.Where(f => f == null || f.ValuePath != name).ToArray();
+            entry.SetFerryConfig(conf);
+        }
+
+        internal static bool RenameString(PwEntry entry, string name, string newName, PwDatabase db)
+        {
+            newName = (newName ?? "").Trim();
+            if (string.IsNullOrEmpty(name) || newName.Length == 0 || name == newName) return false;
+            if (IsReservedStringName(name) || IsReservedStringName(newName)) return false;
+            ProtectedString old = entry.Strings.Get(name);
+            if (old == null || entry.Strings.GetKeys().Any(k => k.Equals(newName, StringComparison.OrdinalIgnoreCase)
+                && !k.Equals(name, StringComparison.OrdinalIgnoreCase))) return false;
+
+            if (db != null) entry.CreateBackup(db);
+            entry.Strings.Remove(name);
+            entry.Strings.Set(newName, old);
+            var conf = entry.GetFerryConfigNormalised(MatchAccuracySettings.Default);
+            if (conf != null && conf.Fields != null && conf.Fields.Any(f => f != null && f.ValuePath == name))
+            {
+                foreach (Field f in conf.Fields)
+                {
+                    if (f == null || f.ValuePath != name) continue;
+                    f.ValuePath = newName;
+                    if (f.Name == name) f.Name = newName;
+                }
+                entry.SetFerryConfig(conf);
+            }
+            return true;
+        }
+
+        /// <summary>
         /// Entfernt ein eigenes Textfeld (kind "field"), einen Anhang (kind "attachment"), den Zwei-Faktor-Schlüssel (kind "otp")
         /// oder den Passkey (kind "passkey") oder leert die Notizen (kind "notes"). Vorher wandert der alte Stand in die
         /// Eintragshistorie; "otp" und "passkey" nur, wenn die Datenbank sie behält (KeepsHistory). Standard- und interne Felder bleiben unberührt.
@@ -354,7 +408,7 @@ namespace KeePassFerry
             {
                 if (IsReservedStringName(name) || !entry.Strings.Exists(name)) return false;
                 entry.CreateBackup(db);
-                entry.Strings.Remove(name);
+                RemoveString(entry, name);
             }
             else if (kind == "attachment")
             {
@@ -580,7 +634,7 @@ namespace KeePassFerry
         {
             db = SelectDatabase(dbFileName);
             if (db == null || string.IsNullOrEmpty(uuid)) return null;
-            return GetRootPwGroup(db).FindEntry(new PwUuid(MemUtil.HexStringToByteArray(uuid)), true);
+            return BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)));
         }
 
         // Feldname ohne Steuerzeichen, höchstens 64 Zeichen; Standard- und interne Felder sind tabu
@@ -641,6 +695,7 @@ namespace KeePassFerry
             if (fields == null) return;
             foreach (Field field in fields)
             {
+                if (LinkToExistingString(entry, field, db)) continue;
                 if (field.ValuePath != "." || string.IsNullOrEmpty(field.Value)) continue;
                 if (field.Type != FieldType.Text && field.Type != FieldType.Password) continue;
 
@@ -655,6 +710,32 @@ namespace KeePassFerry
                 field.ValuePath = name;
                 field.Value = null;
             }
+        }
+
+        /// <summary>
+        /// Feld der Seite, das die Erweiterung mit einem vorhandenen Stringfeld verknüpft ("Wert aus"): ValuePath ist der
+        /// Name, Value der Wert der Seite. Wie bei einem wiedererkannten Feld bekommt das Stringfeld den Wert der Seite (Schutz
+        /// bleibt, Referenz schreibt ins Original); ein leerer Wert ändert nichts. Gibt es das Stringfeld nicht (mehr), wird
+        /// das Feld wie ein neues behandelt.
+        /// </summary>
+        private static bool LinkToExistingString(PwEntry entry, Field field, PwDatabase db)
+        {
+            if (field.Value == null || string.IsNullOrEmpty(field.ValuePath) || field.ValuePath == "." || PwDefs.IsStandardField(field.ValuePath))
+                return false;
+            if (field.Type != FieldType.Text && field.Type != FieldType.Password) return false;
+            string name = field.ValuePath;
+            if (IsReservedStringName(name) || !entry.Strings.Exists(name))
+            {
+                field.ValuePath = ".";
+                return false;
+            }
+            bool protect = entry.Strings.Get(name).IsProtected;
+            if (field.Value.Length > 0 && entry.Strings.ReadSafe(name) != field.Value
+                && !(db != null && References.WriteThrough(entry, name, field.Value, db, protect)))
+                entry.Strings.Set(name, new ProtectedString(protect, field.Value));
+            field.Name = name;
+            field.Value = null;
+            return true;
         }
 
         private static void MoveNewEntryFieldsToStrings(PwEntry entry)
@@ -755,7 +836,7 @@ namespace KeePassFerry
 
             PwDatabase db = SelectDatabase(dbFileName);
             if (db == null) return null;
-            PwEntry entry = GetRootPwGroup(db).FindEntry(new PwUuid(MemUtil.HexStringToByteArray(uuid)), true);
+            PwEntry entry = BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)));
             if (entry == null) return null;
 
             string name = UniqueAttachmentName(entry, SafeFileName(fileName, extension));

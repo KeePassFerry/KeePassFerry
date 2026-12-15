@@ -14,6 +14,8 @@ import { offerPasswordUpdateNotice, cancelPasswordUpdateNotice, withdrawSaveNoti
 import { OtpFields } from "./OtpFields";
 import { availableFieldKinds, describeContextTarget, fillContextTarget, fillFieldKind, fillTargetField, findTargetField, trackContextTarget } from "./fieldFill";
 import { pageDiag } from "./ferryDiagPage";
+import { addWork, markInitDone, scheduleLoadReport } from "./pageLoad";
+import { setPageDomain } from "./pageDomain";
 import { capturePageAnalysis } from "./pageAnalysis";
 import NonReactiveStore from "../store/NonReactiveStore";
 import { Mutation } from "../store/Mutation";
@@ -67,6 +69,15 @@ trackContextTarget();
 if (document.body) {
 
     inputsObserver = new MutationObserver((mutations, observer) => {
+        const observedAt = performance.now();
+        try {
+            onMutations(mutations, observer);
+        } finally {
+            addWork("seitenaenderung", performance.now() - observedAt);
+        }
+    });
+
+    function onMutations(mutations: MutationRecord[], observer: MutationObserver) {
         // Mutations inside a shadow root are not reported to observers of the
         // main document so we start observing any newly added open shadow roots.
         // This must happen even if we decide not to rescan the page right now.
@@ -124,7 +135,7 @@ if (document.body) {
                 500
             );
         }
-    });
+    }
 
     function observeShadowRoots(shadowRoots: ShadowRoot[]) {
         shadowRoots.forEach(shadowRoot =>
@@ -262,6 +273,7 @@ if (document.body) {
             if (m.initialState) {
                 store.resetTo(m.initialState);
             }
+            if (m.pageDomain) setPageDomain(m.pageDomain.host, m.pageDomain.domain);
             if (m.mutation) {
                 store.onRemoteMessage(Port.raw, m.mutation);
                 // KeePass beendet: Das Signal zum Zurücksetzen geht nur an den Vordergrund-Tab, die Verbindung erreicht jeden Tab
@@ -471,6 +483,9 @@ if (document.body) {
         passwordGenerator = undefined;
     });
 
+
+    markInitDone();
+    scheduleLoadReport();
 
     (async () => {
         await configManager.load();

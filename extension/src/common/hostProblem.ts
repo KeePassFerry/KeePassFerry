@@ -13,7 +13,12 @@ export function hostProblem(hostError: string): HostProblem {
 }
 
 // Schlüssel für Überschrift und Hinweis, wenn keine Verbindung zu KeePass besteht
-export function offlineTexts(hostError: string): [string, string] {
+export function offlineTexts(hostError: string, otherChannel = false): [string, string] {
+    if (otherChannel) {
+        return __PRERELEASE__
+            ? ["ferry_status_other_channel_stable", "ferry_status_other_channel_stable_hint"]
+            : ["ferry_status_other_channel_prerelease", "ferry_status_other_channel_prerelease_hint"];
+    }
     switch (hostProblem(hostError)) {
         case "forbidden":
             return ["ferry_status_not_allowed", "ferry_status_not_allowed_hint"];

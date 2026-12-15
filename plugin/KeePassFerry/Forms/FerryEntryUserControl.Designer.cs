@@ -37,7 +37,7 @@ namespace KeePassFerry.Forms
             this.comboBoxAutoSubmit = new System.Windows.Forms.ComboBox();
             this.label4 = new System.Windows.Forms.Label();
             this.label3 = new System.Windows.Forms.Label();
-            this.checkBoxHideFromFerry = new System.Windows.Forms.CheckBox();
+            this.checkBoxOfferInBrowser = new System.Windows.Forms.CheckBox();
             this.groupBox2 = new System.Windows.Forms.GroupBox();
             this.buttonFieldEdit = new System.Windows.Forms.Button();
             this.buttonFieldDelete = new System.Windows.Forms.Button();
@@ -135,15 +135,15 @@ namespace KeePassFerry.Forms
             this.label3.TabIndex = 0;
             this.label3.Text = "Auto-fill:";
             // 
-            // checkBoxHideFromFerry
+            // checkBoxOfferInBrowser
             // 
-            this.checkBoxHideFromFerry.AutoSize = true;
-            this.checkBoxHideFromFerry.Location = new System.Drawing.Point(24, 19);
-            this.checkBoxHideFromFerry.Name = "checkBoxHideFromFerry";
-            this.checkBoxHideFromFerry.Size = new System.Drawing.Size(138, 17);
-            this.checkBoxHideFromFerry.TabIndex = 1;
-            this.checkBoxHideFromFerry.Text = "Do not offer this entry in the browser";
-            this.checkBoxHideFromFerry.UseVisualStyleBackColor = true;
+            this.checkBoxOfferInBrowser.AutoSize = true;
+            this.checkBoxOfferInBrowser.Location = new System.Drawing.Point(24, 19);
+            this.checkBoxOfferInBrowser.Name = "checkBoxOfferInBrowser";
+            this.checkBoxOfferInBrowser.Size = new System.Drawing.Size(138, 17);
+            this.checkBoxOfferInBrowser.TabIndex = 1;
+            this.checkBoxOfferInBrowser.Text = "Allow access by KeePassFerry";
+            this.checkBoxOfferInBrowser.UseVisualStyleBackColor = true;
             // 
             // groupBox2
             // 
@@ -330,7 +330,7 @@ namespace KeePassFerry.Forms
             this.tabPage1.Controls.Add(this.textBoxRealm);
             this.tabPage1.Controls.Add(this.labelRealm);
             this.tabPage1.Controls.Add(this.groupBox1);
-            this.tabPage1.Controls.Add(this.checkBoxHideFromFerry);
+            this.tabPage1.Controls.Add(this.checkBoxOfferInBrowser);
             this.tabPage1.Location = new System.Drawing.Point(4, 22);
             this.tabPage1.Name = "tabPage1";
             this.tabPage1.Padding = new System.Windows.Forms.Padding(3);
@@ -477,7 +477,7 @@ namespace KeePassFerry.Forms
         #endregion
 
         private GroupBox groupBox1;
-        private CheckBox checkBoxHideFromFerry;
+        private CheckBox checkBoxOfferInBrowser;
         private GroupBox groupBox2;
         private GroupBox groupBox3;
         private ComboBox comboBoxAutoSubmit;

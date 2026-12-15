@@ -156,6 +156,8 @@ export class FieldDto {
     storedValue?: string;
     // Wert liegt in einem eigenen Stringfeld des Eintrags ("Erweitert"): angezeigt unter "Im Eintrag"
     inString?: boolean;
+    // Speichern: mit diesem vorhandenen Stringfeld des Eintrags verknüpfen (Wert in KeePass bleibt)
+    stringName?: string;
 }
 
 export enum FormFieldTypeDTO {

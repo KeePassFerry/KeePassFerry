@@ -1331,6 +1331,26 @@
     "message": "Search results",
     "description": "KeePassFerry"
   },
+  "extNamePrerelease": {
+    "message": "KeePassFerry Prerelease",
+    "description": "KeePassFerry"
+  },
+  "ferry_status_other_channel_prerelease": {
+    "message": "Prereleases active",
+    "description": "KeePassFerry"
+  },
+  "ferry_status_other_channel_prerelease_hint": {
+    "message": "KeePass is set to prereleases, so the extension \"KeePassFerry Prerelease\" is working now. To switch back, clear \"Also offer prereleases\" in KeePass under KeePassFerry → Options.",
+    "description": "KeePassFerry"
+  },
+  "ferry_status_other_channel_stable": {
+    "message": "Prereleases off",
+    "description": "KeePassFerry"
+  },
+  "ferry_status_other_channel_stable_hint": {
+    "message": "KeePass is not set to prereleases, so the regular extension \"KeePassFerry\" is working. For prereleases, check \"Also offer prereleases\" in KeePass under KeePassFerry → Options.",
+    "description": "KeePassFerry"
+  },
   "extName": {
     "message": "KeePassFerry",
     "description": "KeePassFerry"
@@ -2024,8 +2044,58 @@
     "message": "Edit",
     "description": "KeePassFerry"
   },
+  "ferry_extras_add_page_heading": {
+    "message": "Add field “$1” from the page",
+    "description": "KeePassFerry"
+  },
   "ferry_extras_edit_heading": {
     "message": "Edit “$1”",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_field_name": {
+      "message": "Name in KeePass"
+  },
+  "ferry_extras_field_name_empty": {
+      "message": "Enter a name."
+  },
+  "ferry_extras_field_name_taken": {
+      "message": "This name already exists in the entry."
+  },
+  "ferry_extras_field_name_reserved": {
+      "message": "KeePass uses this name itself."
+  },
+  "ferry_extras_linked_tooltip": {
+      "message": "Linked to the page field “$1”"
+  },
+  "ferry_extras_unlink": {
+      "message": "Unlink"
+  },
+  "ferry_extras_unlink_undo": {
+      "message": "Undo"
+  },
+  "ferry_extras_unlinking": {
+      "message": "Link to field “$1” will be removed, the value is kept"
+  },
+  "ferry_extras_linking": {
+      "message": "Will be linked"
+  },
+  "ferry_extras_linking_tooltip": {
+      "message": "Will be linked to the page field “$1” when saving"
+  },
+  "ferry_extras_linked": {
+    "message": "Linked",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_value_from": {
+    "message": "Value from",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_value_from_relink": {
+    "message": "Currently field “$1” – will be moved",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_value_from_new": {
+    "message": "New string field",
     "description": "KeePassFerry"
   },
   "ferry_extras_changed": {

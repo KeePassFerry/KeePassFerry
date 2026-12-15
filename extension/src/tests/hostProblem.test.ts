@@ -13,3 +13,10 @@ describe("hostProblem", () => {
         expect(offlineTexts(undefined)[0]).toBe("ferry_status_not_running");
     });
 });
+
+describe("offlineTexts bei anderem Kanal", () => {
+    it("normale Erweiterung, KeePass auf Vorabversionen: Hinweis statt \"KeePass läuft nicht\"", () => {
+        expect(offlineTexts(null, true)).toEqual(["ferry_status_other_channel_prerelease", "ferry_status_other_channel_prerelease_hint"]);
+        expect(offlineTexts(null, false)[0]).toBe("ferry_status_not_running");
+    });
+});

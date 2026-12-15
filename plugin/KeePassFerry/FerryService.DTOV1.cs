@@ -284,7 +284,7 @@ namespace KeePassFerry
             if (fullDetail && noDetail)
                 throw new ArgumentException("Don't be silly");
 
-            PwGroup pwg = GetRootPwGroup(pwd);
+            PwGroup pwg = pwd.RootGroup;
             Group rt = GetGroupFromPwGroup(pwg);
             if (fullDetail)
                 rt.ChildEntries = (Entry[])GetChildEntries(pwd, pwg, fullDetail, true);
@@ -409,7 +409,8 @@ namespace KeePassFerry
                     {
                         Name = !string.IsNullOrEmpty(kpff.DisplayName) ? kpff.DisplayName : kpff.Name,
                         Page = Math.Max(kpff.Page, 1),
-                        ValuePath = ".",
+                        // Verknüpfung mit einem vorhandenen Stringfeld prüft MoveExtraFieldsToStrings am Zieleintrag
+                        ValuePath = string.IsNullOrEmpty(kpff.StringName) ? "." : kpff.StringName,
                         Uuid = Convert.ToBase64String(guidService.NewGuid().ToByteArray()),
                         Type = Utilities.FormFieldTypeToFieldType(kpff.Type),
                         MatcherConfigs = new[] { mc },
@@ -491,11 +492,11 @@ namespace KeePassFerry
                 return null;
             }
 
-            var output = GetRootPwGroup(_host.Database).GetEntries(true);
+            var output = _host.Database.RootGroup.GetEntries(true);
 
             foreach (PwEntry pwe in output)
             {
-                if (EntryIsInRecycleBin(pwe, _host.Database) || IsHiddenExpired(pwe))
+                if (EntryIsInRecycleBin(pwe, _host.Database) || IsHiddenExpired(pwe) || BrowserAccess.IsBlockedByGroup(pwe))
                     continue; // ignore if it's in the recycle bin (or expired and hidden)
 
                 if (urlRequired && string.IsNullOrEmpty(pwe.Strings.ReadSafe("URL")))
@@ -533,7 +534,7 @@ namespace KeePassFerry
 
                 foreach (PwEntry pwe in output)
                 {
-                    if (EntryIsInRecycleBin(pwe, pwd) || IsHiddenExpired(pwe))
+                    if (EntryIsInRecycleBin(pwe, pwd) || IsHiddenExpired(pwe) || BrowserAccess.IsBlockedByGroup(pwe))
                         continue; // ignore if it's in the recycle bin (or expired and hidden)
 
                     if (urlRequired && string.IsNullOrEmpty(pwe.Strings.ReadSafe("URL")))
@@ -585,8 +586,8 @@ namespace KeePassFerry
 
             foreach (PwGroup pwg in output)
             {
-                if (pwd.RecycleBinUuid.Equals(pwg.Uuid))
-                    continue; // ignore if it's the recycle bin
+                if (pwd.RecycleBinUuid.Equals(pwg.Uuid) || BrowserAccess.IsGroupHiddenItself(pwg))
+                    continue; // Papierkorb und für den Browser gesperrte Gruppen
 
                 Group kpg = GetGroupFromPwGroup(pwg);
 

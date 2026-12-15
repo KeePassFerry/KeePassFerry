@@ -143,6 +143,8 @@ namespace KeePassFerry
 
         public override void AttachToGroupDialog(KeePassFerryExt plugin, PwGroup group, TabControl mainTabControl)
         {
+            // Oberste Gruppe: kein Reiter (die ganze Datenbank wird nicht gesperrt, nur Gruppen und Einträge darin)
+            if (plugin._host.Database != null && group == plugin._host.Database.RootGroup) return;
             FerryGroupUserControl groupControl = new FerryGroupUserControl(plugin, group);
             // Hintergrund wie die übrigen Reiter des KeePass-Dialogs (dort UseVisualStyleBackColor = true)
             TabPage keeTabPage = new TabPage("KeePassFerry") { UseVisualStyleBackColor = true };

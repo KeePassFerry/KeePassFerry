@@ -7,7 +7,7 @@ import IconsResolver from "unplugin-icons/resolver";
 import Components from "unplugin-vue-components/vite";
 import AutoImport from "unplugin-auto-import/vite";
 import UnoCSS from "unocss/vite";
-import { isBeta, isDev, port, r } from "./scripts/utils";
+import { isPrerelease, isDev, port, r } from "./scripts/utils";
 
 export const sharedConfig: UserConfig = {
     root: r("src"),
@@ -18,6 +18,7 @@ export const sharedConfig: UserConfig = {
     },
     define: {
         __DEV__: isDev,
+        "__PRERELEASE__": isPrerelease,
         __VUE_OPTIONS_API__: true,
         __VUE_PROD_DEVTOOLS__: false
     },
@@ -95,7 +96,7 @@ export default defineConfig(({ command }) => ({
         outDir: r("extension/dist"),
         emptyOutDir: false,
         //TODO:f: consider excluding from prod package once dust from MV3 migration has settled:
-        // sourcemap: (isDev || isBeta) ? true : false,
+        // sourcemap: isDev ? true : false,
         sourcemap: true,
         rollupOptions: {
             input: {

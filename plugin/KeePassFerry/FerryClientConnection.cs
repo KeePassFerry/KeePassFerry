@@ -80,6 +80,8 @@ namespace KeePassFerry
 
         // Zusätzlich die Produktversion des Plugins ("KEEPASSFERRY_VERSION_1.2.3"): Die Erweiterung erkennt daran ein
         // veraltetes Plugin und bittet um ein Update (der Store aktualisiert nur die Erweiterung)
+        internal const string PrereleaseChannelFeature = "KEEPASSFERRY_CHANNEL_PRERELEASE";
+
         internal static string[] FeaturesOfferedToClients
         {
             get
@@ -88,6 +90,8 @@ namespace KeePassFerry
                     Assembly.GetExecutingAssembly(), typeof(AssemblyInformationalVersionAttribute));
                 var list = new List<string>(featuresOffered);
                 if (version != null) list.Add("KEEPASSFERRY_VERSION_" + version.InformationalVersion);
+                // Vorabversionen eingestellt: nur die Erweiterung "KeePassFerry Prerelease" verbindet sich, die normale bleibt stumm
+                if (FerryUpdater.Prerelease) list.Add(PrereleaseChannelFeature);
                 return list.ToArray();
             }
         }

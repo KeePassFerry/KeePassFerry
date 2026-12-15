@@ -48,6 +48,16 @@ export class Field {
     // unten unter "Im Eintrag", nicht bei Benutzername und Passwort
     readonly inString?: boolean;
 
+    // Von der Seite übernommenes Feld, im Bearbeiten-Fenster mit einem vorhandenen Stringfeld des Eintrags verknüpft
+    // ("Wert aus"): Name dieses Stringfelds. Leer = neues Stringfeld
+    readonly stringName?: string;
+
+    // Wert, den die Seite für ein verknüpftes Feld geliefert hat. Solange value leer ist, bleibt der Wert aus KeePass;
+    // im Formular lässt sich wählen, welcher bleibt
+    readonly offeredValue?: string;
+    // Neu von der Seite in den Eintrag übernommen (nicht schon in KeePass)
+    readonly addedFromPage?: boolean;
+
     constructor(field: Partial<Field>) {
         this.name = field.name || "";
         this.value = field.value || "";
@@ -60,6 +70,9 @@ export class Field {
         this.storedValue = field.storedValue ?? undefined;
         this.fromPage = !!field.fromPage;
         this.inString = !!field.inString;
+        this.stringName = field.stringName || undefined;
+        this.offeredValue = field.offeredValue ?? undefined;
+        this.addedFromPage = field.addedFromPage || undefined;
     }
 
     private static getDisplayValueInternal(
@@ -217,7 +230,8 @@ export class Field {
             name: f.locators[0].name,
             type: fft,
             value: f.value,
-            page: -1
+            page: -1,
+            stringName: f.stringName || undefined
         } as FieldDto;
     }
 }

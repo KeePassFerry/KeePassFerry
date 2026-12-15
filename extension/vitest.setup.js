@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import "./src/common/psl";
 
 // Minimale Nachbildung der Browser-API für Unit-Tests (Module greifen beim Laden auf chrome.* zu)
 const listeners = () => ({ addListener: vi.fn(), removeListener: vi.fn(), hasListener: vi.fn(() => false) });

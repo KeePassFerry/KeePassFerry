@@ -220,7 +220,7 @@ export class pluginClient {
         this.showConnectionMessage($STRF("pairing_message", [display]), undefined, false);
     }
 
-    showChannelProblem(kind: "denied" | "needsUnlock" | "serverKeyChanged" | "pairingNeedsUpdate" | "error") {
+    showChannelProblem(kind: "denied" | "needsUnlock" | "serverKeyChanged" | "pairingNeedsUpdate" | "otherChannel" | "error") {
         chrome.notifications.clear("keepassferry-pairing");
         // Kopplung abgelehnt oder KeePass blieb gesperrt: Popup und Einstellungen zeigen Hinweis und "Erneut verbinden";
         // eine Meldung darüber würde diese Ansicht im Popup verdecken. Auch die Meldung mit dem Prüfcode entfernen

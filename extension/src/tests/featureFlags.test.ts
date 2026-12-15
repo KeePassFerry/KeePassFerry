@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RECOMMENDED_PLUGIN_VERSION, pluginIsOutdated, pluginUpdateAvailable, pluginVersionAtLeast } from "../common/FeatureFlags";
+import { PRERELEASE_CHANNEL_FEATURE, RECOMMENDED_PLUGIN_VERSION, isOtherChannel, pluginIsOutdated, pluginUpdateAvailable, pluginVersionAtLeast } from "../common/FeatureFlags";
 
 const f = (v: string) => (v ? ["KEEPASSFERRY_BASE", "KEEPASSFERRY_VERSION_" + v] : ["KEEPASSFERRY_BASE"]);
 
@@ -30,5 +30,16 @@ describe("pluginUpdateAvailable", () => {
 
     it("Plugin ohne Versionsangabe: Update anbieten", () => {
         expect(pluginUpdateAvailable(f(null))).toBe(true);
+    });
+});
+
+describe("isOtherChannel (normale Erweiterung, Testlauf ohne __PRERELEASE__)", () => {
+    it("KeePass ohne Vorabversionen: diese Erweiterung ist zuständig", () => {
+        expect(isOtherChannel(f("1.0.51"))).toBe(false);
+        expect(isOtherChannel([])).toBe(false);
+    });
+
+    it("KeePass auf Vorabversionen eingestellt: die Prerelease-Erweiterung übernimmt", () => {
+        expect(isOtherChannel([...f("1.0.51"), PRERELEASE_CHANNEL_FEATURE])).toBe(true);
     });
 });

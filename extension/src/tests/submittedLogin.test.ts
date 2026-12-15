@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { LoginCandidate, matchSubmittedLogin, submittedCredentials, supersedesSubmission, usernameMatches } from "../common/submittedLogin";
+import { LoginCandidate, matchSubmittedLogin, submittedCredentials, usernameMatches } from "../common/submittedLogin";
+import { supersedesSubmission } from "../common/submissionSite";
 
 const entry = (uuid: string, username: string, password: string, dbFileName = "a.kdbx"): LoginCandidate => ({
     uuid,

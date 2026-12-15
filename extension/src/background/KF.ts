@@ -44,6 +44,17 @@ const SAVE_BADGE_COLOR = "#16a34a";
 // Windows-Benachrichtigung zu einem Hinweis im Popup: ein Klick darauf öffnet das Popup (main.ts)
 export const OPEN_POPUP_NOTIFICATION_PREFIX = "keepassferry-note-";
 
+
+// Domain des Frames für das Seitenskript (dort keine Public Suffix List). Host wie in ConfigManager (url.host)
+function pageDomainOf(url: string): { host: string; domain: string } {
+    try {
+        const host = new URL(url).host;
+        return { host, domain: host ? utils.psl.getDomain(host) : null };
+    } catch (e) {
+        return null;
+    }
+}
+
 class Ferry {
     tabStates: Map<number, TabState>;
     persistentTabStates: Map<number, PersistentTabState>;
@@ -239,6 +250,7 @@ class Ferry {
                     const frameId = p.sender.frameId;
                     const connectMessage = {
                         initialState: pageStateOf(this.store.state),
+                        pageDomain: pageDomainOf(p.sender.url),
                         frameId,
                         tabId,
                         isForegroundTab: tabId === this.foregroundTabId

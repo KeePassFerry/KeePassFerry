@@ -12,6 +12,17 @@ export function pluginVersionFrom(features: string[]): string {
 // ältere Plugins bekommen stattdessen die Release-Seite zum Herunterladen des Setups
 export const BROWSER_UPDATE_PLUGIN_VERSION = "1.0.8";
 
+// Plugin ist auf Vorabversionen eingestellt (KeePass-Optionen: "Auch Vorabversionen anbieten")
+export const PRERELEASE_CHANNEL_FEATURE = "KEEPASSFERRY_CHANNEL_PRERELEASE";
+
+// true, wenn KeePass auf den anderen Kanal eingestellt ist als diese Erweiterung (normale Erweiterung bei Vorabversionen
+// oder umgekehrt): dann übernimmt die andere, diese verbindet sich nicht
+export function isOtherChannel(features: string[]): boolean {
+    // Ohne Build-Schalter (Kanal-Code direkt in Node, z. B. Plugin-Tests): normale Erweiterung
+    const prerelease = typeof __PRERELEASE__ !== "undefined" && __PRERELEASE__;
+    return (features ?? []).includes(PRERELEASE_CHANNEL_FEATURE) !== prerelease;
+}
+
 // Plugin kann den Schutz eigener Felder umschalten
 export const FIELD_PROTECTION_FEATURE = "KEEPASSFERRY_FIELD_PROTECTION";
 

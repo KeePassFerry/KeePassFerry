@@ -73,9 +73,9 @@ namespace KeePassFerry
             var result = new List<PasskeyInfo>();
             foreach (PwDatabase db in _host.MainWindow.DocumentManager.GetOpenDatabases())
             {
-                foreach (PwEntry e in GetRootPwGroup(db).GetEntries(true))
+                foreach (PwEntry e in db.RootGroup.GetEntries(true))
                 {
-                    if ((db.RecycleBinEnabled && IsInRecycleBin(db, e)) || IsHiddenExpired(e)) continue;
+                    if ((db.RecycleBinEnabled && IsInRecycleBin(db, e)) || IsHiddenExpired(e) || BrowserAccess.IsBlockedByGroup(e)) continue;
                     bool rpMatch = string.Equals(e.Strings.ReadSafe(FieldRelyingParty), rpId, StringComparison.OrdinalIgnoreCase);
                     bool hostMatch = UrlHostMatchesRpId(e.Strings.ReadSafe(PwDefs.UrlField), rpId);
                     if (!rpMatch && !hostMatch) continue;
@@ -99,9 +99,9 @@ namespace KeePassFerry
             var result = new List<PasskeyInfo>();
             foreach (PwDatabase db in _host.MainWindow.DocumentManager.GetOpenDatabases())
             {
-                foreach (PwEntry e in GetRootPwGroup(db).GetEntries(true))
+                foreach (PwEntry e in db.RootGroup.GetEntries(true))
                 {
-                    if ((db.RecycleBinEnabled && IsInRecycleBin(db, e)) || IsHiddenExpired(e)) continue;
+                    if ((db.RecycleBinEnabled && IsInRecycleBin(db, e)) || IsHiddenExpired(e) || BrowserAccess.IsBlockedByGroup(e)) continue;
                     if (!string.Equals(e.Strings.ReadSafe(FieldRelyingParty), rpId, StringComparison.OrdinalIgnoreCase)) continue;
                     string credId = e.Strings.ReadSafe(FieldCredentialId);
                     if (string.IsNullOrEmpty(credId) || string.IsNullOrEmpty(e.Strings.ReadSafe(FieldPrivateKey))) continue;
@@ -146,7 +146,7 @@ namespace KeePassFerry
             PwEntry entry = null;
             if (!string.IsNullOrEmpty(targetUuid))
             {
-                entry = GetRootPwGroup(db).FindEntry(new PwUuid(MemUtil.HexStringToByteArray(targetUuid)), true);
+                entry = BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(targetUuid)));
                 if (entry == null) return new PasskeyCreateResult { status = "notfound" };
                 if (!string.IsNullOrEmpty(entry.Strings.ReadSafe(FieldCredentialId)) && !overwrite)
                     return new PasskeyCreateResult { status = "exists" };
@@ -220,7 +220,7 @@ namespace KeePassFerry
         {
             if (!EnsureDBisOpen()) return new PasskeyAssertionResult { status = "error" };
             PwDatabase db = SelectDatabase(dbFileName);
-            PwEntry entry = db == null ? null : GetRootPwGroup(db).FindEntry(new PwUuid(MemUtil.HexStringToByteArray(uuid)), true);
+            PwEntry entry = db == null ? null : BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)));
             if (entry == null || !string.Equals(entry.Strings.ReadSafe(FieldRelyingParty), rpId, StringComparison.OrdinalIgnoreCase))
                 return new PasskeyAssertionResult { status = "notfound" };
 
@@ -348,7 +348,7 @@ namespace KeePassFerry
         {
             db = SelectDatabase(dbFileName);
             if (db == null || string.IsNullOrEmpty(uuid)) return null;
-            PwEntry e = GetRootPwGroup(db).FindEntry(new PwUuid(MemUtil.HexStringToByteArray(uuid)), true);
+            PwEntry e = BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)));
             if (e == null || IsInRecycleBin(db, e)) return null;
             if (!string.Equals(e.Strings.ReadSafe(FieldRelyingParty), rpId, StringComparison.OrdinalIgnoreCase)) return null;
             if (NormalizeB64Url(e.Strings.ReadSafe(FieldCredentialId)) != NormalizeB64Url(credentialId)) return null;
@@ -398,7 +398,7 @@ namespace KeePassFerry
         // Gruppe "Passkeys" innerhalb der für den Browser freigegebenen Gruppe (ohne Freigabe: Wurzel der Datenbank)
         private PwGroup PasskeyGroup(PwDatabase db)
         {
-            PwGroup root = GetRootPwGroup(db);
+            PwGroup root = db.RootGroup;
             var uuid = new PwUuid(PasskeyGroupUuid.ToByteArray());
             PwGroup g = root.FindGroup(uuid, true);
             if (g != null) return g;
@@ -420,7 +420,7 @@ namespace KeePassFerry
             {
                 return null;
             }
-            PwGroup root = GetRootPwGroup(db);
+            PwGroup root = db.RootGroup;
             PwGroup g = root.Uuid.Equals(uuid) ? root : root.FindGroup(uuid, true);
             if (g == null) return null;
             if (db.RecycleBinEnabled)

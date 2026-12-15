@@ -30,6 +30,7 @@ namespace KeePassFerry.Forms
         private readonly Button _rename;
         private readonly CheckBox _allowDevExtension;
         private readonly CheckBox _checkForUpdates;
+        private readonly CheckBox _prerelease;
         private readonly CheckedListBox _hibpDbs;
         private readonly RadioButton _accuracyDomain;
         private readonly RadioButton _accuracyHostname;
@@ -131,6 +132,12 @@ namespace KeePassFerry.Forms
             general.Hint(FerryText.T(
                 "Beim Start und einmal täglich. Eine neue Version meldet KeePassFerry im Infobereich und im Menü KeePassFerry.",
                 "At startup and once a day. KeePassFerry reports a new version in the notification area and in the KeePassFerry menu."));
+            // Wie KeePassXC ("Include beta releases when checking for updates")
+            _prerelease = general.CheckBox(FerryText.T("Auch Vorabversionen anbieten", "Also offer prereleases"));
+            _prerelease.Checked = FerryUpdater.Prerelease;
+            general.Hint(FerryText.T(
+                "Für Tester: neue Versionen schon vor dem Release. Dazu gehört die Erweiterung „KeePassFerry Prerelease“; KeePassFerry öffnet ihre Store-Seite, die normale Erweiterung pausiert solange.",
+                "For testers: new versions before the release. They come with the extension \"KeePassFerry Prerelease\"; KeePassFerry opens its store page, and the regular extension pauses meanwhile."));
             var checkNow = new Button { Text = FerryText.T("Jetzt suchen", "Check now") };
             checkNow.Click += delegate { _plugin.OnCheckForUpdates(this, EventArgs.Empty); };
             general.Buttons(checkNow);
@@ -554,6 +561,8 @@ namespace KeePassFerry.Forms
         {
             _host.CustomConfig.SetBool(KeyEditNewEntries, _editNewEntries.Checked);
             _plugin.CheckForUpdates = _checkForUpdates.Checked;
+            bool prereleaseChanged = _prerelease.Checked != FerryUpdater.Prerelease;
+            if (prereleaseChanged) _host.CustomConfig.SetBool(FerryUpdater.PrereleaseConfigKey, _prerelease.Checked);
             if (_plugin.Hibp != null && _plugin.Hibp.Enabled != _hibp.Checked) _plugin.Hibp.Enabled = _hibp.Checked;
             if (_plugin.Hibp != null)
                 for (int i = 0; i < _hibpDbs.Items.Count; i++)
@@ -575,6 +584,12 @@ namespace KeePassFerry.Forms
                 NativeHostRegistration.Register();
             }
             _host.MainWindow.Invoke((MethodInvoker)delegate { _host.MainWindow.SaveConfig(); });
+            if (prereleaseChanged)
+            {
+                // Andere Erweiterung zuständig: Verbindungen trennen, beim Neuverbinden entscheidet der Kanal
+                foreach (FerryClientConnection connection in _plugin.GetConnectedRPCClients()) connection.Transport.Close();
+                if (_prerelease.Checked) PrereleaseExtension.OpenMissingStorePages();
+            }
             // Verbundene Browser laden Einträge und Vorwarnung neu
             _plugin.SignalAllManagedRPCClients(KeePassFerry.Models.DataExchange.Signal.DATABASE_SELECTED);
         }

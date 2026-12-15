@@ -21,6 +21,8 @@ namespace KeePassFerry.Models.Shared
         // Der Wert liegt in einem eigenen Stringfeld des Eintrags (Reiter "Erweitert"): die Erweiterung zeigt das Feld dort
         // ("Im Eintrag") statt bei Benutzername und Passwort
         public bool InString;
+        // Von der Erweiterung gewählt ("Wert aus"): ein vorhandenes Stringfeld des Eintrags, mit dem das Feld der Seite verknüpft wird
+        public string StringName;
 
         public FormField() { }
 

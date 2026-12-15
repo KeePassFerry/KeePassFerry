@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FerryURL } from "../common/FerryURL";
 import { sameSite } from "../common/relatedDomains";
-import { supersedesSubmission } from "../common/submittedLogin";
+import { supersedesSubmission } from "../common/submissionSite";
 
 const site = (url: string) => FerryURL.fromString(url)?.domainOrIPAddress;
 

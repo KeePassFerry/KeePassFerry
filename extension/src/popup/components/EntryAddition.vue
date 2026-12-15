@@ -2,7 +2,7 @@
     <div ref="group" class="ferry-group">
         <div class="ferry-group-title">{{ $i18n("ferry_extras_heading") }}</div>
         <div
-            v-for="r of rows" :key="r.key" class="ferry-extra" :class="{ removed: r.removed }">
+            v-for="r of listedRows" :key="r.key" class="ferry-extra" :class="{ removed: r.removed }">
             <span class="ferry-extra-icon">
                 <tabler-paperclip v-if="r.type === 'attachment'" class="ferry-ico" />
                 <tabler-shield-lock v-else-if="r.type === 'totp' || r.type === 'otp'" class="ferry-ico" />
@@ -21,15 +21,24 @@
                 v-else class="ferry-extra-text" :class="{ clickable: canOpen(r) }" :role="canOpen(r) ? 'button' : undefined"
                 :tabindex="canOpen(r) ? 0 : undefined" @click="openRow(r)" @keyup.enter.stop="openRow(r)">
                 <span class="ferry-extra-name">
-                    {{ r.name }}
-                    <span v-if="r.isNew" class="ferry-badge">{{ $i18n("ferry_extras_new") }}</span>
-                    <span v-else-if="(r.newValue !== undefined || r.replacedBy) && !r.removed" class="ferry-badge">{{ $i18n("ferry_extras_changed") }}</span>
+                    {{ shownName(r) }}
+                    <span
+                        v-if="r.stringName || (r.linked && !r.unlink)" class="ferry-badge" @mouseenter="badgeHover = r.key"
+                        @mouseleave="badgeHover = null">
+                        <!-- Feld von der Seite: Verknüpfung erst mit "Speichern" -->
+                        {{ r.pageFieldUuid ? $i18n("ferry_extras_linking") : $i18n("ferry_extras_linked") }}
+                        <v-tooltip v-if="linkLabel(r)" location="top" activator="parent">
+                            {{ $i18n(r.pageFieldUuid ? "ferry_extras_linking_tooltip" : "ferry_extras_linked_tooltip", [linkLabel(r)]) }}
+                        </v-tooltip>
+                    </span>
+                    <span v-else-if="r.isNew" class="ferry-badge">{{ $i18n("ferry_extras_new") }}</span>
+                    <span v-if="(r.newValue !== undefined || r.newName !== undefined || r.unlink || r.replacedBy) && !r.removed" class="ferry-badge">{{ $i18n("ferry_extras_changed") }}</span>
                     <span v-if="r.removed" class="ferry-badge warn">{{ $i18n("ferry_extras_removed") }}</span>
                 </span>
                 <span v-if="r.sub" class="ferry-extra-sub">
                     {{ r.sub }}
                 </span>
-                <v-tooltip v-if="canOpen(r)" location="top" activator="parent">{{ openLabel(r) }}</v-tooltip>
+                <v-tooltip v-if="canOpen(r)" :disabled="badgeHover === r.key" location="top" activator="parent">{{ openLabel(r) }}</v-tooltip>
             </span>
             <button
                 v-if="r.isNew && r.type === 'attachment' && renaming !== r.key" type="button" class="ferry-ib"
@@ -47,7 +56,7 @@
             </button>
             <button
                 v-if="(r.type === 'notes' || r.type === 'field') && !r.removed" type="button" class="ferry-ib"
-                :class="{ active: editing === r }" :aria-label="$i18n('ferry_extras_edit')" @click="startEdit(r)">
+                :class="{ active: editing?.key === r.key }" :aria-label="$i18n('ferry_extras_edit')" @click="startEdit(r)">
                 <tabler-pencil class="ferry-ico" />
                 <v-tooltip location="start" activator="parent">{{ $i18n("ferry_extras_edit") }}</v-tooltip>
             </button>
@@ -67,12 +76,32 @@
 
         <div v-if="editing" ref="editForm" class="ferry-add-form">
             <div class="ferry-add-head">
-                <span class="ferry-add-title">{{ $i18n("ferry_extras_edit_heading", [editing.name]) }}</span>
-                <button type="button" class="ferry-ib" :aria-label="$i18n('cancel')" @click="editing = null">
+                <span class="ferry-add-title">{{ editFromAdd
+                    ? $i18n("ferry_extras_add_page_heading", [editing.pageName])
+                    : $i18n("ferry_extras_edit_heading", [shownName(editingNow)]) }}</span>
+                <button type="button" class="ferry-ib" :aria-label="$i18n('cancel')" @click="cancelEdit">
                     <tabler-x class="ferry-ico" />
                     <v-tooltip location="bottom" activator="parent">{{ $i18n("cancel") }}</v-tooltip>
                 </button>
             </div>
+            <!-- Neues Feld von der Seite: in ein neues Stringfeld oder in ein vorhandenes ("Wert aus", wie im Plugin) -->
+            <v-select
+                v-if="editing.pageLinkable && linkTargets(editing).length > 1" :model-value="editLink" :items="linkTargets(editing)"
+                :item-props="linkItemProps" :label="$i18n('ferry_extras_value_from')" hide-details class="mb-2" @update:model-value="editLinkChanged" />
+            <!-- Gespeichertes Stringfeld mit Formularfeld der Seite: Zuordnung lösen (Wert bleibt) oder zurücknehmen -->
+            <div v-if="editing.linked && !editing.pageFieldUuid" class="ferry-link-state" :class="{ unlinking: editUnlink }">
+                <tabler-link-off v-if="editUnlink" class="ferry-ico" />
+                <tabler-link v-else class="ferry-ico" />
+                <span class="ferry-link-text">
+                    {{ editUnlink ? $i18n("ferry_extras_unlinking", [linkLabel(editing)]) : $i18n("ferry_extras_linked_tooltip", [linkLabel(editing)]) }}
+                </span>
+                <v-btn variant="tonal" color="primary" @click="editUnlink = !editUnlink">
+                    {{ editUnlink ? $i18n("ferry_extras_unlink_undo") : $i18n("ferry_extras_unlink") }}
+                </v-btn>
+            </div>
+            <v-text-field
+                v-if="renameTarget || newStringEdit" v-model="editName" :label="$i18n('ferry_extras_field_name')" hide-details="auto"
+                :error-messages="editNameError" class="mb-2" />
             <v-textarea
                 ref="editValue" v-model="editValue" :label="$i18n('ferry_add_value')" rows="3" auto-grow max-rows="14"
                 hide-details autofocus class="ferry-compact-text" />
@@ -193,6 +222,7 @@ import { mapActions, mapState } from "pinia";
 import useStore from "../../store";
 import type { AdditionDraft, SaveState } from "../../common/SaveState";
 import type { Field } from "../../common/model/Field";
+import { sameFieldTarget } from "../../common/fieldLocators";
 
 // "Hinzufügen" im Bearbeiten-Fenster: Wiederherstellungscode, Zwei-Faktor-Schlüssel, Notiz, eigenes Feld oder Bild.
 // Hinzugefügtes und Entferntes wird nur vorgemerkt (Liste "Im Eintrag" mit Neu/Wird entfernt) und erst mit
@@ -219,16 +249,36 @@ interface Row {
     blob?: Blob;
     // Geänderter Wert eines vorhandenen Felds bzw. der Notizen (wird mit "Speichern" geschrieben)
     newValue?: string;
+    // Neuer Name eines vorhandenen Stringfelds (wird mit "Speichern" geschrieben)
+    newName?: string;
     // Geänderter Schutz eines vorhandenen Felds (wird mit "Speichern" geschrieben)
     newProtect?: boolean;
     // Von der Seite übernommenes Feld (Field.fromPage): Wert und Entfernen gehören dem Bearbeiten-Fenster
     pageFieldUuid?: string;
+    // Neues Feld von der Seite (Text oder Passwort), das sich mit einem vorhandenen Stringfeld verknüpfen lässt
+    pageLinkable?: boolean;
+    // Name der Seite für "Neues Stringfeld" und das gewählte vorhandene Stringfeld
+    pageName?: string;
+    stringName?: string;
+    // Vorhandenes Stringfeld, dem schon ein Feld der Seite zugeordnet ist, und dessen id bzw. name
+    linked?: boolean;
+    linkedId?: string;
+    linkedName?: string;
+    // Zuordnung zum Formularfeld der Seite wird mit "Speichern" gelöst (Wert bleibt)
+    unlink?: boolean;
+    // Wert, den die Seite geliefert hat
+    pageOffered?: string;
+    // id und name des Eingabefelds der Seite
+    pageId?: string;
+    pageLocName?: string;
     // Vorhandener Zwei-Faktor-Schlüssel, den ein neu hinzugefügter (key der vorgemerkten Zeile) ersetzt: eine Zeile
     // "Geändert" statt zwei
     replacedBy?: string;
 }
 
 let nextKey = 1;
+// Felder von der Seite, denen "Wert aus" schon ein gleichnamiges Stringfeld vorgeschlagen hat (nur beim ersten Öffnen)
+const suggested = new Set<string>();
 
 export default {
     components: { AttachmentPaste, ExtraPreview },
@@ -236,7 +286,7 @@ export default {
     // pageFields: von der Seite übernommene, noch nicht gespeicherte Felder (Field.fromPage), removedPageFields deren
     // zum Entfernen vorgemerkte uuids; beides verwaltet das Bearbeiten-Fenster (Save1stParty)
     props: ["uuid", "dbFileName", "title", "notCreatedYet", "pageFields", "removedPageFields"],
-    emits: ["changed", "page-field-changed", "page-field-toggled", "stored-field-toggled"],
+    emits: ["changed", "page-field-changed", "page-field-toggled", "stored-field-toggled", "page-field-linked", "stored-field-renamed", "editing", "page-field-discarded"],
     data: () => ({
         // Meist wird ein eigenes Feld hinzugefügt (Kundennummer, Sicherheitsfrage …)
         kind: "custom",
@@ -247,6 +297,9 @@ export default {
         // Plugin kann den Schutz vorhandener Felder umschalten
         protectionSupported: false,
         editProtect: false,
+        editUnlink: false,
+        // Formular ging direkt nach "Dieses Feld zum Eintrag hinzufügen" auf: X nimmt das Hinzufügen zurück
+        editFromAdd: false,
         pendingImage: null as File,
         // Bild aus der Einfügezone, bereit für "Hinzufügen"
         readyImage: null as { fileName: string; data: string; size: number; blob: Blob },
@@ -274,8 +327,15 @@ export default {
         renameValue: "",
         editing: null as Row,
         editValue: "",
+        // "Wert aus" im Bearbeiten-Formular eines neuen Felds von der Seite: Name des Stringfelds, leer = neues
+        editLink: "",
+        editPageValue: "",
+        editName: "",
+        // Maus über dem Abzeichen "Verknüpft": nur dessen Tooltip, nicht zusätzlich "Anzeigen" der Zeile
+        badgeHover: null as string,
         // Entwurf (#54): Änderungen vorhandener Zeilen, angewendet sobald diese geladen sind; Zeitgeber fürs Merken
-        pendingChanges: [] as { key: string; removed?: boolean; newValue?: string; newProtect?: boolean }[],
+        pendingEdit: null as AdditionDraft["edit"],
+        pendingChanges: [] as AdditionDraft["changes"],
         draftTimer: null as ReturnType<typeof setTimeout>,
         preview: { open: false, title: "", blob: null as Blob, text: null as string, external: false, editKey: null as string }
     }),
@@ -303,24 +363,44 @@ export default {
         pageRows: function (): Row[] {
             const removed: string[] = this.removedPageFields ?? [];
             return ((this.pageFields ?? []) as Field[]).map(f => {
-                const secret = f.type === "password" || !!f.isProtected;
                 const changedExisting = !!f.resetValue && f.resetValue !== f.value;
+                // Verknüpft: angezeigt wird das Stringfeld mit dem Wert der Seite (wird gespeichert); ist der leer, mit seinem Wert aus KeePass
+                // Entfernt: das Feld der Seite allein, ein verknüpftes Stringfeld steht unverändert daneben
+                const isRemoved = removed.includes(f.uuid);
+                const linkName = isRemoved ? undefined : f.stringName;
+                const target = linkName ? (this.existing as Row[]).find(r => r.type === "field" && r.name === linkName) : undefined;
+                // Entfernt, aber verknüpft gewesen: Wert der Seite
+                const ownValue = isRemoved && f.stringName ? (f.offeredValue ?? f.value) : f.value;
+                const keeps = !!target && !ownValue;
+                const secret = target ? !!target.isProtected : f.type === "password" || !!f.isProtected;
+                const shown = keeps ? (target.value ?? "") : (ownValue ?? "");
+                const value = secret ? "••••••••" : shown.slice(0, 60);
                 return {
                     key: "page:" + f.uuid,
                     type: "field" as RowType,
-                    name: f.name,
-                    sub: secret ? "••••••••" : (f.value ?? "").slice(0, 60),
+                    name: target ? (target.newName ?? target.name) : f.name,
+                    // Neues Stringfeld: Name, unter dem das Plugin es anlegt (vorhandener Name → "Name (2)" wie UniqueStringName)
+                    ...(!target && !changedExisting ? { name: isRemoved ? f.name : this.freeStringName(f.name) } : {}),
+                    sub: value,
                     isProtected: secret,
                     isNew: !changedExisting,
                     value: changedExisting ? f.resetValue : f.value,
                     newValue: changedExisting ? f.value : undefined,
-                    removed: removed.includes(f.uuid),
-                    pageFieldUuid: f.uuid
+                    removed: isRemoved,
+                    pageFieldUuid: f.uuid,
+                    pageLinkable: !changedExisting && (f.type === "text" || f.type === "password"),
+                    pageName: f.name,
+                    pageOffered: f.offeredValue ?? f.value ?? "",
+                    pageId: f.locators?.[0]?.id || undefined,
+                    pageLocName: f.locators?.[0]?.name || undefined,
+                    linkedId: target ? f.locators?.[0]?.id || undefined : undefined,
+                    linkedName: target ? f.locators?.[0]?.name || undefined : undefined,
+                    stringName: target ? target.name : undefined
                 };
             });
         },
         rows: function (): Row[] {
-            const pageNames = new Set((this.pageRows as Row[]).map(r => r.name));
+            const pageNames = new Set((this.pageRows as Row[]).map(r => r.stringName ?? (r.isNew ? "" : r.name)).filter(n => n));
             const newKey = (this.staged as Row[]).find(r => r.type === "totp");
             const merge = !!newKey && (this.existing as Row[]).some(r => r.type === "otp" && !r.removed);
             const existing = (this.existing as Row[])
@@ -356,24 +436,82 @@ export default {
                 // eslint-disable-next-line @typescript-eslint/no-unused-vars
                 staged: (this.staged as Row[]).map(({ blob, ...rest }) => ({ ...rest })),
                 changes: (this.existing as Row[])
-                    .filter(r => r.removed || r.newValue !== undefined || r.newProtect !== undefined)
-                    .map(r => ({ key: r.key, removed: r.removed, newValue: r.newValue, newProtect: r.newProtect }))
+                    .filter(r => r.removed || r.newValue !== undefined || r.newProtect !== undefined || r.newName !== undefined || r.unlink)
+                    .map(r => ({
+                        key: r.key, removed: r.removed, newValue: r.newValue, newProtect: r.newProtect, newName: r.newName, unlink: r.unlink
+                    })),
+                edit: this.editing
+                    ? {
+                        key: this.editing.key,
+                        value: this.editValue,
+                        link: this.editLink,
+                        name: this.editName,
+                        protect: this.editProtect,
+                        unlink: this.editUnlink,
+                        fromAdd: this.editFromAdd
+                    }
+                    : null
             };
         },
         hasChanges: function (): boolean {
-            return this.staged.length > 0 || this.existing.some(r => r.removed || r.newValue !== undefined || r.newProtect !== undefined);
+            return this.staged.length > 0
+                || this.existing.some(r => r.removed || r.newValue !== undefined || r.newProtect !== undefined || r.newName !== undefined);
         },
         // Leere Notizen sind erlaubt (= Notizen leeren), ein Feld braucht einen Wert
+        // Vorhandenes Stringfeld, das im Formular umbenannt werden kann: das bearbeitete selbst oder das unter "Wert aus" gewählte
+        renameTarget: function (): Row | null {
+            const r: Row = this.editing;
+            if (!r || r.type !== "field") return null;
+            if (r.pageFieldUuid) {
+                if (!r.pageLinkable || !this.editLink) return null;
+                return (this.existing as Row[]).find(e => e.type === "field" && e.name === this.editLink) ?? null;
+            }
+            return r.isNew ? null : r;
+        },
+        // Bearbeitete Zeile in ihrem aktuellen Stand (Zeilen von der Seite werden bei jeder Änderung neu aufgebaut)
+        // Gerade von der Seite hinzugefügtes Feld erscheint erst mit "Übernehmen" in der Liste
+        listedRows: function (): Row[] {
+            const r: Row = this.editing;
+            return this.editFromAdd && r ? (this.rows as Row[]).filter(x => x.key !== r.key) : this.rows;
+        },
+        editingNow: function (): Row {
+            const r: Row = this.editing;
+            return r ? ((this.rows as Row[]).find(x => x.key === r.key) ?? r) : null;
+        },
+        // Neues Feld von der Seite, das als neues Stringfeld angelegt wird: Name frei wählbar
+        newStringEdit: function (): boolean {
+            const r: Row = this.editing;
+            return !!r?.pageLinkable && !this.editLink;
+        },
+        editNameError: function (): string {
+            const target: Row = this.renameTarget ?? (this.newStringEdit ? this.editing : null);
+            if (!target) return "";
+            const name = (this.editName ?? "").trim();
+            if (!name) return this.$i18n("ferry_extras_field_name_empty");
+            const lower = name.toLowerCase();
+            if (["title", "username", "password", "url", "notes"].includes(lower) || lower === "otp" || /^(timeotp-|hmacotp-|kprpc|kpex_|kp2a_url)/.test(lower)) {
+                return this.$i18n("ferry_extras_field_name_reserved");
+            }
+            const taken = [
+                ...(this.existing as Row[]).filter(e => e !== target && e.type === "field" && !e.removed).map(e => this.shownName(e)),
+                ...(this.staged as Row[]).filter(e => e.type === "field").map(e => e.name),
+                ...(this.pageRows as Row[]).filter(p => !p.stringName && !p.removed && p.pageFieldUuid !== this.editing.pageFieldUuid).map(p => p.name)
+            ];
+            return taken.some(t => (t ?? "").toLowerCase() === lower) ? this.$i18n("ferry_extras_field_name_taken") : "";
+        },
         canApplyEdit: function (): boolean {
             if (!this.editing) return false;
             const empty = !(this.editValue ?? "").trim();
             if (this.editing.type === "notes") return !(empty && this.editing.isNew);
-            return !empty;
+            return !empty && !this.editNameError;
         }
     },
     watch: {
         hasChanges: function (v: boolean) {
             this.$emit("changed", v);
+        },
+        editing: function (r: Row) {
+            this.$emit("editing", !!r);
         },
         // Entwurf in den Bearbeiten-Zustand: übersteht ein Schließen des Popups (Tab-/Fensterwechsel, #54)
         draft: {
@@ -397,6 +535,7 @@ export default {
         if (d && d.uuid === this.uuid) {
             this.restoreDraft(d);
             if (!this.notCreatedYet) this.loadExisting();
+            else this.restoreEdit();
             chrome.runtime
                 .sendMessage({ keepassferry: "connectionStatus" })
                 .then(s => (this.protectionSupported = !!s?.fieldProtection))
@@ -450,7 +589,37 @@ export default {
                 return row;
             });
             this.pendingChanges = d.changes ?? [];
+            this.pendingEdit = d.edit ?? null;
             if (d.adding) this.openAdd();
+        },
+        // "loc:[id, name]": gespeichertes Stringfeld, dem dieses Eingabefeld der Seite zugeordnet ist
+        rowOfPageField: function (list: Row[], key: string): Row | null {
+            if (!key.startsWith("loc:")) return null;
+            let target: string[];
+            try {
+                target = JSON.parse(key.slice(4));
+            } catch (e) {
+                return null;
+            }
+            const [id, name] = target;
+            return list.find(e => e.type === "field" && e.linked && sameFieldTarget({ id: e.linkedId ?? "", name: e.linkedName ?? "" }, { id, name })) ?? null;
+        },
+        // Stift-Formular aus dem Entwurf wieder öffnen, mit den Eingaben von vorher
+        restoreEdit: async function () {
+            const e = this.pendingEdit as AdditionDraft["edit"];
+            this.pendingEdit = null;
+            if (!e) return;
+            const row = (this.rows as Row[]).find(x => x.key === e.key);
+            if (!row || row.removed) return;
+            await this.startEdit(row);
+            // Zeilen von der Seite sind neu aufgebaute Objekte: über den Schlüssel vergleichen
+            if (this.editing?.key !== row.key) return;
+            if ((e.link ?? "") !== this.editLink) await this.editLinkChanged(e.link ?? "");
+            this.editName = e.name ?? this.editName;
+            this.editValue = e.value ?? this.editValue;
+            this.editProtect = !!e.protect;
+            this.editUnlink = !!e.unlink;
+            this.editFromAdd = !!e.fromAdd;
         },
         uriFor: function (v: string): string {
             const t = (v ?? "").trim();
@@ -597,6 +766,48 @@ export default {
             this.onValueChanged();
             this.focusValue();
         },
+        // Auswahl "Wert aus" für ein neues Feld von der Seite: neues Stringfeld oder ein vorhandenes, das nicht schon von
+        // einem anderen neuen Feld gewählt wurde. Ist es schon einem Feld der Seite zugeordnet (z. B. alte id), wird die
+        // Zuordnung umgehängt
+        linkTargets: function (r: Row) {
+            const taken = new Set(
+                (this.pageRows as Row[]).filter(p => p.key !== r.key && p.stringName).map(p => p.stringName)
+            );
+            const free = (this.existing as Row[]).filter(e => e.type === "field" && !e.removed && !taken.has(e.name));
+            const samePage = (e: Row) => (e.linkedId ? e.linkedId === r.pageId : !!e.linkedName && e.linkedName === r.pageLocName);
+            const title = (e: Row) => this.shownName(e);
+            return [
+                { title: this.$i18n("ferry_extras_value_from_new"), value: "", subtitle: "" },
+                ...free.map(e => ({
+                    title: title(e),
+                    value: e.name,
+                    subtitle: e.linked && this.linkLabel(e) && !samePage(e) ? this.$i18n("ferry_extras_value_from_relink", [this.linkLabel(e)]) : ""
+                }))
+            ];
+        },
+        linkItemProps: function (item: { subtitle?: string }) {
+            return item.subtitle ? { subtitle: item.subtitle } : {};
+        },
+        // Feld der Seite, dem ein Stringfeld zugeordnet ist: id, sonst name
+        linkLabel: function (r: Row): string {
+            return r.linkedId || r.linkedName || "";
+        },
+        // Gleichnamiges Stringfeld im Eintrag, das noch keiner Seite zugeordnet ist
+        sameNameTarget: function (r: Row): string {
+            const same = (this.existing as Row[]).find(
+                e => e.type === "field" && !e.linked && !e.removed && e.name.toLowerCase() === (r.pageName ?? "").toLowerCase()
+            );
+            return same?.name ?? "";
+        },
+        linkChosen: function (r: Row, stringName: string) {
+            const target = (this.existing as Row[]).find(e => e.type === "field" && e.name === stringName);
+            this.$emit("page-field-linked", {
+                uuid: r.pageFieldUuid,
+                stringName,
+                oldId: target?.linkedId,
+                oldName: target?.linkedName
+            });
+        },
         loadExisting: async function () {
             try {
                 const r = await chrome.runtime.sendMessage({ keepassferry: "getEntryExtras", uuid: this.uuid, dbFileName: this.dbFileName });
@@ -613,7 +824,10 @@ export default {
                         name: f.name,
                         isProtected: f.isProtected,
                         sub: f.isProtected ? "••••••••" : (f.value ?? "").slice(0, 60),
-                        value: f.isProtected ? undefined : f.value
+                        value: f.isProtected ? undefined : f.value,
+                        linked: !!f.linked,
+                        linkedId: f.fieldId || undefined,
+                        linkedName: f.fieldName || undefined
                     });
                 }
                 for (const a of r?.attachments ?? []) {
@@ -631,13 +845,23 @@ export default {
                     if (c.removed) row.removed = true;
                     if (c.newValue !== undefined) row.newValue = c.newValue;
                     if (c.newProtect !== undefined) row.newProtect = c.newProtect;
+                    if (c.newName !== undefined) row.newName = c.newName;
+                    if (c.unlink) row.unlink = true;
+                    // Zugeordnete Formularfelder im Bearbeiten-Fenster wieder zum Entfernen vormerken
+                    if (row.type === "field" && (row.removed || row.unlink)) this.emitStoredField(row);
                 }
                 this.pendingChanges = [];
                 this.existing = list;
+                if (this.pendingEdit) {
+                    await this.restoreEdit();
+                    return;
+                }
                 // Aus der Vorschau des aufgeklappten Eintrags mit dem Stift gekommen: gleich bearbeiten
                 const pendingKey = takeExtraEdit(this.uuid);
-                const pendingRow = pendingKey ? list.find(x => x.key === pendingKey) : null;
-                if (pendingRow && pendingRow.type !== "attachment") await this.startEdit(pendingRow);
+                const pendingRow = pendingKey
+                    ? list.find(x => x.key === pendingKey) ?? (this.pageRows as Row[]).find(x => x.key === pendingKey) ?? this.rowOfPageField(list, pendingKey)
+                    : null;
+                if (pendingRow && pendingRow.type !== "attachment") await this.startEdit(pendingRow, pendingKey.startsWith("page:"));
             } catch (e) {
                 this.existing = [];
             }
@@ -769,6 +993,20 @@ export default {
         closePreview: function () {
             this.preview = { open: false, title: "", blob: null, text: null, external: false, editKey: null };
         },
+        // Name für ein neues Stringfeld, der im Eintrag noch frei ist: "Name", sonst "Name (2)", "Name (3)" …
+        freeStringName: function (name: string): string {
+            const taken = new Set(
+                (this.existing as Row[]).filter(e => e.type === "field" && !e.removed).map(e => this.shownName(e).toLowerCase())
+            );
+            for (let i = 1; i < 100; i++) {
+                const candidate = i === 1 ? name : name + " (" + i + ")";
+                if (!taken.has(candidate.toLowerCase())) return candidate;
+            }
+            return name;
+        },
+        shownName: function (r: Row): string {
+            return r.newName ?? r.name;
+        },
         currentValue: function (r: Row): string {
             return r.newValue !== undefined ? r.newValue : r.value;
         },
@@ -776,11 +1014,17 @@ export default {
             return r.newProtect !== undefined ? r.newProtect : !!r.isProtected;
         },
         // Notiz oder Feld bearbeiten; geschützte vorhandene Werte werden erst jetzt aus KeePass geholt
-        startEdit: async function (r: Row) {
+        startEdit: async function (r: Row, fromAdd = false) {
             this.error = null;
             this.adding = false;
             this.renaming = null;
             let value = this.currentValue(r);
+            let targetValue: string = null;
+            if (r.pageLinkable && r.stringName) {
+                targetValue = await this.stringValue(r.stringName);
+                if (targetValue === null) return;
+                if (!(value ?? "").trim()) value = targetValue;
+            }
             if (value === undefined) {
                 value = await loadFieldValue(this.uuid, this.dbFileName, r.name, false);
                 if (value === null || value === undefined) {
@@ -791,22 +1035,82 @@ export default {
                 r.value = value;
             }
             this.editValue = value;
-            this.editProtect = this.shownProtected(r);
+            this.editLink = r.stringName ?? "";
+            this.editPageValue = r.pageLinkable ? (r.pageOffered ?? "") : "";
             this.editing = r;
+            this.editFromAdd = fromAdd;
+            this.editName = this.renameTarget ? this.shownName(this.renameTarget) : this.newStringEdit ? r.name : "";
+            // Gleichnamiges Stringfeld beim ersten Öffnen unter "Wert aus" vorschlagen; verknüpft wird mit "Übernehmen"
+            const same = r.pageLinkable && !r.stringName && !suggested.has(r.pageFieldUuid) ? this.sameNameTarget(r) : "";
+            if (r.pageFieldUuid) suggested.add(r.pageFieldUuid);
+            if (same) await this.editLinkChanged(same);
+            this.editProtect = this.shownProtected(r);
+            this.editUnlink = !!r.unlink;
             this.$nextTick(() => (this.$refs.editForm as HTMLElement)?.scrollIntoView({ block: "nearest" }));
+        },
+        // Wert eines vorhandenen Stringfelds; geschützte werden aus KeePass geholt, null = nicht ladbar
+        stringValue: async function (name: string): Promise<string | null> {
+            const target = (this.existing as Row[]).find(e => e.type === "field" && e.name === name);
+            if (!target) return "";
+            const current = this.currentValue(target);
+            if (current !== undefined) return current;
+            const loaded = await loadFieldValue(this.uuid, this.dbFileName, name, false);
+            if (loaded === null || loaded === undefined) {
+                this.error = this.$i18n("ferry_extras_load_failed");
+                return null;
+            }
+            target.value = loaded;
+            return loaded;
+        },
+        // "Wert aus" gewechselt: Inhalt zeigt, was gespeichert wird – Wert der Seite, ist der leer, der des gewählten Felds
+        // "Wert aus" im Formular gewechselt: Name und Inhalt passend vorbelegen; die Liste ändert sich erst mit "Übernehmen"
+        editLinkChanged: async function (name: string) {
+            this.editLink = name ?? "";
+            this.editName = this.renameTarget
+                ? this.shownName(this.renameTarget)
+                : this.freeStringName(this.editing?.pageName ?? "");
+            if (!this.editLink) {
+                this.editValue = this.editPageValue;
+                return;
+            }
+            const value = await this.stringValue(this.editLink);
+            if (value === null || !this.editing || this.editLink !== name) return;
+            this.editValue = value;
+        },
+        // X: alles im Formular verwerfen. Direkt nach "Dieses Feld zum Eintrag hinzufügen" auch das Hinzufügen selbst
+        cancelEdit: function () {
+            const r: Row = this.editing;
+            this.editing = null;
+            if (!r?.pageFieldUuid) return;
+            if (this.editFromAdd) this.$emit("page-field-discarded", r.pageFieldUuid);
         },
         applyEdit: function () {
             const r: Row = this.editing;
             if (!r || !this.canApplyEdit) return;
             const value = this.editValue.trim();
+            const target: Row = this.renameTarget;
+            if (target) {
+                const name = this.editName.trim();
+                target.newName = name !== target.name ? name : undefined;
+            }
             if (r.pageFieldUuid) {
-                this.$emit("page-field-changed", { uuid: r.pageFieldUuid, value });
+                const linkedNow = ((this.pageFields ?? []) as Field[]).find(f => f.uuid === r.pageFieldUuid)?.stringName ?? "";
+                if (r.pageLinkable && this.editLink !== linkedNow) this.linkChosen(r, this.editLink);
+                this.$emit("page-field-changed", {
+                    uuid: r.pageFieldUuid,
+                    value,
+                    name: this.newStringEdit ? this.editName.trim() : undefined
+                });
                 this.editing = null;
                 return;
             }
             if (r.isNew) r.value = value;
             else if (value === (r.value ?? "").trim()) r.newValue = undefined;
             else r.newValue = value;
+            if (r.linked && !!r.unlink !== this.editUnlink) {
+                r.unlink = this.editUnlink || undefined;
+                this.emitStoredField(r);
+            }
             if (r.type === "field") {
                 if (r.isNew) r.isProtected = this.editProtect;
                 else if (this.protectionSupported) r.newProtect = this.editProtect !== !!r.isProtected ? this.editProtect : undefined;
@@ -859,7 +1163,7 @@ export default {
                 this.staged = this.staged.filter(x => x.key !== r.replacedBy);
                 return;
             }
-            if (this.editing === r) this.editing = null;
+            if (this.editing?.key === r.key) this.editing = null;
             if (r.pageFieldUuid) {
                 this.$emit("page-field-toggled", r.pageFieldUuid);
                 return;
@@ -869,8 +1173,15 @@ export default {
                 r.removed = !r.removed;
                 // Ein gespeichertes Feld kann einem Feld der Seite zugeordnet sein: die Zuordnung mit entfernen, sonst
                 // legt das nächste Speichern des Eintrags es wieder an
-                if (r.type === "field") this.$emit("stored-field-toggled", { name: r.name, removed: r.removed });
+                if (r.type === "field") this.emitStoredField(r);
             }
+        },
+        // Formularfelder der Seite, die ihren Wert aus diesem Stringfeld holen: entfernen (Feld gelöscht oder Zuordnung gelöst)
+        // oder behalten
+        emitStoredField: function (r: Row) {
+            this.$emit("stored-field-toggled", {
+                name: r.name, removed: !!r.removed || !!r.unlink, linkedId: r.linkedId, linkedName: r.linkedName
+            });
         },
         // Vorgemerktes ins Plugin schreiben; liefert true, wenn alles geklappt hat
         commit: async function (target?: { uuid: string; dbFileName: string }): Promise<boolean> {
@@ -885,14 +1196,24 @@ export default {
                 const name = r.type === "notes" ? "Notes" : r.type === "otp" || r.type === "passkey" ? r.type : r.name;
                 if (!(await send({ keepassferry: "removeEntryExtra", kind, name }).catch(() => false))) ok = false;
             }
+            const nameNow: Record<string, string> = {};
+            for (const r of this.existing.filter(x => !x.removed && x.newName !== undefined)) {
+                const result = await send({ keepassferry: "renameEntryField", name: r.name, newName: r.newName }).catch(() => false);
+                if (!result) {
+                    ok = false;
+                    continue;
+                }
+                nameNow[r.name] = r.newName;
+                this.$emit("stored-field-renamed", { from: r.name, to: r.newName });
+            }
             for (const r of this.existing.filter(x => !x.removed && x.newValue !== undefined)) {
                 const toNotes = r.type === "notes";
-                const result = await send({ keepassferry: "updateEntryText", name: toNotes ? "" : r.name, value: r.newValue, toNotes })
+                const result = await send({ keepassferry: "updateEntryText", name: toNotes ? "" : nameNow[r.name] ?? r.name, value: r.newValue, toNotes })
                     .catch(() => false);
                 if (!result) ok = false;
             }
             for (const r of this.existing.filter(x => !x.removed && x.newProtect !== undefined)) {
-                const result = await send({ keepassferry: "setEntryFieldProtection", name: r.name, protect: r.newProtect })
+                const result = await send({ keepassferry: "setEntryFieldProtection", name: nameNow[r.name] ?? r.name, protect: r.newProtect })
                     .catch(() => false);
                 if (!result) ok = false;
             }
@@ -1094,6 +1415,27 @@ export default {
     font-size: 12px;
     color: var(--ferry-muted);
     margin-top: 8px;
+}
+.ferry-link-state {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+.ferry-link-state > .ferry-ico {
+    color: rgb(var(--v-theme-primary));
+    flex: none;
+}
+.ferry-link-state.unlinking > .ferry-ico {
+    color: rgb(var(--v-theme-error));
+}
+.ferry-link-text {
+    flex: 1;
+    min-width: 0;
+}
+.ferry-link-state.unlinking .ferry-link-text {
+    opacity: 0.75;
 }
 .ferry-hint {
     display: flex;

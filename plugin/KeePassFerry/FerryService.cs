@@ -413,16 +413,15 @@ namespace KeePassFerry
             {
                 PwUuid pwuuid = new PwUuid(MemUtil.HexStringToByteArray(uuid));
 
-                matchedGroup = _host.Database.RootGroup.FindGroup(pwuuid, true);
+                matchedGroup = BrowserAccess.FindGroup(_host.Database, pwuuid);
             }
             else
             {
-                matchedGroup = GetRootPwGroup(_host.Database);
+                matchedGroup = _host.Database.RootGroup;
             }
 
             if (matchedGroup == null)
-                throw new Exception(
-                    "Could not find the group shared with the browser. Has it been deleted? Share another group and try again.");
+                throw new Exception("Could not find the group.");
 
             return matchedGroup;
         }
@@ -496,43 +495,6 @@ namespace KeePassFerry
             return false;
         }
 
-        /// <summary>
-        /// Return the root group of the active database
-        /// </summary>
-        /// <param name="location">Selects an alternative root group based on KeePass location; null or empty string = default root group</param>
-        /// <returns>the root group</returns>
-        /// <summary>
-        /// Für den Browser freigegebene Gruppe der Datenbank (Startgruppe), sonst die Wurzelgruppe
-        /// </summary>
-        public PwGroup GetRootPwGroup(PwDatabase pwd)
-        {
-            if (pwd == null)
-                pwd = _host.Database;
-
-            var conf = pwd.GetFerryConfig();
-            if (!string.IsNullOrWhiteSpace(conf.RootUUID) && conf.RootUUID.Length == 32)
-            {
-                string uuid = conf.RootUUID;
-
-                PwUuid pwuuid = new PwUuid(MemUtil.HexStringToByteArray(uuid));
-
-                PwGroup matchedGroup = pwd.RootGroup.FindGroup(pwuuid, true);
-
-                if (matchedGroup == null)
-                    throw new Exception(
-                        "Could not find the group shared with the browser. Has it been deleted? Share another group and try again.");
-
-                var rid = pwd.RecycleBinUuid;
-                if (rid != null && !ReferenceEquals(rid, PwUuid.Zero) &&
-                    matchedGroup.IsOrIsContainedIn(pwd.RootGroup.FindGroup(rid, true)))
-                    throw new Exception(
-                        "The group shared with the browser is in the Recycle Bin. Restore it or share another group and try again.");
-
-                return matchedGroup;
-            }
-
-            return pwd.RootGroup;
-        }
 
         /// <summary>
         /// Symbol beim Aktualisieren: Ein eigenes Symbol des Eintrags bleibt. Nur ein Eintrag mit dem Standard-Schlüssel

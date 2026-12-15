@@ -5,7 +5,8 @@ import { createPinia, setActivePinia } from "pinia";
 import EntryAddition from "../popup/components/EntryAddition.vue";
 import useStore from "../store";
 
-const STUBS = ["v-tooltip", "v-select", "v-text-field", "v-textarea", "v-btn", "v-checkbox", "v-spacer"];
+const STUBS = ["v-tooltip", "v-select", "v-text-field", "v-textarea", "v-btn", "v-checkbox", "v-spacer", "v-radio-group", "v-radio"];
+Element.prototype.scrollIntoView ??= () => undefined;
 const wait = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
 
 // #54: "Hinzufügen" übersteht ein Schließen des Popups (Entwurf im Bearbeiten-Zustand)
@@ -83,5 +84,30 @@ describe("EntryAddition: Entwurf", () => {
         await wait();
         expect([vm2.adding, vm2.value, vm2.staged.length]).toEqual([false, "", 0]);
         other.unmount();
+    });
+    it("merkt ein offenes Stift-Formular samt Eingaben und öffnet es wieder", async () => {
+        const w = mount({ uuid: "u1", dbFileName: "db.kdbx", title: "T" });
+        await wait();
+        await w.vm.startEdit(w.vm.existing.find((r: any) => r.key === "f:PIN"));
+        w.vm.editValue = "2";
+        w.vm.editName = "Online-PIN";
+        await wait(300);
+        const d = w.store.saveState.additionDraft;
+        expect(d.edit).toEqual({ key: "f:PIN", value: "2", link: "", name: "Online-PIN", protect: false, unlink: false, fromAdd: false });
+        w.unmount();
+
+        const pinia = createPinia();
+        setActivePinia(pinia);
+        const store = useStore();
+        store.saveState = { ...store.saveState, lastActiveAt: new Date(), additionDraft: { ...d, staged: [], changes: [] } } as any;
+        const app = createApp(EntryAddition, { uuid: "u1", dbFileName: "db.kdbx", title: "T" });
+        app.config.globalProperties.$i18n = (k: string) => k;
+        app.use(pinia);
+        for (const name of STUBS) app.component(name, { render: () => h("div") });
+        const vm = app.mount(document.createElement("div")) as any;
+        await wait(50);
+        expect(vm.editing?.key).toBe("f:PIN");
+        expect([vm.editValue, vm.editName]).toEqual(["2", "Online-PIN"]);
+        app.unmount();
     });
 });

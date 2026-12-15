@@ -1,3 +1,4 @@
+import { timeWork } from "./pageLoad";
 import { Action } from "../common/Action";
 import type { AddonMessage } from "../common/AddonMessage";
 import { findLoginFields } from "./loginFields";
@@ -629,6 +630,10 @@ export class FormFilling {
     }
     */
     public findMatchesInThisFrame(behaviour: FindMatchesBehaviour = {}) {
+        return timeWork("felder suchen", () => this.findMatchesInThisFrameTimed(behaviour));
+    }
+
+    private findMatchesInThisFrameTimed(behaviour: FindMatchesBehaviour) {
         this.semanticWhitelistCache = {};
         this.semanticBlacklistCache = {};
 

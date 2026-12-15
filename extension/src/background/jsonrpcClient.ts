@@ -270,7 +270,7 @@ export class jsonrpcClient {
 
     // Eigene Felder (geschützte ohne Wert), Notizen und Anhänge eines Eintrags
     async getEntryExtras(uuid: string, dbFileName: string): Promise<{
-        fields: { name: string; isProtected: boolean; value: string }[];
+        fields: { name: string; isProtected: boolean; value: string; linked?: boolean; fieldId?: string; fieldName?: string }[];
         attachments: { name: string; size: number }[];
         notes?: string;
         hasOtp?: boolean;
@@ -289,6 +289,14 @@ export class jsonrpcClient {
         if (!sessionManager) return null;
         const responses = await this.pluginClient.request([sessionManager], "GetEntryOtpUri", [uuid, dbFileName]);
         return responses?.[0]?.resultWrapper?.result ?? null;
+    }
+
+    // Vorhandenes eigenes Feld umbenennen; Formularfelder mit "Wert aus" zeigen danach auf den neuen Namen
+    async renameEntryField(uuid: string, dbFileName: string, name: string, newName: string): Promise<boolean> {
+        const sessionManager = this.sessionManagerForFilename(dbFileName);
+        if (!sessionManager) return false;
+        const responses = await this.pluginClient.request([sessionManager], "RenameEntryField", [uuid, dbFileName, name, newName]);
+        return !!responses?.[0]?.resultWrapper?.result;
     }
 
     // Schutz eines vorhandenen eigenen Felds umschalten (Plugin mit KEEPASSFERRY_FIELD_PROTECTION)

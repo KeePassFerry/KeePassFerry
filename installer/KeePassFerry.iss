@@ -61,8 +61,9 @@ VersionInfoVersion={#AppVersion}
 VersionInfoProductName=KeePassFerry
 
 [Languages]
-Name: "de"; MessagesFile: "compiler:Languages\German.isl"
+; Windows-Sprache, sonst die erste: Englisch (#74; seit 1.0.48 ohne Programmeintrag merkt sich Inno die Sprache nicht mehr)
 Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 
 [Messages]
 de.WelcomeLabel1=KeePassFerry {#AppVersion} installieren
