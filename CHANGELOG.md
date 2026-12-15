@@ -2,7 +2,7 @@
 
 English · [Deutsch](#deutsch)
 
-## Unreleased
+## 1.0.51 – 2026-12-15
 
 - "Add this field to the entry" with existing fields (#70): when a page field is added to an entry, the edit window offers the entry's existing string fields under "Value from", e.g. "Postleitzahl" for a ZIP code field. The page field is then linked to it instead of creating a second field. If the field is already assigned to a page field (for example under an old ID), the assignment moves to the new one. The field's form opens right away; a string field with the same name is already suggested under "Value from", and its value from KeePass stays until you change it. The entry changes only with "Apply"; X undoes adding the field. Like "Value from" in the KeePassFerry tab in KeePass.
 - String fields in the edit window can be renamed: pencil → "Name in KeePass". Page fields that take their value from the field keep working under the new name. String fields assigned to a page field are marked "Linked"; the pencil can unlink them again (the value is kept). Deleting a string field also removes the page fields that took their value from it.
@@ -873,7 +873,7 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 
 # Deutsch
 
-## Unveröffentlicht
+## 1.0.51 – 15.12.2026
 
 - „Dieses Feld zum Eintrag hinzufügen“ mit vorhandenen Feldern (#70): Das Bearbeiten-Fenster bietet unter „Wert aus“ die vorhandenen Stringfelder des Eintrags an, zum Beispiel „Postleitzahl“ für ein PLZ-Feld. Das Feld der Seite wird dann damit verknüpft, statt ein zweites Feld anzulegen. Ist das Feld schon einem Feld der Seite zugeordnet (etwa unter einer alten ID), wird die Zuordnung auf das neue umgehängt. Das Formular des Felds öffnet sich gleich; ein gleichnamiges Stringfeld ist unter „Wert aus“ schon vorgeschlagen, sein Inhalt aus KeePass bleibt, bis du ihn änderst. Der Eintrag ändert sich erst mit „Übernehmen“; X nimmt das Hinzufügen zurück. Wie „Wert aus“ im Reiter KeePassFerry in KeePass.
 - Stringfelder lassen sich im Bearbeiten-Fenster umbenennen: Stift → „Name in KeePass“. Felder der Seite, die ihren Wert daraus holen, funktionieren unter dem neuen Namen weiter. Stringfelder, die einem Feld der Seite zugeordnet sind, tragen das Abzeichen „Verknüpft“; über den Stift lässt sich die Verknüpfung wieder lösen (der Wert bleibt). Wird ein Stringfeld gelöscht, verschwinden auch die Felder der Seite, die ihren Wert daraus geholt haben.

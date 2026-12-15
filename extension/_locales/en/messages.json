@@ -2410,6 +2410,30 @@
     "message": "If KeePassFerry does not detect a setup by itself: right-click the QR code → KeePassFerry → \"Save QR code as two-factor key\".",
     "description": "KeePassFerry"
   },
+  "ferry_news_1_0_51_1_title": {
+    "message": "Link fields to the entry",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_51_1_text": {
+    "message": "When you add a page field to an entry, the edit window offers the entry's existing fields under \"Value from\", e.g. \"Postleitzahl\". Fields can also be renamed and unlinked.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_51_2_title": {
+    "message": "Access per group and entry",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_51_2_text": {
+    "message": "Edit a group or entry in KeePass → KeePassFerry tab → \"Allow access by KeePassFerry\". A denied group applies to its subgroups and entries.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_51_3_title": {
+    "message": "Less load in every tab",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_51_3_text": {
+    "message": "The part of KeePassFerry that runs in every page is now about 150 KB instead of 770 KB, so pages load noticeably faster.",
+    "description": "KeePassFerry"
+  },
   "ferry_news_1_0_49_1_title": {
     "message": "Save only what's new",
     "description": "KeePassFerry"

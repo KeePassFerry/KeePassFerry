@@ -2410,6 +2410,30 @@
         "message": "Erkennt KeePassFerry eine Einrichtung nicht von selbst: Rechtsklick auf den QR-Code → KeePassFerry → „QR-Code als Zwei-Faktor-Schlüssel übernehmen“.",
         "description": "KeePassFerry"
     },
+    "ferry_news_1_0_51_1_title": {
+        "message": "Felder mit dem Eintrag verknüpfen",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_51_1_text": {
+        "message": "Fügst du ein Feld der Seite zum Eintrag hinzu, bietet das Bearbeiten-Fenster unter „Wert aus“ die vorhandenen Felder des Eintrags an, etwa „Postleitzahl“. Felder lassen sich auch umbenennen und wieder lösen.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_51_2_title": {
+        "message": "Zugriff pro Gruppe und Eintrag",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_51_2_text": {
+        "message": "Gruppe oder Eintrag in KeePass bearbeiten → Reiter KeePassFerry → „Zugriff durch KeePassFerry erlauben“. Gesperrte Gruppen gelten samt Untergruppen und Einträgen.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_51_3_title": {
+        "message": "Weniger Last in jedem Tab",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_51_3_text": {
+        "message": "Der Teil von KeePassFerry, der in jeder Seite läuft, ist jetzt etwa 150 KB statt 770 KB groß. Seiten laden dadurch spürbar schneller.",
+        "description": "KeePassFerry"
+    },
     "ferry_news_1_0_49_1_title": {
         "message": "Speichern nur für Neues",
         "description": "KeePassFerry"
