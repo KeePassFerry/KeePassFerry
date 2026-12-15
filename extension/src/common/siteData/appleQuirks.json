@@ -1,6 +1,6 @@
 {
  "source": "https://github.com/apple/password-manager-resources",
- "commit": "35aeed9254906acfa794c5c4bbff0c88e759e1b9",
+ "commit": "925b906c9d2f3e8de391d8a8c2a1d989b177aae6",
  "license": "MIT, Copyright (c) Apple Inc.",
  "passwordRules": {
   "163.com": "minlength: 6; maxlength: 16;",
@@ -579,12 +579,14 @@
   "att.com": "https://www.att.com/acctmgmt/profile/overview",
   "auction.co.kr": "https://memberssl.auction.co.kr/membership/MyInfo/MyInfo.aspx",
   "auctionzip.com": "https://www.auctionzip.com/cgi-bin/userpanel.cgi?mode=3",
+  "audiomack.com": "https://creators.audiomack.com/edit/profile/password",
   "auone.jp": "https://id.auone.jp/id/userinfo/pwmod.html",
   "auspost.com.au": "https://auspost.com.au/account/personal/account-details/login/password",
   "autodesk.com": "https://accounts.autodesk.com/Profile/Security",
   "autotrader.com": "https://www.autotrader.com/account/profile",
   "axs.com": "https://fanaccount.axs.com/myaxs/password",
   "b2c.voegol.com.br": "https://b2c.voegol.com.br/minhas-viagens/meu-perfil",
+  "babycenter.com": "https://www.babycenter.com/account-settings",
   "bahn.de": "https://accounts.bahn.de/auth/realms/db/account/password",
   "bamboohr.com": "https://employeewe.bamboohr.com/dashboard/password.php",
   "bancochile.cl": "https://portalpersonas.bancochile.cl/mibancochile-web/front/persona/index.html#/mi-perfil/datos-seguridad",
@@ -765,6 +767,7 @@
   "etsy.com": "https://www.etsy.com/your/account",
   "eventbrite.com": "https://www.eventbrite.com/account-settings/password",
   "eventim.com": "https://auth.eventim.com/identity/auth/realms/eventim-com/account/security",
+  "eventim.de": "https://auth.eventim.de/identity/auth/realms/eventim-de/account/security",
   "evite.com": "https://www.evite.com/settings/password",
   "expedia.com": "https://www.expedia.com/account/settings",
   "experian.com": "https://usa.experian.com/member/ngx-profile/account-info",
@@ -879,6 +882,7 @@
   "immobiliare.it": "https://www.immobiliare.it/user/settings/security-privacy/",
   "immobilienscout24.de": "https://sso.immobilienscout24.de/account/verwaltung",
   "impots.gouv.fr": "https://cfspart.impots.gouv.fr/monprofil-webapp/GererMonProfil",
+  "imvu.com": "https://www.imvu.com/next/settings/change_password/",
   "indeed.com": "https://secure.indeed.com/account/changepassword",
   "independent.co.uk": "https://www.independent.co.uk/profile",
   "infojobs.com.br": "https://www.infojobs.com.br/candidate/user.aspx",
@@ -922,6 +926,7 @@
   "kroger.com": "https://www.kroger.com/account/update",
   "ktown4u.com": "https://www.ktown4u.com/memberupd",
   "kundenportal.edeka-smart.de": "https://kundenportal.edeka-smart.de/edeka-csc/forgot-password",
+  "labcorp.com": "https://patient.labcorp.com/portal/account/profile",
   "laliga.es": "https://myaccount.laliga.es/secure",
   "landsend.com": "https://www.landsend.com/co/account/settings",
   "laposte.fr": "https://moncompte.laposte.fr/moncompte-selfcare/credentials",
@@ -1125,6 +1130,7 @@
   "researchgate.net": "https://www.researchgate.net/login?urlAfterLogin=https%3A%2F%2Fwww.researchgate.net%2Fsettings%2Faccount",
   "reuters.com": "https://www.reuters.com/account/forgot-password/",
   "revolve.com": "https://www.revolve.com/r/MyAccountSettings.jsp",
+  "rewe.de": "https://www.rewe.de/shop/mydata/personaldata",
   "rightmove.co.uk": "https://www.rightmove.co.uk/user/accountsettings.html",
   "ring.com": "https://account.ring.com/account/control-center/account-management",
   "riotgames.com": "https://account.riotgames.com/",
@@ -2259,6 +2265,10 @@
    "spirit.com"
   ],
   [
+   "sportngin.com",
+   "sportsengine.com"
+  ],
+  [
    "square.com",
    "squareup.com"
   ],
@@ -2450,6 +2460,14 @@
   },
   {
    "from": [
+    "checkin.no"
+   ],
+   "to": [
+    "checkinevent.com"
+   ]
+  },
+  {
+   "from": [
     "cleanshot.cloud"
    ],
    "to": [
@@ -2621,6 +2639,14 @@
   },
   {
    "from": [
+    "gtaforum.pl"
+   ],
+   "to": [
+    "gta.pl"
+   ]
+  },
+  {
+   "from": [
     "hawaiianairlines.com"
    ],
    "to": [
@@ -2714,6 +2740,14 @@
    ],
    "to": [
     "kpcu.com"
+   ]
+  },
+  {
+   "from": [
+    "koivis.com"
+   ],
+   "to": [
+    "soundok.music"
    ]
   },
   {
