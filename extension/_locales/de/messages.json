@@ -2423,7 +2423,7 @@
         "description": "KeePassFerry"
     },
     "ferry_news_1_0_51_2_text": {
-        "message": "Gruppe oder Eintrag in KeePass bearbeiten → Reiter KeePassFerry → „Zugriff durch KeePassFerry erlauben“. Gesperrte Gruppen gelten samt Untergruppen und Einträgen.",
+        "message": "Gruppe oder Eintrag in KeePass bearbeiten → Reiter KeePassFerry → „Zugriff durch KeePassFerry zulassen“. Verweigerst du einer Gruppe den Zugriff, gilt das auch für ihre Untergruppen und Einträge.",
         "description": "KeePassFerry"
     },
     "ferry_news_1_0_51_3_title": {

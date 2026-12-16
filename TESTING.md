@@ -4,6 +4,9 @@ English · [Deutsch](#deutsch)
 
 ## Prereleases (recommended)
 
+> **Not available yet:** "KeePassFerry Prerelease" is still being reviewed by the stores. Please leave the option off
+> until then.
+
 Prereleases are new versions a few days before the release, signed and reviewed by the browser stores like a release.
 Regular users don't see them.
 
@@ -77,6 +80,9 @@ Advanced), reproduce it and attach the log (button "Open log folder"). It contai
 # Testversion ausprobieren
 
 ## Vorabversionen (empfohlen)
+
+> **Noch nicht verfügbar:** „KeePassFerry Prerelease“ wird noch von den Stores geprüft. Bitte lass die Option bis dahin
+> ausgeschaltet.
 
 Vorabversionen sind neue Versionen ein paar Tage vor dem Release, signiert und von den Browser-Stores geprüft wie ein
 Release. Normale Nutzer bekommen sie nicht.
