@@ -5,50 +5,121 @@ using System.Windows.Forms;
 
 namespace KeePassFerry
 {
-    /// <summary>
-    /// Sichtbare Texte des Plugins in Deutsch oder Englisch.
-    /// Maßgeblich ist die Sprache von KeePass (ohne Sprachdatei Englisch); nur wenn KeePass keine Auskunft gibt, die Windows-Sprache.
-    /// Fenster aus dem Designer enthalten die englischen Texte; Localize ersetzt sie bei deutscher Sprache.
-    /// </summary>
-    internal static class FerryText
+    internal enum UiLanguage
     {
+        English,
+        German,
+        ChineseSimplified,
+        ChineseTraditional
+    }
+
+    /// <summary>
+    /// Sichtbare Texte des Plugins in Deutsch, Englisch oder Chinesisch (vereinfacht/traditionell).
+    /// Maßgeblich ist die Sprache von KeePass (ohne Sprachdatei Englisch); nur wenn KeePass keine Auskunft gibt, die Windows-Sprache.
+    /// Fenster aus dem Designer enthalten die englischen Texte; Localize ersetzt sie je nach Sprache.
+    /// </summary>
+    internal static partial class FerryText
+    {
+        internal static UiLanguage Language
+        {
+            get { return DetectLanguage(); }
+        }
+
         internal static bool German
         {
-            get
+            get { return Language == UiLanguage.German; }
+        }
+
+        private static UiLanguage DetectLanguage()
+        {
+            string code = "";
+            try
             {
-                try
-                {
-                    // Eingebautes Englisch (keine Sprachdatei) meldet einen leeren Code: dann Englisch, nicht die
-                    // Windows-Sprache (#57)
-                    if (KeePass.Program.Translation != null && KeePass.Program.Translation.Properties != null)
-                        return (KeePass.Program.Translation.Properties.Iso6391Code ?? "")
-                            .Equals("de", StringComparison.OrdinalIgnoreCase);
-                }
-                catch (Exception)
-                {
-                    // ältere KeePass-Versionen: Windows-Sprache
-                }
-                return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de";
+                // Eingebautes Englisch (keine Sprachdatei) meldet einen leeren Code: dann Englisch, nicht die
+                // Windows-Sprache (#57)
+                if (KeePass.Program.Translation != null && KeePass.Program.Translation.Properties != null)
+                    code = (KeePass.Program.Translation.Properties.Iso6391Code ?? "").Trim();
             }
+            catch (Exception)
+            {
+                // ältere KeePass-Versionen: Windows-Sprache
+            }
+
+            if (code.Equals("de", StringComparison.OrdinalIgnoreCase))
+                return UiLanguage.German;
+            if (code.Length == 0)
+                return UiLanguage.English;
+            if (code.StartsWith("zh", StringComparison.OrdinalIgnoreCase))
+                return IsTraditionalChinese(code) ? UiLanguage.ChineseTraditional : UiLanguage.ChineseSimplified;
+            return UiLanguage.English;
+        }
+
+        private static bool IsTraditionalChinese(string code)
+        {
+            if (code.IndexOf("Hant", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            if (code.IndexOf("TW", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            if (code.IndexOf("HK", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            if (code.IndexOf("MO", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            string culture = CultureInfo.CurrentUICulture.Name;
+            return culture.StartsWith("zh-TW", StringComparison.OrdinalIgnoreCase)
+                || culture.StartsWith("zh-HK", StringComparison.OrdinalIgnoreCase)
+                || culture.StartsWith("zh-MO", StringComparison.OrdinalIgnoreCase);
         }
 
         internal static string T(string de, string en)
         {
-            return German ? de : en;
+            switch (Language)
+            {
+                case UiLanguage.German:
+                    return de;
+                case UiLanguage.ChineseSimplified:
+                    return Lookup(ChineseSimplifiedTexts, en);
+                case UiLanguage.ChineseTraditional:
+                    return Lookup(ChineseTraditionalTexts, en);
+                default:
+                    return en;
+            }
         }
 
-        /// <summary>Deutsche Fassung eines englischen Textes (bei englischer Sprache oder ohne Eintrag unverändert)</summary>
+        /// <summary>Übersetzung eines englischen Textes (bei unbekannter Sprache unverändert)</summary>
         internal static string L(string en)
         {
-            string de;
-            if (en != null && German && GermanTexts.TryGetValue(en, out de)) return de;
+            switch (Language)
+            {
+                case UiLanguage.German:
+                    return Lookup(GermanTexts, en);
+                case UiLanguage.ChineseSimplified:
+                    return Lookup(ChineseSimplifiedTexts, en);
+                case UiLanguage.ChineseTraditional:
+                    return Lookup(ChineseTraditionalTexts, en);
+                default:
+                    return en;
+            }
+        }
+
+        /// <summary>Vorlage mit Platzhaltern ({0}, {1} …) übersetzen und füllen</summary>
+        internal static string F(string de, string en, params object[] args)
+        {
+            return string.Format(CultureInfo.CurrentCulture, T(de, en), args);
+        }
+
+        /// <summary>Nur englisch vorliegende Vorlage übersetzen (Deutsch bleibt Englisch) und füllen</summary>
+        internal static string X(string en, params object[] args)
+        {
+            return string.Format(CultureInfo.CurrentCulture, L(en), args);
+        }
+
+        private static string Lookup(Dictionary<string, string> texts, string en)
+        {
+            string translated;
+            if (en != null && texts.TryGetValue(en, out translated)) return translated;
             return en;
         }
 
         /// <summary>Übersetzt Texte, Spaltenköpfe und Listeneinträge eines Fensters samt aller enthaltenen Steuerelemente</summary>
         internal static void Localize(Control root)
         {
-            if (root == null || !German) return;
+            if (root == null || Language == UiLanguage.English) return;
             root.Text = L(root.Text);
             var tabPage = root as TabPage;
             if (tabPage != null) tabPage.ToolTipText = L(tabPage.ToolTipText);

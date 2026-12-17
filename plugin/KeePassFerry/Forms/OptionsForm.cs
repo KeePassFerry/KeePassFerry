@@ -1,4 +1,4 @@
-﻿using System;
+﻿﻿﻿﻿﻿﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -112,7 +112,7 @@ namespace KeePassFerry.Forms
             _expiryWarn = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 250 };
             foreach (int days in FerryService.ExpiryWarnDaysChoices)
                 _expiryWarn.Items.Add(days == 0 ? FerryText.T("Keine Vorwarnung", "No advance warning")
-                    : FerryText.T(days + " Tage vorher", days + " days before"));
+                    : FerryText.F("{0} Tage vorher", "{0} days before", days));
             _expiryWarn.SelectedIndex = Array.IndexOf(FerryService.ExpiryWarnDaysChoices, FerryService.ExpiryWarnDays);
             general.Row(FerryText.T("Vorwarnung:", "Advance warning:"), _expiryWarn);
             general.Hint(FerryText.T(
@@ -207,7 +207,7 @@ namespace KeePassFerry.Forms
                 Location = new Point(width - 12 - 88, footer),
                 Size = new Size(88, 28)
             };
-            var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Location = new Point(cancel.Left - 6 - 88, footer), Size = new Size(88, 28) };
+            var ok = new Button { Text = FerryText.L("OK"), DialogResult = DialogResult.OK, Location = new Point(cancel.Left - 6 - 88, footer), Size = new Size(88, 28) };
             ok.Click += OnOk;
 
             Controls.AddRange(new Control[] { _banner, tabs, update, version, ok, cancel });
@@ -369,7 +369,7 @@ namespace KeePassFerry.Forms
                     Text = FerryText.T("Name dieser Kopplung (z. B. Chrome Laptop):", "Name of this pairing (e.g. Chrome laptop):")
                 };
                 _text = new TextBox { Location = new Point(12, 36), Width = 356, MaxLength = 80, Text = current };
-                var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Location = new Point(186, 72), Size = new Size(88, 28) };
+                var ok = new Button { Text = FerryText.L("OK"), DialogResult = DialogResult.OK, Location = new Point(186, 72), Size = new Size(88, 28) };
                 var cancel = new Button
                 {
                     Text = FerryText.T("Abbrechen", "Cancel"),
@@ -410,8 +410,8 @@ namespace KeePassFerry.Forms
                 return "";
             }
             if (total == 0) return "";
-            string text = FerryText.T("Geprüft: " + done + " von " + total, "Checked: " + done + " of " + total);
-            if (leaked > 0) text += FerryText.T(" · " + leaked + " in Datenlecks", " · " + leaked + " in data breaches");
+            string text = FerryText.F("Geprüft: {0} von {1}", "Checked: {0} of {1}", done, total);
+            if (leaked > 0) text += FerryText.F(" · {0} in Datenlecks", " · {0} in data breaches", leaked);
             if (lastPass > DateTime.MinValue)
                 text += FerryText.T(" · zuletzt geprüft: ", " · last checked: ") + lastPass.ToLocalTime().ToString("g");
             if (lastFailure > lastPass)
@@ -505,7 +505,7 @@ namespace KeePassFerry.Forms
             var clientId = (string)_clients.SelectedItems[0].Tag;
             string name = _clients.SelectedItems[0].Text;
             if (MessageBox.Show(this,
-                    FerryText.T("Kopplung mit „" + name + "“ aufheben?", "Remove the pairing with \"" + name + "\"?"),
+                    FerryText.F("Kopplung mit „{0}“ aufheben?", "Remove the pairing with \"{0}\"?", name),
                     "KeePassFerry", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 return;
 

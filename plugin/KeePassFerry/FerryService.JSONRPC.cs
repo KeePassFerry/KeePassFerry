@@ -895,11 +895,9 @@ namespace KeePassFerry
                                 catch (ArgumentException)
                                 {
                                     Utils.ShowMonoSafeMessageBox(
-                                        "'" + regexPattern +
-                                        "' is not a valid regular expression. This error was found in an entry in your database called '" +
-                                        pwe.Strings.ReadSafe(PwDefs.TitleField) +
-                                        "'. You need to fix or delete this regular expression to prevent this warning message appearing.",
-                                        "Warning: Broken regular expression", MessageBoxButtons.OK,
+                                        FerryText.X("'{0}' is not a valid regular expression. This error was found in an entry in your database called '{1}'. You need to fix or delete this regular expression to prevent this warning message appearing.",
+                                            regexPattern, pwe.Strings.ReadSafe(PwDefs.TitleField)),
+                                        FerryText.X("Warning: Broken regular expression"), MessageBoxButtons.OK,
                                         MessageBoxIcon.Warning);
                                     break;
                                 }
@@ -945,11 +943,9 @@ namespace KeePassFerry
                                     catch (ArgumentException)
                                     {
                                         Utils.ShowMonoSafeMessageBox(
-                                            "'" + pattern +
-                                            "' is not a valid regular expression. This error was found in an entry in your database called '" +
-                                            pwe.Strings.ReadSafe(PwDefs.TitleField) +
-                                            "'. You need to fix or delete this regular expression to prevent this warning message appearing.",
-                                            "Warning: Broken regular expression", MessageBoxButtons.OK,
+                                            FerryText.X("'{0}' is not a valid regular expression. This error was found in an entry in your database called '{1}'. You need to fix or delete this regular expression to prevent this warning message appearing.",
+                                                pattern, pwe.Strings.ReadSafe(PwDefs.TitleField)),
+                                            FerryText.X("Warning: Broken regular expression"), MessageBoxButtons.OK,
                                             MessageBoxIcon.Warning);
                                         break;
                                     }
@@ -969,8 +965,8 @@ namespace KeePassFerry
 
                     if (configErrors.Count > 0)
                         Utils.ShowMonoSafeMessageBox(
-                            FerryText.T("Einige Einträge der Datenbank „" + db.Name + "“ haben fehlerhafte KeePassFerry-Einstellungen (benutzerdefinierte Daten „KeePassFerry.Entry“). Bitte korrigiere sie oder melde das Problem auf https://github.com/KeePassFerry/KeePassFerry/issues. Betroffen:",
-                                "Some entries in the database \"" + db.Name + "\" have invalid KeePassFerry settings (custom data \"KeePassFerry.Entry\"). Please correct them or report the problem at https://github.com/KeePassFerry/KeePassFerry/issues. Affected:") +
+                            FerryText.F("Einige Einträge der Datenbank „{0}“ haben fehlerhafte KeePassFerry-Einstellungen (benutzerdefinierte Daten „KeePassFerry.Entry“). Bitte korrigiere sie oder melde das Problem auf https://github.com/KeePassFerry/KeePassFerry/issues. Betroffen:",
+                                "Some entries in the database \"{0}\" have invalid KeePassFerry settings (custom data \"KeePassFerry.Entry\"). Please correct them or report the problem at https://github.com/KeePassFerry/KeePassFerry/issues. Affected:", db.Name) +
                             Environment.NewLine + string.Join(Environment.NewLine, configErrors.ToArray()),
                             FerryText.T("KeePassFerry: fehlerhafte Einstellungen", "KeePassFerry: invalid settings"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
@@ -1361,11 +1357,9 @@ namespace KeePassFerry
                                 catch (ArgumentException)
                                 {
                                     Utils.ShowMonoSafeMessageBox(
-                                        "'" + regexPattern +
-                                        "' is not a valid regular expression. This error was found in an entry in your database called '" +
-                                        pwe.Strings.ReadSafe(PwDefs.TitleField) +
-                                        "'. You need to fix or delete this regular expression to prevent this warning message appearing.",
-                                        "Warning: Broken regular expression", MessageBoxButtons.OK,
+                                        FerryText.X("'{0}' is not a valid regular expression. This error was found in an entry in your database called '{1}'. You need to fix or delete this regular expression to prevent this warning message appearing.",
+                                            regexPattern, pwe.Strings.ReadSafe(PwDefs.TitleField)),
+                                        FerryText.X("Warning: Broken regular expression"), MessageBoxButtons.OK,
                                         MessageBoxIcon.Warning);
                                     break;
                                 }
@@ -1411,11 +1405,9 @@ namespace KeePassFerry
                                     catch (ArgumentException)
                                     {
                                         Utils.ShowMonoSafeMessageBox(
-                                            "'" + pattern +
-                                            "' is not a valid regular expression. This error was found in an entry in your database called '" +
-                                            pwe.Strings.ReadSafe(PwDefs.TitleField) +
-                                            "'. You need to fix or delete this regular expression to prevent this warning message appearing.",
-                                            "Warning: Broken regular expression", MessageBoxButtons.OK,
+                                            FerryText.X("'{0}' is not a valid regular expression. This error was found in an entry in your database called '{1}'. You need to fix or delete this regular expression to prevent this warning message appearing.",
+                                                pattern, pwe.Strings.ReadSafe(PwDefs.TitleField)),
+                                            FerryText.X("Warning: Broken regular expression"), MessageBoxButtons.OK,
                                             MessageBoxIcon.Warning);
                                         break;
                                     }
@@ -1435,8 +1427,8 @@ namespace KeePassFerry
 
                     if (configErrors.Count > 0)
                         Utils.ShowMonoSafeMessageBox(
-                            FerryText.T("Einige Einträge der Datenbank „" + db.Name + "“ haben fehlerhafte KeePassFerry-Einstellungen (benutzerdefinierte Daten „KeePassFerry.Entry“). Bitte korrigiere sie oder melde das Problem auf https://github.com/KeePassFerry/KeePassFerry/issues. Betroffen:",
-                                "Some entries in the database \"" + db.Name + "\" have invalid KeePassFerry settings (custom data \"KeePassFerry.Entry\"). Please correct them or report the problem at https://github.com/KeePassFerry/KeePassFerry/issues. Affected:") +
+                            FerryText.F("Einige Einträge der Datenbank „{0}“ haben fehlerhafte KeePassFerry-Einstellungen (benutzerdefinierte Daten „KeePassFerry.Entry“). Bitte korrigiere sie oder melde das Problem auf https://github.com/KeePassFerry/KeePassFerry/issues. Betroffen:",
+                                "Some entries in the database \"{0}\" have invalid KeePassFerry settings (custom data \"KeePassFerry.Entry\"). Please correct them or report the problem at https://github.com/KeePassFerry/KeePassFerry/issues. Affected:", db.Name) +
                             Environment.NewLine + string.Join(Environment.NewLine, configErrors.ToArray()),
                             FerryText.T("KeePassFerry: fehlerhafte Einstellungen", "KeePassFerry: invalid settings"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }

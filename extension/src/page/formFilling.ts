@@ -68,6 +68,9 @@ export class FormFilling {
     public hiddenLoginPending = false;
     // Letzte Suche fand ein Formular, dessen Passwortfeld noch unsichtbar ist (#63): nach Klicks erneut suchen
     public hiddenPasswordPending = false;
+    // Letzte Suche fand ein nur verstecktes Anmeldeformular (z. B. Login-Dropdown am Seitenkopf): nach Klicks
+    // erneut suchen, auch ohne passenden Eintrag, damit das Einblenden per CSS-Klasse erkannt wird
+    public hiddenLoginSeen = false;
 
     private semanticWhitelistCache;
     private semanticBlacklistCache;
@@ -632,6 +635,7 @@ export class FormFilling {
         this.initMatchResult(behaviour);
         this.matchResult.forms = forms;
         this.hiddenPasswordPending = false;
+        this.hiddenLoginSeen = false;
 
         const conf = configManager.siteConfigFor(url.href);
 
@@ -671,6 +675,16 @@ export class FormFilling {
             if (firstStep) {
                 passwordFields = [];
                 this.hiddenPasswordPending = true;
+            }
+
+            // Anmeldeformular gefunden, aber (noch) unsichtbar: Ein Klick kann es per CSS einblenden (Dropdown-Menü),
+            // ohne dass der MutationObserver etwas sieht. Dann nach Klicks erneut suchen.
+            const loginElements = [
+                ...(passwordFields ?? []).map(f => f?.DOMelement),
+                usernameIndex >= 0 ? otherFields?.[usernameIndex]?.DOMelement : null
+            ].filter(Boolean) as HTMLInputElement[];
+            if (loginElements.length > 0 && !loginElements.some(el => isEditable(el))) {
+                this.hiddenLoginSeen = true;
             }
 
             // We want to fill in this form if we find a password field but first

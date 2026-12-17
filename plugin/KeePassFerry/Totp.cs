@@ -4,6 +4,8 @@ using System.Security.Cryptography;
 using System.Text;
 using KeePass.Util.Spr;
 using KeePassLib;
+using KeePassLib.Collections;
+using KeePassLib.Security;
 
 namespace KeePassFerry
 {
@@ -24,10 +26,18 @@ namespace KeePassFerry
     public static class Totp
     {
         public const string OtpField = "otp";
+        // KeeTrayTOTP: Seed (Base32) und Einstellungen "Dauer;Länge(;Zeitkorrektur-URL)", Länge "S" = Steam
+        public const string TraySeedField = "TOTP Seed";
+        public const string TraySettingsField = "TOTP Settings";
 
         public static bool HasTotp(PwEntry entry)
         {
-            return !string.IsNullOrEmpty(entry.Strings.ReadSafe(OtpField)) || HasNativeTimeOtp(entry);
+            return !string.IsNullOrEmpty(entry.Strings.ReadSafe(OtpField)) || HasNativeTimeOtp(entry) || HasKeeTrayTotp(entry);
+        }
+
+        private static bool HasKeeTrayTotp(PwEntry entry)
+        {
+            return !string.IsNullOrEmpty(ReadField(entry.Strings, TraySeedField));
         }
 
         private static bool HasNativeTimeOtp(PwEntry entry)
@@ -50,7 +60,148 @@ namespace KeePassFerry
             if (HasNativeTimeOtp(entry))
                 return ComputeNative(entry, db);
 
-            return null;
+            // KeeOtp(2): "otp" enthält key=...&step=...&size=... statt einer otpauth-URI
+            TotpResult legacy = ComputeLegacyOtp(uri, utcNow);
+            if (legacy != null)
+                return legacy;
+
+            // KeeTrayTOTP: eigene Stringfelder TOTP Seed / TOTP Settings
+            return ComputeKeeTray(entry, utcNow);
+        }
+
+        // Feldnamen der anderen Plugins unabhängig von der Groß-/Kleinschreibung lesen
+        private static string ReadField(ProtectedStringDictionary strings, string name)
+        {
+            string value = strings.ReadSafe(name);
+            if (!string.IsNullOrEmpty(value)) return value;
+            foreach (KeyValuePair<string, ProtectedString> kv in strings)
+                if (string.Equals(kv.Key, name, StringComparison.OrdinalIgnoreCase))
+                    return kv.Value.ReadString();
+            return "";
+        }
+
+        // KeeOtp(1)/KeeOtp2 im "KeeOtp1Mode": key=<secret>&type=totp|steam&step=<Sekunden>&size=<Stellen>
+        // (&encoding=Base32|Base64|Hex|UTF8, &otpHashMode=Sha1|Sha256|Sha512, &encoder=steam)
+        private static TotpResult ComputeLegacyOtp(string raw, DateTime utcNow)
+        {
+            if (string.IsNullOrEmpty(raw) || raw.IndexOf('=') < 0) return null;
+            Dictionary<string, string> query = ParseQueryString(raw);
+            string keyText;
+            if (!query.TryGetValue("key", out keyText) || string.IsNullOrWhiteSpace(keyText)) return null;
+
+            string value;
+            string type = query.TryGetValue("type", out value) ? value.Trim() : "totp";
+            if (type.Equals("hotp", StringComparison.OrdinalIgnoreCase)) return null; // zeitbasiert nicht möglich
+            bool steam = type.Equals("steam", StringComparison.OrdinalIgnoreCase);
+            if (query.TryGetValue("encoder", out value) && value.Equals("steam", StringComparison.OrdinalIgnoreCase))
+                steam = true;
+
+            string encoding = query.TryGetValue("encoding", out value) ? value : null;
+            byte[] key = DecodeSecret(keyText, encoding);
+            if (key == null || key.Length == 0) return null;
+
+            int period = 30, digits = steam ? 5 : 6;
+            if (query.TryGetValue("step", out value))
+            {
+                int step;
+                if (int.TryParse(value, out step) && step > 0) period = step;
+            }
+            if (!steam && query.TryGetValue("size", out value))
+            {
+                int size;
+                if (int.TryParse(value, out size) && size >= 6 && size <= 10) digits = size;
+            }
+
+            string algorithm = "SHA1";
+            if (query.TryGetValue("otpHashMode", out value)) algorithm = NormalizeAlgorithm(value);
+            return ComputeCode(key, period, digits, algorithm, steam, utcNow);
+        }
+
+        // KeeTrayTOTP: TOTP Seed (Base32) + TOTP Settings "30;6" (Länge "S" = Steam, dritter Teil ignoriert)
+        private static TotpResult ComputeKeeTray(PwEntry entry, DateTime utcNow)
+        {
+            string seed = ReadField(entry.Strings, TraySeedField);
+            if (string.IsNullOrWhiteSpace(seed)) return null;
+            byte[] key = Base32Decode(seed);
+            if (key == null || key.Length == 0) return null;
+
+            int period = 30, digits = 6;
+            bool steam = false;
+            string settings = ReadField(entry.Strings, TraySettingsField);
+            if (!string.IsNullOrEmpty(settings))
+            {
+                string[] parts = settings.Split(new[] { ';', ',' }, StringSplitOptions.None);
+                int n;
+                if (parts.Length > 0 && int.TryParse(parts[0].Trim(), out n) && n > 0) period = n;
+                if (parts.Length > 1)
+                {
+                    string length = parts[1].Trim();
+                    if (length.Equals("S", StringComparison.OrdinalIgnoreCase))
+                    {
+                        steam = true;
+                        digits = 5;
+                    }
+                    else if (int.TryParse(length, out n) && n >= 6 && n <= 10)
+                        digits = n;
+                }
+            }
+            return ComputeCode(key, period, digits, "SHA1", steam, utcNow);
+        }
+
+        private static TotpResult ComputeCode(byte[] key, int period, int digits, string algorithm, bool steam, DateTime utcNow)
+        {
+            long counter = (long)Math.Floor((utcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds / period);
+            string code = steam ? GenerateSteam(key, counter, algorithm) : GenerateHotp(key, counter, digits, algorithm);
+            Array.Clear(key, 0, key.Length);
+            if (code == null) return null;
+            return new TotpResult { code = code, period = period, remainingSeconds = Remaining(utcNow, period) };
+        }
+
+        private static byte[] DecodeSecret(string text, string encoding)
+        {
+            string enc = (encoding ?? "").Trim();
+            if (enc.Equals("base64", StringComparison.OrdinalIgnoreCase))
+            {
+                try { return Convert.FromBase64String(text.Trim()); }
+                catch (FormatException) { return null; }
+            }
+            if (enc.Equals("hex", StringComparison.OrdinalIgnoreCase))
+            {
+                string hexText = text.Replace(" ", "").Replace("-", "");
+                if (hexText.Length % 2 != 0) return null;
+                var hex = new byte[hexText.Length / 2];
+                for (int i = 0; i < hex.Length; i++)
+                    if (!byte.TryParse(hexText.Substring(i * 2, 2), System.Globalization.NumberStyles.HexNumber, null, out hex[i])) return null;
+                return hex;
+            }
+            if (enc.Equals("utf8", StringComparison.OrdinalIgnoreCase) || enc.Equals("utf-8", StringComparison.OrdinalIgnoreCase)
+                || enc.Equals("plain", StringComparison.OrdinalIgnoreCase) || enc.Equals("ascii", StringComparison.OrdinalIgnoreCase))
+                return Encoding.UTF8.GetBytes(text);
+            return Base32Decode(text);
+        }
+
+        private static string NormalizeAlgorithm(string value)
+        {
+            string text = (value ?? "").ToUpperInvariant().Replace("-", "").Replace("_", "");
+            if (text.Contains("SHA256")) return "SHA256";
+            if (text.Contains("SHA512")) return "SHA512";
+            return "SHA1";
+        }
+
+        private static Dictionary<string, string> ParseQueryString(string data)
+        {
+            var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            int queryStart = data.IndexOf('?');
+            if (queryStart >= 0) data = data.Substring(queryStart + 1);
+            foreach (string part in data.Split('&'))
+            {
+                int eq = part.IndexOf('=');
+                if (eq <= 0) continue;
+                string name = Uri.UnescapeDataString(part.Substring(0, eq));
+                string value = Uri.UnescapeDataString(part.Substring(eq + 1).Replace('+', ' '));
+                if (!result.ContainsKey(name)) result[name] = value;
+            }
+            return result;
         }
 
         // KeePass-eigene TimeOtp-Felder selbst auswerten (RFC 6238). Bewusst ohne SprEngine ("{TIMEOTP}"):
@@ -127,7 +278,7 @@ namespace KeePassFerry
             if (query.TryGetValue("period", out value)) int.TryParse(value, out period);
             if (digits < 6 || digits > 10) digits = 6;
             if (period <= 0) period = 30;
-            string algorithm = query.TryGetValue("algorithm", out value) ? value.ToUpperInvariant() : "SHA1";
+            string algorithm = query.TryGetValue("algorithm", out value) ? NormalizeAlgorithm(value) : "SHA1";
 
             // Steam Guard nutzt eigenes Alphabet; im KeePassXC-Format als encoder=steam markiert
             bool steam = (query.TryGetValue("encoder", out value) && value.Equals("steam", StringComparison.OrdinalIgnoreCase))

@@ -1,4 +1,4 @@
-﻿using KeePassFerry.Models.Shared;
+﻿﻿﻿﻿﻿﻿using KeePassFerry.Models.Shared;
 
 namespace KeePassFerry.Models.DataExchange
 {
@@ -44,8 +44,8 @@ namespace KeePassFerry.Models.DataExchange
                 typeD = "Text";
             else if (type == FieldType.Toggle)
                 typeD = "Toggle";
-            // Auf Deutsch übersetzt (Großschreibung); auf Englisch in der Liste klein geschrieben
-            if (FerryText.German) return FerryText.L(typeD);
+            // Auf Deutsch und Chinesisch übersetzt (Großschreibung); auf Englisch in der Liste klein geschrieben
+            if (FerryText.Language != UiLanguage.English) return FerryText.L(typeD);
             if (!titleCase)
                 return typeD.ToLower();
             return typeD;

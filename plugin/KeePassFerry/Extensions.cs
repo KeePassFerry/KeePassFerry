@@ -1,4 +1,4 @@
-﻿using System;
+﻿﻿﻿﻿﻿﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
@@ -155,7 +155,9 @@ namespace KeePassFerry
                 }
                 else
                 {
-                    Utils.ShowMonoSafeMessageBox(FerryText.T("Die KeePassFerry-Einstellungen dieses Eintrags sind fehlerhaft (benutzerdefinierte Daten „" + EntryConfigKey + "“). Bitte korrigiere sie oder melde das Problem auf https://github.com/KeePassFerry/KeePassFerry/issues. URL des Eintrags: ", "The KeePassFerry settings of this entry are invalid (custom data '" + EntryConfigKey + "'). Please correct them or report the problem at https://github.com/KeePassFerry/KeePassFerry/issues. URL of the entry: ") + url + FerryText.T(" – Daten: ", " – data: ") + json, FerryText.T("KeePassFerry: fehlerhafte Einstellungen", "KeePassFerry: invalid settings"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    Utils.ShowMonoSafeMessageBox(FerryText.F("Die KeePassFerry-Einstellungen dieses Eintrags sind fehlerhaft (benutzerdefinierte Daten „{0}“). Bitte korrigiere sie oder melde das Problem auf https://github.com/KeePassFerry/KeePassFerry/issues. URL des Eintrags: {1} – Daten: {2}",
+                        "The KeePassFerry settings of this entry are invalid (custom data '{0}'). Please correct them or report the problem at https://github.com/KeePassFerry/KeePassFerry/issues. URL of the entry: {1} – data: {2}",
+                        EntryConfigKey, url, json), FerryText.T("KeePassFerry: fehlerhafte Einstellungen", "KeePassFerry: invalid settings"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 return null;
             }

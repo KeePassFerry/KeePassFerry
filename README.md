@@ -84,7 +84,7 @@
   all databases on the PC.
 - **Several databases:** the popup shows which are open; read-only databases are not offered for saving.
 - **Several browsers:** each browser is paired on its own and can be given a name of your choice.
-- Modern UI with light and dark theme, German and English.
+- Modern UI with light and dark theme, German, English, Simplified and Traditional Chinese.
 
 ## How it works
 
@@ -250,7 +250,7 @@ folgt dem Browser, das Plugin der Sprache von KeePass.
   gültig für alle Datenbanken auf dem PC.
 - **Mehrere Datenbanken.** Das Popup zeigt, welche offen sind; schreibgeschützte werden zum Speichern nicht angeboten.
 - **Mehrere Browser.** Jeder Browser wird einzeln gekoppelt und kann einen eigenen Namen bekommen.
-- Moderne Oberfläche mit hellem und dunklem Design, auf Deutsch und Englisch.
+- Moderne Oberfläche mit hellem und dunklem Design, auf Deutsch, Englisch, vereinfachtem und traditionellem Chinesisch.
 
 ### So funktioniert es technisch
 

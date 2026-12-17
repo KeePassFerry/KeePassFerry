@@ -1,4 +1,4 @@
-﻿using System;
+﻿﻿﻿﻿﻿﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -652,8 +652,8 @@ namespace KeePassFerry.Forms
             lvi.SubItems[3].Text = domType;
             lvi.ForeColor = missing ? Color.Firebrick : SystemColors.WindowText;
             lvi.ToolTipText = missing
-                ? FerryText.T("Das Stringfeld „" + field.ValuePath + "“ gibt es im Eintrag nicht mehr. Bearbeiten und unter „Wert aus“ neu wählen oder das Formularfeld löschen.",
-                    "The string field \"" + field.ValuePath + "\" no longer exists in the entry. Edit and choose again under \"Value from\" or delete the form field.")
+                ? FerryText.F("Das Stringfeld „{0}“ gibt es im Eintrag nicht mehr. Bearbeiten und unter „Wert aus“ neu wählen oder das Formularfeld löschen.",
+                    "The string field \"{0}\" no longer exists in the entry. Edit and choose again under \"Value from\" or delete the form field.", field.ValuePath)
                 : lvi.SubItems[1].Text;
         }
 

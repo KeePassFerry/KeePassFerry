@@ -159,9 +159,9 @@ namespace KeePassFerry
                 }
                 catch (InvalidOperationException ex)
                 {
-                    Utils.ShowMonoSafeMessageBox(@"KeePassFerry is already active in another KeePass instance of this Windows user. Browser connections are only possible to that instance.
+                    Utils.ShowMonoSafeMessageBox(FerryText.X(@"KeePassFerry is already active in another KeePass instance of this Windows user. Browser connections are only possible to that instance.
 
-Technical detail: " + ex.Message);
+Technical detail: {0}", ex.Message));
                     if (logger != null) logger.WriteLine("KeePassFerry startup failed: " + ex);
                     Hibp.Dispose();
                     Hibp = null;
@@ -254,10 +254,10 @@ Technical detail: " + ex.Message);
                     };
                     icon.BalloonTipClicked += clicked;
                     icon.ShowBalloonTip(15000, "KeePassFerry", ok
-                        ? FerryText.T("Erfolgreich aktualisiert: Version " + from + " → " + now + ". Klicken Sie hier für die Änderungen.",
-                            "Updated successfully: version " + from + " → " + now + ". Click here for the changes.")
-                        : FerryText.T("Das Update wurde nicht abgeschlossen; installiert ist weiterhin Version " + now + ". Klicken Sie hier für das Setup.",
-                            "The update was not completed; version " + now + " is still installed. Click here for the setup."),
+                        ? FerryText.F("Erfolgreich aktualisiert: Version {0} → {1}. Klicken Sie hier für die Änderungen.",
+                            "Updated successfully: version {0} → {1}. Click here for the changes.", from, now)
+                        : FerryText.F("Das Update wurde nicht abgeschlossen; installiert ist weiterhin Version {0}. Klicken Sie hier für das Setup.",
+                            "The update was not completed; version {0} is still installed. Click here for the setup.", now),
                         ok ? ToolTipIcon.Info : ToolTipIcon.Warning);
                     return;
                 }
@@ -271,16 +271,16 @@ Technical detail: " + ex.Message);
                 if (ok)
                 {
                     if (MessageService.AskYesNo(
-                        FerryText.T("KeePassFerry wurde erfolgreich aktualisiert: Version " + from + " → " + now + ".\n\nÄnderungen dieser Version ansehen?",
-                            "KeePassFerry was updated successfully: version " + from + " → " + now + ".\n\nView the changes in this version?"),
+                        FerryText.F("KeePassFerry wurde erfolgreich aktualisiert: Version {0} → {1}.\n\nÄnderungen dieser Version ansehen?",
+                            "KeePassFerry was updated successfully: version {0} → {1}.\n\nView the changes in this version?", from, now),
                         "KeePassFerry", false, MessageBoxIcon.Information))
                         WinUtil.OpenUrl(releaseUrl, null);
                 }
                 else
                 {
-                    MessageService.ShowWarning(FerryText.T(
-                        "Das Update von KeePassFerry wurde nicht abgeschlossen; installiert ist weiterhin Version " + now + ".\n\nBitte versuchen Sie es erneut über \"KeePassFerry → Nach Updates suchen\" oder laden Sie das Setup von GitHub.",
-                        "The KeePassFerry update was not completed; version " + now + " is still installed.\n\nPlease try again via \"KeePassFerry → Check for updates\" or download the setup from GitHub."));
+                    MessageService.ShowWarning(FerryText.F(
+                        "Das Update von KeePassFerry wurde nicht abgeschlossen; installiert ist weiterhin Version {0}.\n\nBitte versuchen Sie es erneut über \"KeePassFerry → Nach Updates suchen\" oder laden Sie das Setup von GitHub.",
+                        "The KeePassFerry update was not completed; version {0} is still installed.\n\nPlease try again via \"KeePassFerry → Check for updates\" or download the setup from GitHub.", now));
                 }
             };
             timer.Start();
@@ -524,13 +524,13 @@ Technical detail: " + ex.Message);
             }
             if (!FerryUpdater.IsNewer(latest, installed))
             {
-                MessageBox.Show(FerryText.T("KeePassFerry " + installed + " ist aktuell.", "KeePassFerry " + installed + " is up to date."),
+                MessageBox.Show(FerryText.F("KeePassFerry {0} ist aktuell.", "KeePassFerry {0} is up to date.", installed),
                     "KeePassFerry", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
-            if (MessageBox.Show(FerryText.T(
-                    "KeePassFerry " + latest + " ist verfügbar (installiert: " + installed + ").\r\n\r\nJetzt aktualisieren? KeePass wird dafür kurz beendet und danach wieder gestartet. Speichere vorher offene Änderungen.",
-                    "KeePassFerry " + latest + " is available (installed: " + installed + ").\r\n\r\nUpdate now? KeePass will close briefly and restart. Save open changes first."),
+            if (MessageBox.Show(FerryText.F(
+                    "KeePassFerry {0} ist verfügbar (installiert: {1}).\r\n\r\nJetzt aktualisieren? KeePass wird dafür kurz beendet und danach wieder gestartet. Speichere vorher offene Änderungen.",
+                    "KeePassFerry {0} is available (installed: {1}).\r\n\r\nUpdate now? KeePass will close briefly and restart. Save open changes first.", latest, installed),
                     "KeePassFerry", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             FerryUpdater.ReportResult(FerryUpdater.Run(false));
         }
