@@ -1,4 +1,64 @@
 {
+  "ferry_add_totp_replace": {
+    "message": "编辑（上一个密钥会保留在条目历史中）",
+    "description": "KeePassFerry"
+  },
+  "ferry_add_totp_replace_heading": {
+    "message": "编辑两步验证密钥",
+    "description": "KeePassFerry"
+  },
+  "ferry_add_totp_replace_needs_history": {
+    "message": "只有数据库保留条目历史时才能编辑（KeePass：数据库设置 → 维护）。否则先前的密钥将永久丢失。",
+    "description": "KeePassFerry"
+  },
+  "ferry_add_totp_zone_hint": {
+    "message": "将带有二维码的图片拖到此处，或：",
+    "description": "KeePassFerry"
+  },
+  "ferry_image_ready": {
+    "message": "图片已就绪",
+    "description": "KeePassFerry"
+  },
+  "ferry_clipboard_no_text": {
+    "message": "剪贴板中没有文本。请以“图片”类型添加图片。",
+    "description": "KeePassFerry"
+  },
+  "ferry_clipboard_no_image": {
+    "message": "剪贴板中没有图片，也没有双因素密钥。",
+    "description": "KeePassFerry"
+  },
+  "ferry_clipboard_empty": {
+    "message": "剪贴板中没有可粘贴的内容。",
+    "description": "KeePassFerry"
+  },
+  "ferry_clipboard_denied": {
+    "message": "请在设置中允许从剪贴板粘贴。在此之前，Ctrl+V 仍可使用。",
+    "description": "KeePassFerry"
+  },
+  "ferry_paste_clipboard": {
+    "message": "从剪贴板粘贴",
+    "description": "KeePassFerry"
+  },
+  "ferry_setting_clipboardRead_hint": {
+    "message": "编辑条目时启用“从剪贴板粘贴”按钮。KeePassFerry 仅在你点击时读取剪贴板。没有此权限时 Ctrl+V 也可使用。",
+    "description": "KeePassFerry"
+  },
+  "ferry_setting_clipboardRead": {
+    "message": "通过按钮从剪贴板粘贴",
+    "description": "KeePassFerry"
+  },
+  "ferry_tip_clipboard_action": {
+    "message": "开启",
+    "description": "KeePassFerry"
+  },
+  "ferry_tip_clipboard_text": {
+    "message": "编辑条目时，按钮可粘贴剪贴板内容，例如复制的验证码。KeePassFerry 需要你的授权；只有在你点击时才会读取。",
+    "description": "KeePassFerry"
+  },
+  "ferry_tip_clipboard_title": {
+    "message": "通过按钮从剪贴板粘贴",
+    "description": "KeePassFerry"
+  },
   "ferry_setting_unicodeDomains": {
     "message": "以可读形式显示国际域名",
     "description": "KeePassFerry"
@@ -75,8 +135,20 @@
     "message": "已打开的数据库",
     "description": "KeePassFerry"
   },
-  "ferry_db_active": {
-    "message": "活动",
+  "ferry_lock_workspace": {
+    "message": "锁定工作区",
+    "description": "KeePassFerry"
+  },
+  "ferry_db_unlock": {
+    "message": "解锁",
+    "description": "KeePassFerry"
+  },
+  "ferry_db_locked": {
+    "message": "已锁定",
+    "description": "KeePassFerry"
+  },
+  "ferry_db_unlocked": {
+    "message": "已解锁",
     "description": "KeePassFerry"
   },
   "ferry_db_read_only": {
@@ -85,431 +157,455 @@
   },
   "KB_shortcut_simple_2_desc": {
     "message": "登录密码管理器 / 选择匹配的登录信息 / 显示匹配的登录列表",
-    "description": "Description of keyboard shortcut setting for the primary action - exact behaviour depends on state when executed"
+    "description": "KeePassFerry"
   },
   "black_list": {
     "message": "排除列表",
-    "description": "List of items that cause behaviour to be disabled if they match. For example, the list of names of form fields that prevent KeePassFerry from searching for logins for the form containing that field."
+    "description": "KeePassFerry"
   },
   "conn_unknown_error": {
     "message": "连接密码管理器时发生意外错误。",
-    "description": "Something went wrong with the plugin link but we have no idea what."
+    "description": "KeePassFerry"
   },
   "form_id": {
-    "message": "表单 ID"
+    "message": "表单 ID",
+    "description": "KeePassFerry"
   },
   "form_name": {
-    "message": "表单名称"
+    "message": "表单名称",
+    "description": "KeePassFerry"
   },
   "matched_logins_label": {
     "message": "匹配的登录信息",
-    "description": "Header for panels/sections that contain the logins which KeePassFerry matched for this page/form"
+    "description": "KeePassFerry"
   },
   "pref_Advanced_heading": {
-    "message": "高级"
+    "message": "高级",
+    "description": "KeePassFerry"
   },
   "pref_DoNothing_desc": {
     "message": "不执行任何操作",
-    "description": "Label for configuring KeePassFerry to take no action. Specific context may vary but will relate to auto filling and/or submitting"
+    "description": "KeePassFerry"
   },
   "pref_FillAndSubmitForm_desc": {
-    "message": "填写并提交表单"
+    "message": "填写并提交表单",
+    "description": "KeePassFerry"
   },
   "pref_FillForm_desc": {
-    "message": "填写表单"
+    "message": "填写表单",
+    "description": "KeePassFerry"
   },
   "pref_FillingEntries_heading": {
     "message": "填写条目",
-    "description": "Heading for section of options panel which contains settings relating to how KeePassFerry behaves when filling entries into forms"
+    "description": "KeePassFerry"
   },
   "pref_FindingEntries_heading": {
     "message": "查找条目",
-    "description": "Heading for section of options panel which contains settings relating to how KeePassFerry behaves when finding entries for a website"
+    "description": "KeePassFerry"
   },
   "pref_SavingEntries_heading": {
     "message": "保存条目",
-    "description": "Heading for section of options panel which contains settings relating to how KeePassFerry behaves when saving new entries"
+    "description": "KeePassFerry"
   },
   "pref_autoFillFormsWithMultipleMatches_label": {
     "message": "找到多个匹配条目时也执行此操作",
-    "description": "In reference to the Automatic form filling option, this checkbox option allows the user to say whether they want their selected action to be taken even when there is more than one matching entry."
+    "description": "KeePassFerry"
   },
   "pref_autoFillFieldsWithExistingValue_label": {
     "message": "自动填写已有内容的字段",
-    "description": "This checkbox option allows the user to say whether they want fields to be auto-filled if they already have a value. It doesn't affect manual fill requests."
+    "description": "KeePassFerry"
   },
   "pref_notifyBarRequestPasswordSave_label": {
-    "message": "提示保存密码"
+    "message": "提示保存密码",
+    "description": "KeePassFerry"
   },
   "pref_preferToSkipWhere_label": {
     "message": "自动将新条目保存到最近保存的分组",
-    "description": "Whether KeePassFerry will save new entries to the group most recently chosen by the user without presenting them with the usual Where group chooser interface"
+    "description": "KeePassFerry"
   },
   "pref_saveFavicons_label": {
     "message": "保存网站徽标/图标（favicon）",
-    "description": "Whether or not KeePassFerry will save the website's icon when a new entry is saved"
+    "description": "KeePassFerry"
   },
   "pref_searchAllOpenDBs_label": {
-    "message": "搜索所有已打开的 KeePass 数据库"
+    "message": "搜索所有已打开的 KeePass 数据库",
+    "description": "KeePassFerry"
   },
   "pref_standard_form_choice_desc": {
     "message": "当 KeePassFerry 为标准表单选择匹配的登录信息时，应",
-    "description": "Context/label for user when changing setting relating to auto-fill/submit behaviour. A list of potential actions will be displayed immediately after this string and the user can select their preferred behaviour from that list."
+    "description": "KeePassFerry"
   },
   "pref_when_user_chooses_desc": {
     "message": "当你选择匹配的登录信息时，KeePassFerry 应",
-    "description": "Context/label for user when changing setting relating to manual fill/submit behaviour. A list of potential actions will be displayed immediately after this string and the user can select their preferred behaviour from that list."
+    "description": "KeePassFerry"
   },
   "site_options_invisible_tip_desc": {
     "message": "注意：名称和 ID 可能与页面上可见的标签不同（它们由页面源代码设定）",
-    "description": "Explains that the configuration settings might not be what the casual user expects"
+    "description": "KeePassFerry"
   },
   "site_options_list_explain_desc": {
     "message": "如果表单匹配任一排除列表，KeePassFerry 绝不会填写它。",
-    "description": "Explains how KeePassFerry chooses which forms to fill in"
+    "description": "KeePassFerry"
   },
   "pref_Finding_forms_heading": {
     "message": "查找表单",
-    "description": "Settings heading for how KeePassFerry finds forms it is (or isn't) interested in filling in with entries from the password manager"
+    "description": "KeePassFerry"
   },
   "site_options_valid_form_intro_desc": {
     "message": "KeePassFerry 会将匹配的 KeePass 条目填写到包含密码字段的表单中。没有密码字段的表单，当其某个字段属于匹配条目的表单字段时（例如通过“将此字段添加到条目……”指定），也会被填写。",
-    "description": "Explains how KeePassFerry chooses which forms to fill in"
+    "description": "KeePassFerry"
   },
   "text_field_id": {
-    "message": "文本字段 ID"
+    "message": "文本字段 ID",
+    "description": "KeePassFerry"
   },
   "text_field_name": {
-    "message": "文本字段名称"
+    "message": "文本字段名称",
+    "description": "KeePassFerry"
   },
   "cancel": {
-    "message": "取消"
+    "message": "取消",
+    "description": "KeePassFerry"
   },
   "Menu_Button_copyNewPasswordToClipboard_label": {
-    "message": "生成新密码"
+    "message": "生成新密码",
+    "description": "KeePassFerry"
   },
   "Menu_Button_fillCurrentDocument_label": {
-    "message": "查找匹配的登录信息"
+    "message": "查找匹配的登录信息",
+    "description": "KeePassFerry"
   },
   "Menu_Button_options_label": {
     "message": "选项",
-    "description": "Link to the add-on's settings"
+    "description": "KeePassFerry"
   },
   "Menu_Button_open_keepass_label": {
     "message": "打开 KeePass",
-    "description": "Action button to launch, unlock and/or focus KeePass"
+    "description": "KeePassFerry"
   },
   "Search_label": {
-    "message": "搜索……"
+    "message": "搜索……",
+    "description": "KeePassFerry"
   },
   "copy_password_label": {
-    "message": "复制密码"
+    "message": "复制密码",
+    "description": "KeePassFerry"
   },
   "copy_username_label": {
-    "message": "复制用户名"
+    "message": "复制用户名",
+    "description": "KeePassFerry"
   },
   "copy": {
     "message": "复制",
-    "description": "Prefixed before a field name and id to indicate to the user that when they click here the value for that field will be copied to the clipboard. Displayed before (left) of the field name with a space between this string and the field name."
+    "description": "KeePassFerry"
   },
   "copy_value_to_clipboard": {
     "message": "复制值到剪贴板",
-    "description": "Indicates to the user that when they click here the value for that field will be copied to the clipboard."
+    "description": "KeePassFerry"
   },
   "click_to_reveal_hide": {
     "message": "点击显示/隐藏",
-    "description": "Indicates to the user that when they click here the value of the protected field will be displayed or hidden (toggled)."
+    "description": "KeePassFerry"
   },
   "no_name": {
     "message": "无名称",
-    "description": "Used in place of a field name when the specific field has no name. Will be surrounded by [ square brackets ]"
+    "description": "KeePassFerry"
   },
   "matches_from_other_sites": {
     "message": "来自其他网站的匹配项",
-    "description": "Search results section header."
+    "description": "KeePassFerry"
   },
   "create_new_entry": {
     "message": "新建条目",
-    "description": "Create new entry"
+    "description": "KeePassFerry"
   },
   "website": {
-    "message": "网站"
+    "message": "网站",
+    "description": "KeePassFerry"
   },
   "generatePassword_done_2": {
-    "message": "将其粘贴到“新密码”字段或任何你需要的地方。"
+    "message": "将其粘贴到“新密码”字段或任何你需要的地方。",
+    "description": "KeePassFerry"
   },
   "loggedIn_tip": {
     "message": "你已登录到密码数据库“$1”",
-    "description": "Tells the user they are logged into a KeePassFerry Vault or KeePass database (and gives its name, if any)"
+    "description": "KeePassFerry"
   },
   "loggedInMultiple_tip": {
     "message": "你已登录到 $1 个密码数据库。“$2”为活动数据库。",
-    "description": "Tells the user they have more than one KeePass database open and tells them which one is active/selected"
+    "description": "KeePassFerry"
   },
   "multiplePasswordSourcesEnabled": {
     "message": "已启用 $1 个密码来源",
-    "description": "Tells the user how many password databases they have open and unlocked"
+    "description": "KeePassFerry"
   },
   "matchedLogin_tip": {
     "message": "$2 分组中的 $1（$3）",
-    "description": "Tooltip displayed over a matched login in the list of matched logins. Params: 1: entry title, 2: group name, 3: username"
+    "description": "KeePassFerry"
   },
   "noUsername_partial_tip": {
-    "message": "无用户名"
+    "message": "无用户名",
+    "description": "KeePassFerry"
   },
   "notifyBarLaunchKeePass_label": {
-    "message": "你尚未登录密码管理器。"
+    "message": "你尚未登录密码管理器。",
+    "description": "KeePassFerry"
   },
   "notifyBarLaunchKeePassButton_tip": {
-    "message": "启动 KeePass 以使用 KeePassFerry。"
+    "message": "启动 KeePass 以使用 KeePassFerry。",
+    "description": "KeePassFerry"
   },
   "notifyBarLoginToKeePassButton_tip": {
-    "message": "解锁你的 KeePass 数据库以使用 KeePassFerry。"
+    "message": "解锁你的 KeePass 数据库以使用 KeePassFerry。",
+    "description": "KeePassFerry"
   },
   "save": {
-    "message": "保存"
+    "message": "保存",
+    "description": "KeePassFerry"
   },
   "update": {
-    "message": "更新"
+    "message": "更新",
+    "description": "KeePassFerry"
   },
   "close": {
     "message": "关闭",
-    "description": "Action user can click on to close/dismiss a panel or other user interface element"
+    "description": "KeePassFerry"
   },
   "autoclose_countdown": {
     "message": "$1 秒后自动关闭",
-    "description": "Label for a user interface element which allows the user to disable the auto-close functionality. Also tells the user how many seconds are remaining before the auto-close functionality triggers."
+    "description": "KeePassFerry"
   },
   "autoclose_cancelled": {
     "message": "已取消自动关闭",
-    "description": "Tells the user that the panel auto-close functionality has been disabled for this panel."
+    "description": "KeePassFerry"
   },
   "add": {
     "message": "添加",
-    "description": "Action button for user to add an item to a collection. E.g. add an entry to the list of site-specific settings overrides"
+    "description": "KeePassFerry"
   },
   "edit": {
     "message": "编辑",
-    "description": "Action button for user to edit an item within a collection. E.g. edit an entry within the list of site-specific settings overrides"
+    "description": "KeePassFerry"
   },
   "delete": {
     "message": "删除",
-    "description": "Action button for user to delete an item within a collection. E.g. delete an entry within the list of site-specific settings overrides"
+    "description": "KeePassFerry"
   },
   "target": {
     "message": "目标",
-    "description": "For differentiating which part of a URL will be matched - e.g domain, hostname or complete page address"
+    "description": "KeePassFerry"
   },
   "method": {
     "message": "方式",
-    "description": "For differentiating how a text string will be matched - e.g exact, prefix or regex"
+    "description": "KeePassFerry"
   },
   "weight": {
     "message": "权重",
-    "description": "A number that can be compared to others in order to decide which associated configuration takes precendence."
+    "description": "KeePassFerry"
   },
   "no": {
     "message": "否",
-    "description": "No"
+    "description": "KeePassFerry"
   },
   "password": {
     "message": "密码",
-    "description": "Amazingly, didn't have a need for this translation until v2.0 ;-)"
+    "description": "KeePassFerry"
   },
   "pref_when_one_matching_network_login": {
     "message": "当 KeePassFerry 只找到一个匹配的网络登录信息（例如 HTTP 认证）时，自动登录",
-    "description": "When the user selects this option, they will be shown the popup dialog with all matching entries for network authentication, unless there is only one match. If not enabled, the user will always see the list of matching logins."
+    "description": "KeePassFerry"
   },
   "network_authentication": {
     "message": "网络认证",
-    "description": "Heading for popup dialog displayed when HTTP Auth or a proxy requires authentication."
+    "description": "KeePassFerry"
   },
   "network_auth_proxy_description": {
     "message": "代理服务器要求你先通过认证才能访问 $1",
-    "description": "Instructions for popup dialog displayed when a proxy requires authentication."
+    "description": "KeePassFerry"
   },
   "network_auth_http_auth_description": {
     "message": "网站要求你先通过认证才能访问 $1。网站提示：$2",
-    "description": "Instructions for popup dialog displayed when a site requires authentication using HTTP Auth."
+    "description": "KeePassFerry"
   },
   "network_auth_choose": {
     "message": "请从下方列表选择登录信息，或关闭此窗口手动输入所需的登录信息。",
-    "description": "Instructions for popup dialog displayed when a site or proxy requires network authentication."
+    "description": "KeePassFerry"
   },
   "welcome_to_kee": {
     "message": "欢迎使用 KeePassFerry",
-    "description": "Header for release notes page. May have a version suffix added to it. E.g. Welcome to KeePassFerry 2.0"
+    "description": "KeePassFerry"
   },
   "continue": {
     "message": "继续",
-    "description": "Call to action to proceed with the next step in a process. E.g. asking the browser UI to prompt the user with a new question."
+    "description": "KeePassFerry"
   },
   "notification_raised_title": {
     "message": "KeePassFerry 有通知需要向你显示",
-    "description": "Title of a transient native notification displayed on the user's screen to alert them to a notification in the KeePassFerry browser action popup."
+    "description": "KeePassFerry"
   },
   "notification_yellow_background": {
     "message": "出现新通知时，KeePassFerry 按钮会显示黄色背景。",
-    "description": "Part of the message within a transient native notification displayed on the user's screen to alert them to a notification in the KeePassFerry browser action popup."
+    "description": "KeePassFerry"
   },
   "loading": {
     "message": "正在加载……",
-    "description": "Holding message to be displayed when KeePassFerry has to display something to the user to indicate that the requested information or interface element will be displayed shortly."
+    "description": "KeePassFerry"
   },
   "pref_currentSearchTermTimeout_label": {
     "message": "在此时间后清除搜索结果（秒）",
-    "description": "Setting label to adjust how long the search text a user typed will remain cached, essentially persisting the popup search results for a short time."
+    "description": "KeePassFerry"
   },
   "pref_automatic": {
     "message": "自动",
-    "description": "Group of settings that relate to the actions that KeePassFerry can take automatically when filling entries"
+    "description": "KeePassFerry"
   },
   "pref_manual": {
     "message": "手动",
-    "description": "Group of settings that relate to the actions that KeePassFerry takes when the user explicitly asks KeePassFerry to fill an entry"
+    "description": "KeePassFerry"
   },
   "pref_fill_override_hint": {
     "message": "你可以在 KeePass 中为单个条目覆盖此行为。",
-    "description": "Statement to inform the user that they are able to override the associated (automatic) behaviour on a per-entry basis via KeePassFerry Vault or KeePass."
+    "description": "KeePassFerry"
   },
   "pref_fill_override_option": {
     "message": "编辑条目的自动提交行为也会覆盖此行为",
-    "description": "Checkbox option to allow the user to override the associated (manual) behaviour on a per-entry basis via KeePassFerry Vault or KeePass."
+    "description": "KeePassFerry"
   },
   "next": {
     "message": "下一步",
-    "description": "Action button for user to advance to the next step in a multi-step process. E.g. to confirm username and password for a new entry and load the panel that allows selection of where to save the new entry."
+    "description": "KeePassFerry"
   },
   "title": {
     "message": "标题",
-    "description": "E.g. the title of an entry."
+    "description": "KeePassFerry"
   },
   "username": {
     "message": "用户名",
-    "description": "Use the most generic and common term available for the primary sign-in identifier for an account. In practice may be an email address, number, surname, username, etc. but in all cases this will refer to the string the user has stored in the entry's primary Username field."
+    "description": "KeePassFerry"
   },
   "enabled": {
     "message": "已启用",
-    "description": "Indicates that a boolean option such as a checkbox is in an enabled/on/true state"
+    "description": "KeePassFerry"
   },
   "disabled": {
     "message": "已禁用",
-    "description": "Indicates that a boolean option such as a checkbox is in an disabled/off/false state"
+    "description": "KeePassFerry"
   },
   "unsaved_changes": {
     "message": "你最近有未保存的更改。",
-    "description": "Shown to user when the popup is opened and a new or existing entry is part-way through being edited from a recent popup session. Note that very recent popup sessions are automatically 'continued' without the user needing to consider this information."
+    "description": "KeePassFerry"
   },
   "continue_saving": {
     "message": "继续保存",
-    "description": "Action for user to continue editing the same entry that was being edited when the popup recently closed."
+    "description": "KeePassFerry"
   },
   "discard_changes": {
     "message": "放弃更改",
-    "description": "Action for user to abandon the changes to the entry that were in progress when the popup recently closed."
+    "description": "KeePassFerry"
   },
   "password_profile_hint": {
     "message": "选择新密码遵循的规则集。规则包括密码长度和可用字符类型。请在密码管理器中创建新的配置。",
-    "description": "Explains what a password profile is and how to create new ones."
+    "description": "KeePassFerry"
   },
   "password_profile": {
     "message": "密码配置",
-    "description": "Name of the profiles used by KeePass and KeePassFerry Vault to construct new random passwords."
+    "description": "KeePassFerry"
   },
   "url_mismatch_1": {
     "message": "此条目属于其他网站。",
-    "description": "1st sentence of a warning message to notify the user that updating the entry will enable its use on a new website."
+    "description": "KeePassFerry"
   },
   "url_mismatch_2": {
     "message": "继续此次更新后，你也可以将这些凭据填写到此网站。",
-    "description": "2nd sentence of a warning message to notify the user that updating the entry will enable its use on a new website."
+    "description": "KeePassFerry"
   },
   "url_mismatch_3": {
     "message": "请确认这不是骗取你密码的陷阱！",
-    "description": "3rd sentence of a warning message to notify the user that updating the entry will enable its use on a new website."
+    "description": "KeePassFerry"
   },
   "url_mismatch_confirm": {
     "message": "我了解风险；将这些凭据共享给 $1。",
-    "description": "Label for a confirmation checkbox for the user to affirm that they want to enable the use of an entry on a new website."
+    "description": "KeePassFerry"
   },
   "open_full_editor": {
     "message": "在 KeePass 编辑器中打开",
-    "description": "Button action to open the full entry editor in KeePass or KeePassFerry Vault. Be sure to imply that the need to click the button is 'unusual', as I have done with the word 'advanced'"
+    "description": "KeePassFerry"
   },
   "where": {
     "message": "保存到哪？",
-    "description": "Brief question to the user to introduce the section in the popup where they can select where their entry will be saved (which database, group, etc.)"
+    "description": "KeePassFerry"
   },
   "password_will_be_set_on_field": {
-    "message": "你的密码字段将设为此密码"
+    "message": "你的密码字段将设为此密码",
+    "description": "KeePassFerry"
   },
   "also_copy_to_clipboard": {
     "message": "同时复制到剪贴板",
-    "description": "Explains that enabling this option will copy the value to the clipboard in addition to the default behaviour"
+    "description": "KeePassFerry"
   },
   "generator_action_copy": {
     "message": "复制",
-    "description": "Action button to copy to the clipboard a value such as a newly generated password"
+    "description": "KeePassFerry"
   },
   "generator_action_insert": {
     "message": "插入",
-    "description": "Action button to insert a newly generated password into the field that was right-clicked"
+    "description": "KeePassFerry"
   },
   "generator_action_apply": {
     "message": "应用",
-    "description": "Action button to apply a change such as a newly generated password. Resulting alterations are not persisted immediately."
+    "description": "KeePassFerry"
   },
   "generator_action_apply_and_copy": {
     "message": "应用并复制",
-    "description": "Action button to both copy and apply a change such as a newly generated password. Resulting alterations are not persisted immediately."
+    "description": "KeePassFerry"
   },
   "skip_where_reason_domain_entry_exists": {
     "message": "出现此问题是因为该域名已有条目",
-    "description": "Explains why user is being asked where to save a new entry despite having previously requested to not be asked."
+    "description": "KeePassFerry"
   },
   "skip_where_reason_group_not_found": {
     "message": "出现此问题是因为找不到你最近保存到的分组。该分组可能已被删除或对 KeePassFerry 隐藏，也可能只是所需的密码来源尚未解锁。",
-    "description": "Explains why user is being asked where to save a new entry despite having previously requested to not be asked."
+    "description": "KeePassFerry"
   },
   "skip_where_enable_context": {
     "message": "始终在此保存新条目",
-    "description": "Description of checkbox that when enabled will change a setting such that the user is not prompted where to save future entries they create."
+    "description": "KeePassFerry"
   },
   "theme": {
     "message": "主题",
-    "description": "The visual theme applied to the extension's user interface. As per convention, the values refer to the predominant shade - i.e. the background colour"
+    "description": "KeePassFerry"
   },
   "dark": {
     "message": "深色",
-    "description": "Black colour or similar; Darkened visual appearance"
+    "description": "KeePassFerry"
   },
   "light": {
     "message": "浅色",
-    "description": "White colour or similar; Bright visual appearance"
+    "description": "KeePassFerry"
   },
   "system_preference": {
     "message": "跟随系统",
-    "description": "The user's configured preference/setting in their system. System is vague because different browsers will implement it in different ways so it could relate to either the user's operating system, their web browser or both."
+    "description": "KeePassFerry"
   },
   "theme_system_preference_explanation": {
     "message": "并非所有系统都会自动应用外观。如有需要，请在此选择。",
-    "description": "Explains what the Theme preference does and why"
+    "description": "KeePassFerry"
   },
   "pref_Appearance_heading": {
     "message": "外观",
-    "description": "Heading for settings/options that relate to the visual appearance of the extension"
+    "description": "KeePassFerry"
   },
   "preferred_matching_entry": {
     "message": "首选匹配条目",
-    "description": "Label for toggle between preferred status for the specific matched entry the toggle is displayed upon."
+    "description": "KeePassFerry"
   },
   "show_confirmation_after_save": {
     "message": "条目保存后显示确认",
-    "description": "Label for option to display a confirmation message in the main popup after user has created or updated an entry."
+    "description": "KeePassFerry"
   },
   "saveNotice_title": {
     "message": "将登录信息保存到 KeePass？",
-    "description": "KeePassFerry save notice"
+    "description": "KeePassFerry"
   },
   "saveNotice_text_site": {
     "message": "你刚在 $1 输入的凭据尚未保存到 KeePass。",
@@ -517,50 +613,54 @@
   },
   "saveNotice_text": {
     "message": "你刚输入的登录信息尚未保存到 KeePass。",
-    "description": "KeePassFerry save notice"
+    "description": "KeePassFerry"
   },
   "saveNotice_save": {
     "message": "保存……",
-    "description": "KeePassFerry save notice"
+    "description": "KeePassFerry"
   },
   "saveNotice_dismiss": {
     "message": "稍后",
-    "description": "KeePassFerry save notice"
+    "description": "KeePassFerry"
   },
   "updateNotice_title": {
     "message": "检测到新密码",
-    "description": "KeePassFerry save notice (password of an existing entry changed)"
+    "description": "KeePassFerry"
   },
   "updateNotice_text": {
     "message": "将 $1 的新密码保存到 KeePass。旧密码会保留在条目历史中。",
-    "description": "KeePassFerry save notice (password of an existing entry changed); $1 is the username or entry title"
-  },
-  "ferry_add_url_title": {
-    "message": "地址与条目不匹配",
     "description": "KeePassFerry"
   },
-  "ferry_add_url_this_page": {
-    "message": "此页面",
+  "ferry_website": {
+    "message": "网站",
     "description": "KeePassFerry"
   },
-  "ferry_add_url_in_entry": {
-    "message": "条目中",
+  "ferry_website_more_label": {
+    "message": "其他地址",
+    "description": "KeePassFerry"
+  },
+  "ferry_website_remove": {
+    "message": "移除地址",
+    "description": "KeePassFerry"
+  },
+  "ferry_website_add": {
+    "message": "添加页面",
     "description": "KeePassFerry"
   },
   "ferry_add_url_hint": {
     "message": "只有确认该页面属于此服务时才添加。仿冒地址是网络钓鱼的典型特征。",
     "description": "KeePassFerry"
   },
-  "ferry_add_url_and_fill": {
-    "message": "添加地址并填写",
+  "ferry_value_computed": {
+    "message": "计算得出",
     "description": "KeePassFerry"
   },
-  "ferry_add_url_failed": {
-    "message": "无法保存该地址。",
+  "ferry_value_computed_hint": {
+    "message": "填充时根据占位符 $1 计算",
     "description": "KeePassFerry"
   },
-  "ferry_add_url_plugin_old": {
-    "message": "此功能需要 KeePassFerry 插件 1.0.44 或更高版本。",
+  "ferry_value_computed_hint_secret": {
+    "message": "填充时根据占位符计算",
     "description": "KeePassFerry"
   },
   "ferry_value_from": {
@@ -577,131 +677,131 @@
   },
   "updateNotice_save": {
     "message": "更新",
-    "description": "KeePassFerry save notice (password of an existing entry changed)"
+    "description": "KeePassFerry"
   },
   "otp_code_tip": {
     "message": "一次性验证码，剩余 $1 秒有效",
-    "description": "KeePassFerry one-time code"
+    "description": "KeePassFerry"
   },
   "otp_copy_tip": {
     "message": "复制一次性验证码",
-    "description": "KeePassFerry one-time code"
+    "description": "KeePassFerry"
   },
   "otpNotice_title": {
     "message": "发现双因素密钥",
-    "description": "KeePassFerry two-factor setup"
+    "description": "KeePassFerry"
   },
   "otpNotice_text": {
     "message": "将 $1 的密钥保存到 KeePass。之后 KeePassFerry 会为你填写一次性验证码。",
-    "description": "KeePassFerry two-factor setup"
+    "description": "KeePassFerry"
   },
   "otpNotice_save": {
     "message": "保存……",
-    "description": "KeePassFerry two-factor setup"
+    "description": "KeePassFerry"
   },
   "otpSetup_heading": {
     "message": "保存双因素密钥",
-    "description": "KeePassFerry two-factor setup"
+    "description": "KeePassFerry"
   },
   "otpSetup_choose": {
     "message": "此密钥属于哪个条目？",
-    "description": "KeePassFerry two-factor setup"
+    "description": "KeePassFerry"
   },
   "otpSetup_search": {
     "message": "搜索其他条目",
-    "description": "KeePassFerry two-factor setup"
+    "description": "KeePassFerry"
   },
   "otpSetup_hasOtp": {
     "message": "已包含双因素密钥",
-    "description": "KeePassFerry two-factor setup"
+    "description": "KeePassFerry"
   },
   "otpSetup_lastUsed": {
     "message": "最近使用",
-    "description": "KeePassFerry two-factor setup"
+    "description": "KeePassFerry"
   },
   "otpSetup_replaceWarning": {
     "message": "此条目已包含双因素密钥。之前的密钥会保留在条目历史中。",
-    "description": "KeePassFerry two-factor setup"
+    "description": "KeePassFerry"
   },
   "otpSetup_save": {
     "message": "保存",
-    "description": "KeePassFerry two-factor setup"
+    "description": "KeePassFerry"
   },
   "otpSetup_replace": {
     "message": "替换",
-    "description": "KeePassFerry two-factor setup"
+    "description": "KeePassFerry"
   },
   "otpSetup_cancel": {
     "message": "取消",
-    "description": "KeePassFerry two-factor setup"
+    "description": "KeePassFerry"
   },
   "otpSetup_done": {
     "message": "第一个验证码已在页面中输入。",
-    "description": "KeePassFerry two-factor setup"
+    "description": "KeePassFerry"
   },
   "otpSetup_none": {
     "message": "未找到匹配的条目。请在上方搜索条目。",
-    "description": "KeePassFerry two-factor setup"
+    "description": "KeePassFerry"
   },
   "otpSetup_error": {
     "message": "保存失败。请检查 KeePass 是否已解锁。",
-    "description": "KeePassFerry two-factor setup"
+    "description": "KeePassFerry"
   },
   "otpSetup_nothing": {
     "message": "此页面上未找到双因素密钥。",
-    "description": "KeePassFerry two-factor setup"
+    "description": "KeePassFerry"
   },
   "action_keepass_not_running": {
     "message": "KeePassFerry – 未连接到 KeePass。请启动 KeePass。",
-    "description": "KeePassFerry toolbar button tooltip"
+    "description": "KeePassFerry"
   },
   "action_unlock_keepass": {
     "message": "KeePass 已锁定",
-    "description": "KeePassFerry toolbar button tooltip"
+    "description": "KeePassFerry"
   },
   "attachment_paste_hint": {
     "message": "添加截图、二维码或双因素密钥——或将图片拖放到此处",
-    "description": "KeePassFerry image attachment"
+    "description": "KeePassFerry"
   },
   "attachment_saving": {
     "message": "正在保存……",
-    "description": "KeePassFerry image attachment"
+    "description": "KeePassFerry"
   },
   "attachment_failed": {
     "message": "无法保存图片（仅支持最大 20 MB 的图片，且 KeePass 必须已解锁）。",
-    "description": "KeePassFerry image attachment"
+    "description": "KeePassFerry"
   },
   "pairing_title": {
     "message": "将 KeePassFerry 与 KeePass 配对",
-    "description": "KeePassFerry secure channel"
+    "description": "KeePassFerry"
   },
   "pairing_message": {
     "message": "KeePass 现在会显示验证码。如果与 $1 一致，请在 KeePass 中点击“连接”。",
-    "description": "KeePassFerry secure channel"
+    "description": "KeePassFerry"
   },
   "pairing_denied": {
     "message": "配对已在 KeePass 中被拒绝。请在弹出窗口中使用“重新连接”再试一次。",
-    "description": "KeePassFerry secure channel"
+    "description": "KeePassFerry"
   },
   "security_warning_title": {
     "message": "KeePassFerry：安全警告",
-    "description": "KeePassFerry secure channel"
+    "description": "KeePassFerry"
   },
   "pairing_needs_plugin_update": {
     "message": "要进行配对，KeePassFerry 需要更新版本的 KeePass 插件。请更新插件（KeePass → KeePassFerry → 检查更新）并重启 KeePass。",
-    "description": "KeePassFerry secure channel"
+    "description": "KeePassFerry"
   },
   "security_server_key_changed": {
     "message": "KeePass 端并非与 KeePassFerry 配对的一方（密钥不同或为另一个 KeePass 安装），因此 KeePassFerry 不会连接。如果你重新设置了 KeePass 或插件，或想使用另一个 KeePass，请在设置中重置配对。",
-    "description": "KeePassFerry secure channel"
+    "description": "KeePassFerry"
   },
   "passkey_create_heading": {
     "message": "将通行密钥保存到 KeePass",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_create_question": {
     "message": "通行密钥应保存到哪个条目？",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_group_question": {
     "message": "新条目应创建在哪个分组？",
@@ -721,99 +821,99 @@
   },
   "passkey_new_entry": {
     "message": "新建条目",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_no_username": {
     "message": "无用户名",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_just_used": {
     "message": "刚刚使用",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_has_passkey": {
     "message": "已有通行密钥",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_replace_warning": {
     "message": "此条目已有通行密钥。它将被替换；之前的密钥会保留在条目历史中。",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_save": {
     "message": "保存",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_replace": {
     "message": "替换",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_cancel": {
     "message": "取消",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_other_device": {
     "message": "使用其他设备",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_get_heading": {
     "message": "使用通行密钥登录",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_get_question_one": {
     "message": "使用此来自 KeePass 的通行密钥登录：",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_get_question_many": {
     "message": "你想使用 KeePass 中的哪个通行密钥？",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_sign_in": {
     "message": "登录",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_signal_heading": {
     "message": "通行密钥已失效",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_signal_question_one": {
     "message": "网站报告此通行密钥已不存在。是否要从 KeePass 中移除？",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_signal_question_many": {
     "message": "网站报告这些通行密钥已不存在。请选择要从 KeePass 中移除的通行密钥。",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_signal_recycle": {
     "message": "该条目仅包含此通行密钥，将被移至回收站。",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_signal_fields": {
     "message": "仅移除通行密钥。用户名、密码和所有其他数据都会保留；之前的状态会记录在条目历史中。",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_signal_remove": {
     "message": "移除",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "passkey_signal_keep": {
     "message": "保留",
-    "description": "KeePassFerry passkeys"
+    "description": "KeePassFerry"
   },
   "ferry_settings_title": {
     "message": "设置",
-    "description": "KeePassFerry settings"
+    "description": "KeePassFerry"
   },
   "ferry_connection_heading": {
     "message": "连接",
-    "description": "KeePassFerry settings"
+    "description": "KeePassFerry"
   },
   "ferry_status_unknown": {
     "message": "正在检查状态……",
-    "description": "KeePassFerry settings"
+    "description": "KeePassFerry"
   },
   "ferry_status_connected": {
     "message": "已连接到 KeePass",
-    "description": "KeePassFerry settings"
+    "description": "KeePassFerry"
   },
   "action_open_keepass": {
     "message": "KeePass 中未加载数据库",
@@ -841,27 +941,35 @@
   },
   "ferry_status_locked": {
     "message": "KeePass 已锁定",
-    "description": "KeePassFerry settings"
+    "description": "KeePassFerry"
   },
   "ferry_status_locked_hint": {
     "message": "一旦页面需要凭据，KeePass 就会要求 Windows Hello 或主密码。",
-    "description": "KeePassFerry settings"
+    "description": "KeePassFerry"
   },
   "ferry_status_blocked": {
     "message": "连接已暂停",
-    "description": "KeePassFerry settings"
+    "description": "KeePassFerry"
   },
   "ferry_status_blocked_hint": {
     "message": "配对被拒绝，或 KeePass 提供的密钥与之前不同。如果是你本人造成（例如重新设置了 KeePass），请重置配对。",
-    "description": "KeePassFerry settings"
+    "description": "KeePassFerry"
+  },
+  "ferry_status_not_allowed": {
+    "message": "不允许使用此版本的扩展",
+    "description": "KeePassFerry"
+  },
+  "ferry_status_not_allowed_hint": {
+    "message": "KeePass 只接受来自浏览器商店的扩展。请从商店安装，或在 KeePass 中允许此版本：工具 → KeePassFerry → 选项…… → 地址与浏览器 → “允许测试版扩展”。",
+    "description": "KeePassFerry"
   },
   "ferry_status_no_host": {
     "message": "未找到 KeePassFerry 插件",
-    "description": "KeePassFerry settings"
+    "description": "KeePassFerry"
   },
   "ferry_status_no_host_hint": {
     "message": "请在 KeePass 中安装 KeePassFerry 插件并启动一次 KeePass，以便建立连接。",
-    "description": "KeePassFerry settings"
+    "description": "KeePassFerry"
   },
   "ferry_status_pairing_unlock": {
     "message": "KeePass 已锁定",
@@ -897,27 +1005,27 @@
   },
   "ferry_status_not_running": {
     "message": "KeePass 未运行",
-    "description": "KeePassFerry settings"
+    "description": "KeePassFerry"
   },
   "ferry_status_not_running_hint": {
     "message": "请启动 KeePass。连接将自动建立。",
-    "description": "KeePassFerry settings"
+    "description": "KeePassFerry"
   },
   "ferry_reset_pairing": {
     "message": "重置配对",
-    "description": "KeePassFerry settings"
+    "description": "KeePassFerry"
   },
   "ferry_reset_pairing_hint": {
     "message": "为此浏览器创建新密钥。KeePass 随后会再次要求验证码。",
-    "description": "KeePassFerry settings"
+    "description": "KeePassFerry"
   },
   "ferry_reset_pairing_button": {
     "message": "重置",
-    "description": "KeePassFerry settings"
+    "description": "KeePassFerry"
   },
   "ferry_reset_pairing_confirm": {
     "message": "确定要重置与 KeePass 的配对吗？之后你需要在 KeePass 中确认新的验证码。",
-    "description": "KeePassFerry settings"
+    "description": "KeePassFerry"
   },
   "ferry_status_pairing": {
     "message": "在 KeePass 中确认配对",
@@ -1039,18 +1147,6 @@
     "message": "填入页面",
     "description": "KeePassFerry"
   },
-  "ferry_totp_detected": {
-    "message": "检测到双因素密钥",
-    "description": "KeePassFerry"
-  },
-  "ferry_totp_save": {
-    "message": "保存为双因素密钥",
-    "description": "KeePassFerry"
-  },
-  "ferry_totp_as_image": {
-    "message": "作为图片附加",
-    "description": "KeePassFerry"
-  },
   "ferry_add_heading": {
     "message": "添加",
     "description": "KeePassFerry"
@@ -1115,6 +1211,18 @@
     "message": "本条目中",
     "description": "KeePassFerry"
   },
+  "ferry_extras_passkey": {
+    "message": "通行密钥",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_remove_kept_in_history": {
+    "message": "移除——先前的状态会保留在条目历史中",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_remove_needs_history": {
+    "message": "只有数据库保留条目历史时才能移除（KeePass：数据库设置 → 维护）。否则将永久丢失。",
+    "description": "KeePassFerry"
+  },
   "ferry_extras_remove": {
     "message": "移除",
     "description": "KeePassFerry"
@@ -1147,12 +1255,12 @@
     "message": "粘贴链接、密钥或二维码截图",
     "description": "KeePassFerry"
   },
-  "ferry_add_totp_invalid": {
-    "message": "不是有效的双因素密钥（otpauth 链接或 Base32 密钥）。",
+  "ferry_add_totp_not_a_key": {
+    "message": "剪贴板中没有两步验证密钥（otpauth 链接、Base32 密钥或二维码）。",
     "description": "KeePassFerry"
   },
-  "ferry_add_totp_replaces": {
-    "message": "替换现有密钥（之前的密钥保留在历史中）",
+  "ferry_add_totp_invalid": {
+    "message": "不是有效的双因素密钥（otpauth 链接或 Base32 密钥）。",
     "description": "KeePassFerry"
   },
   "ferry_extras_new": {
@@ -1223,6 +1331,26 @@
     "message": "搜索结果",
     "description": "KeePassFerry"
   },
+  "extNamePrerelease": {
+    "message": "KeePassFerry 预发布版",
+    "description": "KeePassFerry"
+  },
+  "ferry_status_other_channel_prerelease": {
+    "message": "预发布已启用",
+    "description": "KeePassFerry"
+  },
+  "ferry_status_other_channel_prerelease_hint": {
+    "message": "KeePass 已设为使用预发布版，因此当前生效的是扩展“KeePassFerry 预发布版”。要切换回来，请在 KeePass 的 KeePassFerry → 选项中取消勾选“同时提供预发布版”。",
+    "description": "KeePassFerry"
+  },
+  "ferry_status_other_channel_stable": {
+    "message": "预发布已关闭",
+    "description": "KeePassFerry"
+  },
+  "ferry_status_other_channel_stable_hint": {
+    "message": "KeePass 未设为使用预发布版，当前生效的是常规扩展“KeePassFerry”。如需预发布版，请在 KeePass 的 KeePassFerry → 选项中勾选“同时提供预发布版”。",
+    "description": "KeePassFerry"
+  },
   "extName": {
     "message": "KeePassFerry",
     "description": "KeePassFerry"
@@ -1253,10 +1381,22 @@
   },
   "ferry_password_leaked": {
     "message": "密码已在数据泄露中出现",
-    "description": "KeePassFerry: result of the KeePass plugin HIBP Offline Check"
+    "description": "KeePassFerry"
   },
   "ferry_password_leaked_count": {
     "message": "密码在数据泄露中出现 $1 次",
+    "description": "KeePassFerry"
+  },
+  "ferry_leak_exclude": {
+    "message": "停止检查此条目",
+    "description": "KeePassFerry"
+  },
+  "ferry_leak_excluded": {
+    "message": "未检查数据泄露",
+    "description": "KeePassFerry"
+  },
+  "ferry_leak_include": {
+    "message": "再次检查此条目",
     "description": "KeePassFerry"
   },
   "ferry_password_leaked_hint": {
@@ -1285,7 +1425,7 @@
   },
   "ferry_generator_site_profile": {
     "message": "适用于 $1",
-    "description": "KeePassFerry: generator profile from the website's password rules"
+    "description": "KeePassFerry"
   },
   "ferry_generator_site_rules_hint": {
     "message": "网站规则，否则会拒绝该密码。",
@@ -1485,11 +1625,6 @@
   },
   "ferry_tip_shortcut_text": {
     "message": "按 $SHORTCUT$ 即可将网站的用户名和密码填入登录表单，无需打开弹出窗口。",
-    "placeholders": {
-      "shortcut": {
-        "content": "$1"
-      }
-    },
     "description": "KeePassFerry"
   },
   "ferry_tip_shortcutset_title": {
@@ -1536,24 +1671,20 @@
     "message": "使用指纹、面部或 PIN 代替主密码，需配合 KeePass 插件 KeePassWinHello。",
     "description": "KeePassFerry"
   },
+  "ferry_tip_keelivesync_title": {
+    "message": "实时同步数据库",
+    "description": "KeePassFerry"
+  },
+  "ferry_tip_keelivesync_text": {
+    "message": "在多台电脑上使用同一个数据库，例如通过 OneDrive？KeePass 插件 KeeLiveSync 会立即获取更改并安全合并，无需重新加载。",
+    "description": "KeePassFerry"
+  },
   "ferry_tip_otp_title": {
     "message": "自动填写一次性验证码",
     "description": "KeePassFerry"
   },
   "ferry_tip_otp_text": {
     "message": "当你设置双因素登录时，KeePassFerry 会识别二维码并将其保存到条目中。之后它会自动填写验证码。",
-    "description": "KeePassFerry"
-  },
-  "ferry_tip_clipboard_title": {
-    "message": "通过按钮从剪贴板粘贴",
-    "description": "KeePassFerry"
-  },
-  "ferry_tip_clipboard_text": {
-    "message": "编辑条目时，按钮可粘贴剪贴板内容，例如复制的验证码。KeePassFerry 需要你的授权；只有在你点击时才会读取。",
-    "description": "KeePassFerry"
-  },
-  "ferry_tip_clipboard_action": {
-    "message": "开启",
     "description": "KeePassFerry"
   },
   "ferry_tip_browsersaving_title": {
@@ -1704,6 +1835,10 @@
     "message": "没有受影响的条目。",
     "description": "KeePassFerry"
   },
+  "ferry_already_saved_title": {
+    "message": "已在 KeePass 中保存",
+    "description": "KeePassFerry"
+  },
   "ferry_saved_title": {
     "message": "已保存到 KeePass",
     "description": "KeePassFerry"
@@ -1796,32 +1931,8 @@
     "message": "由于发布文件签名不正确，更新未安装。请暂时不要下载安装程序，并在 GitHub 上报告此问题。",
     "description": "KeePassFerry"
   },
-  "ferry_paste_clipboard": {
-    "message": "从剪贴板粘贴",
-    "description": "KeePassFerry"
-  },
   "ferry_choose_file": {
     "message": "选择文件……",
-    "description": "KeePassFerry"
-  },
-  "ferry_clipboard_empty": {
-    "message": "剪贴板中没有可粘贴的内容。",
-    "description": "KeePassFerry"
-  },
-  "ferry_clipboard_no_image": {
-    "message": "剪贴板中没有图片，也没有双因素密钥。",
-    "description": "KeePassFerry"
-  },
-  "ferry_clipboard_denied": {
-    "message": "请在设置中允许从剪贴板粘贴。在此之前，Ctrl+V 仍可使用。",
-    "description": "KeePassFerry"
-  },
-  "ferry_setting_clipboardRead": {
-    "message": "通过按钮从剪贴板粘贴",
-    "description": "KeePassFerry"
-  },
-  "ferry_setting_clipboardRead_hint": {
-    "message": "编辑条目时启用“从剪贴板粘贴”按钮。KeePassFerry 仅在你点击时读取剪贴板。没有此权限时 Ctrl+V 也可使用。",
     "description": "KeePassFerry"
   },
   "ferry_attachment_save": {
@@ -1928,8 +2039,68 @@
     "message": "编辑",
     "description": "KeePassFerry"
   },
+  "ferry_extras_add_page_heading": {
+    "message": "从页面添加字段“$1”",
+    "description": "KeePassFerry"
+  },
   "ferry_extras_edit_heading": {
     "message": "编辑“$1”",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_field_name": {
+    "message": "KeePass 中的名称",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_field_name_empty": {
+    "message": "请输入名称。",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_field_name_taken": {
+    "message": "条目中已存在此名称。",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_field_name_reserved": {
+    "message": "KeePass 自己使用了此名称。",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_linked_tooltip": {
+    "message": "已链接到页面字段“$1”",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_unlink": {
+    "message": "取消链接",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_unlink_undo": {
+    "message": "撤销",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_unlinking": {
+    "message": "将移除与字段“$1”的链接，值会保留",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_linking": {
+    "message": "将被链接",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_linking_tooltip": {
+    "message": "保存时将链接到页面字段“$1”",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_linked": {
+    "message": "已链接",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_value_from": {
+    "message": "值来自",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_value_from_relink": {
+    "message": "当前为字段“$1”——将被移动",
+    "description": "KeePassFerry"
+  },
+  "ferry_extras_value_from_new": {
+    "message": "新建字符串字段",
     "description": "KeePassFerry"
   },
   "ferry_extras_changed": {
@@ -1954,10 +2125,6 @@
   },
   "ferry_attachment_open_external": {
     "message": "用默认应用打开",
-    "description": "KeePassFerry"
-  },
-  "ferry_notes_file_name": {
-    "message": "$1 – 备注",
     "description": "KeePassFerry"
   },
   "ferry_related_domain": {
@@ -2026,6 +2193,18 @@
   },
   "selSave_field_otp": {
     "message": "这是一次性验证码字段。条目拥有双因素密钥后，KeePassFerry 会自动填入验证码。",
+    "description": "KeePassFerry"
+  },
+  "ferry_menu_read_qr": {
+    "message": "将二维码保存为两步验证密钥",
+    "description": "KeePassFerry"
+  },
+  "ferry_qr_none": {
+    "message": "未找到含两步验证密钥的二维码。二维码必须完整可见。",
+    "description": "KeePassFerry"
+  },
+  "ferry_qr_stored": {
+    "message": "此两步验证密钥已保存在 KeePass 中。",
     "description": "KeePassFerry"
   },
   "ferry_menu_add_selection": {
@@ -2194,6 +2373,150 @@
   },
   "ferry_news_1_0_45_3_text": {
     "message": "解锁后条目会立即显示。“启动 KeePass”也会执行解锁，关闭 KeePass 后弹出窗口会再次提供“启动 KeePass”。",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_46_1_title": {
+    "message": "占位符再次可用",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_46_1_text": {
+    "message": "填充和复制时会重新计算 {TIMEOTP}、{T-CONV} 等占位符，与 KeePassXC 一致。编辑时会保留已存储的占位符；弹窗会把这类值标记为“计算得出”。",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_46_2_title": {
+    "message": "将自己的字段填入页面",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_46_2_text": {
+    "message": "你添加到条目的字段（例如客户编号、邮编）在页面出现对应字段时，弹窗中也会提供“填入页面”按钮。",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_46_3_title": {
+    "message": "填充更可靠",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_46_3_text": {
+    "message": "屏幕外隐藏的诱饵字段不会再被填入用户名（例如 EA），字段图标处的列表也不会再一直为空。",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_50_1_title": {
+    "message": "减轻浏览器负担",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_50_1_text": {
+    "message": "KeePassFerry 现在更节省地查找两步验证二维码：会跳过照片和缩略图，且仅在含验证码字段的页面截取标签页截图。该功能适用于任何语言。",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_50_2_title": {
+    "message": "右键读取二维码",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_50_2_text": {
+    "message": "如果 KeePassFerry 未能自动识别设置：右键点击二维码 → KeePassFerry → “将二维码保存为两步验证密钥”。",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_51_1_title": {
+    "message": "字段与条目关联",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_51_1_text": {
+    "message": "为条目添加页面字段时，编辑窗口会在“值来自”下提供条目已有的字段，例如“邮政编码”。字段也可以重命名和取消链接。",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_51_2_title": {
+    "message": "按分组和条目授权",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_51_2_text": {
+    "message": "在 KeePass 中编辑分组或条目 → KeePassFerry 标签页 → “允许 KeePassFerry 访问”。被拒绝的分组会应用于其子分组和条目。",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_51_3_title": {
+    "message": "减少每个标签页的负担",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_51_3_text": {
+    "message": "KeePassFerry 在每个页面中运行的部分现在约 150 KB，而不是 770 KB，页面加载明显更快。",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_49_1_title": {
+    "message": "只保存新增内容",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_49_1_text": {
+    "message": "如果在 KeePass 锁定时登录，KeePassFerry 会在解锁后检查密码是否已保存，仅在未保存时才询问。使用通行密钥登录后，不再出现“保存？”。",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_49_2_title": {
+    "message": "数据库一览",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_49_2_text": {
+    "message": "弹窗左下角的列表显示哪些数据库已解锁、哪些已锁定。点击“已锁定”可解锁该数据库；“锁定工作区”会锁定全部。",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_49_3_title": {
+    "message": "更多地址",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_49_3_text": {
+    "message": "在编辑窗口中可修改条目的所有地址。“添加页面”会把当前标签页的页面添加为另一个地址，例如用于第二个登录页面。",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_49_4_title": {
+    "message": "多用户环境下的安装",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_49_4_text": {
+    "message": "如果 KeePass 在其他 Windows 账户中打开，安装程序仍可工作：它只关闭你自己的 KeePass，另一个账户会在下次启动时获得新版本。",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_48_1_title": {
+    "message": "自动检查更新",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_48_1_text": {
+    "message": "KeePass 中的插件会在启动时和每天检查一次新版本，并在通知区域提示。可在 KeePassFerry 选项的“更新”中关闭；“立即检查”也在那里。",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_48_2_title": {
+    "message": "两步登录",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_48_2_text": {
+    "message": "如果登录页面最初只显示邮箱或用户名字段（例如 Microsoft），现在即使没有密码字段也会显示字段图标和列表。此类字段仅在点击时填充。",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_48_3_title": {
+    "message": "全新的安装程序",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_48_3_text": {
+    "message": "安装程序外观与 KeeLiveSync 一致，首次安装时也会关闭正在运行的 KeePass，并且不再在“已安装的应用”中添加条目。若要卸载，请在关闭 KeePass 后删除 Plugins\\KeePassFerry 文件夹。",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_47_1_title": {
+    "message": "泄露检查不再修改数据库",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_47_1_text": {
+    "message": "检查不再向条目写入时间戳。共享数据库同步时不会再出现并非他人所做的改动。可以在弹窗中把单个条目（如测试账户）排除在检查之外。",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_47_2_title": {
+    "message": "编辑两步验证密钥和通行密钥",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_47_2_text": {
+    "message": "在编辑视图中，可用铅笔修改两步验证密钥，或删除密钥/通行密钥。先前的状态会保留在 KeePass 历史中，因此仅在数据库保留历史时可用。",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_47_3_title": {
+    "message": "编辑界面整理",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_47_3_text": {
+    "message": "新增“网站”字段。图片和两步验证密钥的添加方式一致：从剪贴板、作为文件或拖放。编辑时视图不再跳回列表。",
     "description": "KeePassFerry"
   },
   "ferry_news_1_0_40_1_title": {

@@ -180,6 +180,18 @@ namespace KeePassFerry
             { "KeePassFerry {0} is available (installed: {1}).\r\n\r\nUpdate now? KeePass will close briefly and restart. Save open changes first.", "KeePassFerry {0} 可用（已安装：{1}）。\r\n\r\n立即更新吗？KeePass 会短暂关闭并重启。请先保存未保存的更改。" },
             { "The update was not installed: the release files are not correctly signed ({0}).\r\n\r\nPlease do not download the setup for now and report the problem on GitHub.", "更新未安装：发布文件签名不正确（{0}）。\r\n\r\n请暂时不要下载安装程序，并在 GitHub 上报告此问题。" },
             { "The update could not be started ({0}). Please download the setup from GitHub.", "无法启动更新（{0}）。请从 GitHub 下载安装程序。" },
+            // Zugriff je Gruppe, Pre-Release-Kanal, Update-Optionen (1.0.47–1.0.51)
+            { "Access allowed. Subgroups and entries can be excluded individually.", "已允许访问。可以单独排除子分组和条目。" },
+            { "Access denied for this group and all its subgroups and entries. Their own settings are kept.", "此分组及其所有子分组和条目均不允许访问。它们各自的设置会保留。" },
+            { "Allow access by KeePassFerry", "允许 KeePassFerry 访问" },
+            { "Also offer prereleases", "同时提供预发布版" },
+            { "Check for new versions automatically", "自动检查新版本" },
+            { "Check now", "立即检查" },
+            { "Check password for data breaches", "检查密码是否泄露" },
+            { "Entries in the recycle bin are never accessible to KeePassFerry.", "回收站中的条目始终无法被 KeePassFerry 访问。" },
+            { "For these databases (this Windows account):", "适用于这些数据库（当前 Windows 账户）：" },
+            { "New entries", "新建条目" },
+            { "Updates", "更新" },
         };
 
         private static readonly Dictionary<string, string> ChineseTraditionalTexts = new Dictionary<string, string>
@@ -356,6 +368,18 @@ namespace KeePassFerry
             { "KeePassFerry {0} is available (installed: {1}).\r\n\r\nUpdate now? KeePass will close briefly and restart. Save open changes first.", "KeePassFerry {0} 可用（已安裝：{1}）。\r\n\r\n立即更新嗎？KeePass 會短暫關閉並重啟。請先儲存未儲存的更改。" },
             { "The update was not installed: the release files are not correctly signed ({0}).\r\n\r\nPlease do not download the setup for now and report the problem on GitHub.", "更新未安裝：釋出檔案簽名不正確（{0}）。\r\n\r\n請暫時不要下載安裝程式，並在 GitHub 上報告此問題。" },
             { "The update could not be started ({0}). Please download the setup from GitHub.", "無法啟動更新（{0}）。請從 GitHub 下載安裝程式。" },
+            // Zugriff je Gruppe, Pre-Release-Kanal, Update-Optionen (1.0.47–1.0.51)
+            { "Access allowed. Subgroups and entries can be excluded individually.", "已允許存取。可以個別排除子群組和條目。" },
+            { "Access denied for this group and all its subgroups and entries. Their own settings are kept.", "此群組及其所有子群組和條目均不允許存取。它們各自的設定會保留。" },
+            { "Allow access by KeePassFerry", "允許 KeePassFerry 存取" },
+            { "Also offer prereleases", "同時提供預發佈版" },
+            { "Check for new versions automatically", "自動檢查新版本" },
+            { "Check now", "立即檢查" },
+            { "Check password for data breaches", "檢查密碼是否外洩" },
+            { "Entries in the recycle bin are never accessible to KeePassFerry.", "回收筒中的條目永遠無法被 KeePassFerry 存取。" },
+            { "For these databases (this Windows account):", "適用於這些資料庫（目前 Windows 使用者帳戶）：" },
+            { "New entries", "新增條目" },
+            { "Updates", "更新" },
         };
     }
 }
