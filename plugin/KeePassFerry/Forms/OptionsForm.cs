@@ -17,12 +17,10 @@ namespace KeePassFerry.Forms
     /// </summary>
     public sealed class OptionsForm : Form
     {
-        internal const string KeyAutoSave = "KeePassFerry.AutoSave";
         internal const string KeyEditNewEntries = "KeePassFerry.EditNewEntries";
 
         private readonly IPluginHost _host;
         private readonly KeePassFerryExt _plugin;
-        private readonly CheckBox _autoSave;
         private readonly CheckBox _editNewEntries;
         private readonly CheckBox _hibp;
         private readonly ComboBox _expiryMode;
@@ -31,6 +29,8 @@ namespace KeePassFerry.Forms
         private readonly Button _unpair;
         private readonly Button _rename;
         private readonly CheckBox _allowDevExtension;
+        private readonly CheckBox _checkForUpdates;
+        private readonly CheckBox _prerelease;
         private readonly CheckedListBox _hibpDbs;
         private readonly RadioButton _accuracyDomain;
         private readonly RadioButton _accuracyHostname;
@@ -68,10 +68,8 @@ namespace KeePassFerry.Forms
             int pageWidth = tabs.Width - 8;
 
             var general = new Stack(tabGeneral, pageWidth);
-            general.Heading(FerryText.T("Speichern", "Saving"));
-            _autoSave = general.CheckBox(FerryText.T("Datenbank automatisch speichern, wenn KeePassFerry etwas ändert", "Save the database automatically when KeePassFerry changes it"));
+            general.Heading(FerryText.T("Neue Einträge", "New entries"));
             _editNewEntries = general.CheckBox(FerryText.T("Im Browser angelegte Einträge sofort in KeePass zum Bearbeiten öffnen", "Open entries created in the browser for editing in KeePass right away"));
-            _autoSave.Checked = host.CustomConfig.GetBool(KeyAutoSave, true);
             _editNewEntries.Checked = host.CustomConfig.GetBool(KeyEditNewEntries, false);
 
             general.Heading(FerryText.T("Datenlecks", "Data breaches"));
@@ -84,7 +82,8 @@ namespace KeePassFerry.Forms
             string progress = HibpProgressText();
             if (progress.Length > 0) general.Hint(progress);
             // Pro Datenbank: neue Datenbanken sind nicht eingeschaltet; schreibgeschützte lassen sich nicht prüfen
-            general.Text(FerryText.T("Für diese Datenbanken (gilt für diesen PC):", "For these databases (on this PC):"));
+            // Unter dem Haken eingerückt und nur mit ihm bedienbar: Auswahl gehört zur Prüfung
+            Label hibpDbsLabel = general.SubText(FerryText.T("Für diese Datenbanken (gilt für dieses Windows-Konto):", "For these databases (this Windows account):"));
             _hibpDbs = new CheckedListBox { CheckOnClick = true, IntegralHeight = false, Height = 56 };
             foreach (PwDocument doc in host.MainWindow.DocumentManager.Documents)
             {
@@ -99,8 +98,15 @@ namespace KeePassFerry.Forms
             {
                 if (((HibpDbItem)_hibpDbs.Items[e.Index]).ReadOnly) e.NewValue = CheckState.Unchecked;
             };
-            _hibpDbs.Enabled = _plugin.Hibp != null;
-            general.Full(_hibpDbs);
+            general.SubFull(_hibpDbs);
+            EventHandler syncHibpDbs = delegate
+            {
+                bool on = _plugin.Hibp != null && _hibp.Checked;
+                _hibpDbs.Enabled = on;
+                hibpDbsLabel.Enabled = on;
+            };
+            _hibp.CheckedChanged += syncHibpDbs;
+            syncHibpDbs(null, EventArgs.Empty);
 
             general.Heading(FerryText.T("Abgelaufene Einträge", "Expired entries"));
             _expiryMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 250 };
@@ -118,6 +124,23 @@ namespace KeePassFerry.Forms
             general.Hint(FerryText.T(
                 "Gilt nur für Einträge mit Ablaufdatum („Gültig bis“). „Erinnern“ füllt weiter aus und weist auf einen Passwortwechsel hin; „Ausblenden“ schlägt sie im Browser nicht mehr vor.",
                 "Only applies to entries with an expiry date (\"Expires\"). \"Remind\" keeps filling them in and suggests changing the password; \"Hide\" no longer offers them in the browser."));
+
+            // Wie bei KeeLiveSync: automatische Suche abschaltbar, Suche von Hand daneben
+            general.Heading(FerryText.T("Updates", "Updates"));
+            _checkForUpdates = general.CheckBox(FerryText.T("Automatisch nach neuen Versionen suchen", "Check for new versions automatically"));
+            _checkForUpdates.Checked = _plugin.CheckForUpdates;
+            general.Hint(FerryText.T(
+                "Beim Start und einmal täglich. Eine neue Version meldet KeePassFerry im Infobereich und im Menü KeePassFerry.",
+                "At startup and once a day. KeePassFerry reports a new version in the notification area and in the KeePassFerry menu."));
+            // Wie KeePassXC ("Include beta releases when checking for updates")
+            _prerelease = general.CheckBox(FerryText.T("Auch Vorabversionen anbieten", "Also offer prereleases"));
+            _prerelease.Checked = FerryUpdater.Prerelease;
+            general.Hint(FerryText.T(
+                "Für Tester: neue Versionen schon vor dem Release. Dazu gehört die Erweiterung „KeePassFerry Prerelease“; KeePassFerry öffnet ihre Store-Seite, die normale Erweiterung pausiert solange.",
+                "For testers: new versions before the release. They come with the extension \"KeePassFerry Prerelease\"; KeePassFerry opens its store page, and the regular extension pauses meanwhile."));
+            var checkNow = new Button { Text = FerryText.T("Jetzt suchen", "Check now") };
+            checkNow.Click += delegate { _plugin.OnCheckForUpdates(this, EventArgs.Empty); };
+            general.Buttons(checkNow);
 
             var addresses = new Stack(tabAddresses, pageWidth);
             addresses.Heading(FerryText.T("Adressen abgleichen", "Address matching"));
@@ -197,8 +220,6 @@ namespace KeePassFerry.Forms
             tabs.Height = Math.Max(general.Bottom, addresses.Bottom) + 34;
 
             int footer = tabs.Bottom + 12;
-            var update = new Button { Text = FerryText.T("Nach Updates suchen …", "Check for updates …"), AutoSize = true, Location = new Point(12, footer) };
-            update.Click += delegate { _plugin.OnCheckForUpdates(this, EventArgs.Empty); };
             var version = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, Text = "KeePassFerry " + FerryUpdater.InstalledVersion };
             var cancel = new Button
             {
@@ -210,9 +231,8 @@ namespace KeePassFerry.Forms
             var ok = new Button { Text = FerryText.L("OK"), DialogResult = DialogResult.OK, Location = new Point(cancel.Left - 6 - 88, footer), Size = new Size(88, 28) };
             ok.Click += OnOk;
 
-            Controls.AddRange(new Control[] { _banner, tabs, update, version, ok, cancel });
-            update.Height = 28;
-            version.Location = new Point(update.Right + 10, footer + (28 - version.PreferredHeight) / 2);
+            Controls.AddRange(new Control[] { _banner, tabs, version, ok, cancel });
+            version.Location = new Point(12, footer + (28 - version.PreferredHeight) / 2);
             ClientSize = new Size(width, footer + 28 + 12);
             AcceptButton = ok;
             CancelButton = cancel;
@@ -270,11 +290,27 @@ namespace KeePassFerry.Forms
                 return box;
             }
 
-            private void WrappedLabel(string text, Color color, int left, int width)
+            private Label WrappedLabel(string text, Color color, int left, int width)
             {
                 int height = TextHeight(text, NormalFont, width);
-                _page.Controls.Add(new Label { AutoSize = false, Text = text, ForeColor = color, Location = new Point(left, _y), Size = new Size(width, height) });
+                var label = new Label { AutoSize = false, Text = text, ForeColor = color, Location = new Point(left, _y), Size = new Size(width, height) };
+                _page.Controls.Add(label);
                 _y += height + 6;
+                return label;
+            }
+
+            // Gehört zur Einstellung darüber (wie Hint eingerückt): Beschriftung und Steuerelement
+            public Label SubText(string text)
+            {
+                return WrappedLabel(text, SystemColors.ControlText, Indent + 18, ContentWidth - 18);
+            }
+
+            public void SubFull(Control control)
+            {
+                control.Location = new Point(Indent + 18, _y);
+                control.Width = ContentWidth - 18;
+                _page.Controls.Add(control);
+                _y += control.Height + 6;
             }
 
             // Hinweis zur Einstellung darüber: unter deren Text eingerückt
@@ -523,8 +559,10 @@ namespace KeePassFerry.Forms
 
         private void OnOk(object sender, EventArgs e)
         {
-            _host.CustomConfig.SetBool(KeyAutoSave, _autoSave.Checked);
             _host.CustomConfig.SetBool(KeyEditNewEntries, _editNewEntries.Checked);
+            _plugin.CheckForUpdates = _checkForUpdates.Checked;
+            bool prereleaseChanged = _prerelease.Checked != FerryUpdater.Prerelease;
+            if (prereleaseChanged) _host.CustomConfig.SetBool(FerryUpdater.PrereleaseConfigKey, _prerelease.Checked);
             if (_plugin.Hibp != null && _plugin.Hibp.Enabled != _hibp.Checked) _plugin.Hibp.Enabled = _hibp.Checked;
             if (_plugin.Hibp != null)
                 for (int i = 0; i < _hibpDbs.Items.Count; i++)
@@ -546,6 +584,12 @@ namespace KeePassFerry.Forms
                 NativeHostRegistration.Register();
             }
             _host.MainWindow.Invoke((MethodInvoker)delegate { _host.MainWindow.SaveConfig(); });
+            if (prereleaseChanged)
+            {
+                // Andere Erweiterung zuständig: Verbindungen trennen, beim Neuverbinden entscheidet der Kanal
+                foreach (FerryClientConnection connection in _plugin.GetConnectedRPCClients()) connection.Transport.Close();
+                if (_prerelease.Checked) PrereleaseExtension.OpenMissingStorePages();
+            }
             // Verbundene Browser laden Einträge und Vorwarnung neu
             _plugin.SignalAllManagedRPCClients(KeePassFerry.Models.DataExchange.Signal.DATABASE_SELECTED);
         }

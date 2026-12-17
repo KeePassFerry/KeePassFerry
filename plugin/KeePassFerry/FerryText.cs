@@ -167,7 +167,7 @@ namespace KeePassFerry
             { "Entry behaviour", "Verhalten des Eintrags" },
             { "Auto-fill:", "Automatisch ausfüllen:" },
             { "Auto-submit:", "Automatisch absenden:" },
-            { "Do not offer this entry in the browser", "Diesen Eintrag im Browser nicht anbieten" },
+            { "Allow access by KeePassFerry", "Zugriff durch KeePassFerry zulassen" },
             { "HTTP Auth Realm:", "HTTP-Anmeldebereich:" },
             { "Set this to the realm (what the \"site says\") in the HTTP authentication popup dialog box for a more accurate match",
               "Bereich (Realm), den die Seite im Anmeldefenster des Browsers nennt – für einen genaueren Abgleich" },

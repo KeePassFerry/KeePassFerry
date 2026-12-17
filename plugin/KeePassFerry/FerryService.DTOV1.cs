@@ -114,6 +114,8 @@ namespace KeePassFerry
                         // Wert aus einem geschützten Feld des Eintrags (Stringfeld, Benutzername, Passwort): verdeckt anzeigen (#50)
                         var source = ff.ValuePath != "." && !string.IsNullOrEmpty(ff.ValuePath) ? pwe.Strings.Get(ff.ValuePath) : null;
                         formField.Protected = source != null && source.IsProtected;
+                        if (References.IsComputed(pwe, ffValue, db)) formField.StoredValue = ffValue;
+                        formField.InString = ff.ValuePath != "." && !string.IsNullOrEmpty(ff.ValuePath) && !PwDefs.IsStandardField(ff.ValuePath);
                         formFieldList.Add(formField);
                     }
                 }
@@ -207,8 +209,12 @@ namespace KeePassFerry
             target.PasswordLeaked = HibpStatus.ShowResults && hibp != null && hibp.IsDatabaseEnabled(db, false)
                                     && HibpStatus.IsLeaked(pwe, out leakCount);
             target.PasswordLeakCount = leakCount;
+            // Von der Datenleck-Prüfung ausgenommen (Popup: "Wieder prüfen" statt Warnung)
+            target.PasswordLeakExcluded = HibpStatus.ShowResults && hibp != null && hibp.IsDatabaseEnabled(db, false)
+                                          && HibpStatus.IsExcluded(pwe);
             target.UserNameFrom = ReferenceSourceTitle(pwe, PwDefs.UserNameField, db);
             target.PasswordFrom = ReferenceSourceTitle(pwe, PwDefs.PasswordField, db);
+            target.PasswordComputed = References.IsComputed(pwe, pwe.Strings.ReadSafe(PwDefs.PasswordField), db);
             if (pwe.Expires)
             {
                 target.ExpiryTime = pwe.ExpiryTime.ToUniversalTime()
@@ -278,7 +284,7 @@ namespace KeePassFerry
             if (fullDetail && noDetail)
                 throw new ArgumentException("Don't be silly");
 
-            PwGroup pwg = GetRootPwGroup(pwd);
+            PwGroup pwg = pwd.RootGroup;
             Group rt = GetGroupFromPwGroup(pwg);
             if (fullDetail)
                 rt.ChildEntries = (Entry[])GetChildEntries(pwd, pwg, fullDetail, true);
@@ -403,7 +409,8 @@ namespace KeePassFerry
                     {
                         Name = !string.IsNullOrEmpty(kpff.DisplayName) ? kpff.DisplayName : kpff.Name,
                         Page = Math.Max(kpff.Page, 1),
-                        ValuePath = ".",
+                        // Verknüpfung mit einem vorhandenen Stringfeld prüft MoveExtraFieldsToStrings am Zieleintrag
+                        ValuePath = string.IsNullOrEmpty(kpff.StringName) ? "." : kpff.StringName,
                         Uuid = Convert.ToBase64String(guidService.NewGuid().ToByteArray()),
                         Type = Utilities.FormFieldTypeToFieldType(kpff.Type),
                         MatcherConfigs = new[] { mc },
@@ -485,11 +492,11 @@ namespace KeePassFerry
                 return null;
             }
 
-            var output = GetRootPwGroup(_host.Database).GetEntries(true);
+            var output = _host.Database.RootGroup.GetEntries(true);
 
             foreach (PwEntry pwe in output)
             {
-                if (EntryIsInRecycleBin(pwe, _host.Database) || IsHiddenExpired(pwe))
+                if (EntryIsInRecycleBin(pwe, _host.Database) || IsHiddenExpired(pwe) || BrowserAccess.IsBlockedByGroup(pwe))
                     continue; // ignore if it's in the recycle bin (or expired and hidden)
 
                 if (urlRequired && string.IsNullOrEmpty(pwe.Strings.ReadSafe("URL")))
@@ -527,7 +534,7 @@ namespace KeePassFerry
 
                 foreach (PwEntry pwe in output)
                 {
-                    if (EntryIsInRecycleBin(pwe, pwd) || IsHiddenExpired(pwe))
+                    if (EntryIsInRecycleBin(pwe, pwd) || IsHiddenExpired(pwe) || BrowserAccess.IsBlockedByGroup(pwe))
                         continue; // ignore if it's in the recycle bin (or expired and hidden)
 
                     if (urlRequired && string.IsNullOrEmpty(pwe.Strings.ReadSafe("URL")))
@@ -579,8 +586,8 @@ namespace KeePassFerry
 
             foreach (PwGroup pwg in output)
             {
-                if (pwd.RecycleBinUuid.Equals(pwg.Uuid))
-                    continue; // ignore if it's the recycle bin
+                if (pwd.RecycleBinUuid.Equals(pwg.Uuid) || BrowserAccess.IsGroupHiddenItself(pwg))
+                    continue; // Papierkorb und für den Browser gesperrte Gruppen
 
                 Group kpg = GetGroupFromPwGroup(pwg);
 

@@ -9,6 +9,12 @@ import { findInputsInOpenShadowRoots } from "./shadowDom";
   This contains code related to the management and manipulation of forms and form fields.
 */
 
+// autocomplete="current-password" oder "new-password"
+function declaresPassword(el: HTMLInputElement): boolean {
+    const tokens = (el.getAttribute?.("autocomplete") ?? "").toLowerCase().split(/\s+/);
+    return tokens.includes("current-password") || tokens.includes("new-password");
+}
+
 export class FormUtils {
     findLoginOps = [];
     matchResults = [];
@@ -100,9 +106,14 @@ export class FormUtils {
                 continue; // maybe it's something un-interesting
             }
 
-            const domType: string = elements[i].type.toLowerCase();
+            let domType: string = elements[i].type.toLowerCase();
 
             if (domType == "fieldset") continue; // not interested in fieldsets
+
+            // Ein Passwortfeld bleibt eines, auch wenn die Seite es eingeblendet hat (Auge, type="text"), wie bei
+            // KeePassXC: einmal als Passwortfeld gesehen oder mit autocomplete current-/new-password
+            if (domType == "password") elements[i].ferryPasswordField = true;
+            else if (domType == "text" && (elements[i].ferryPasswordField || declaresPassword(elements[i]))) domType = "password";
 
             if (
                 domType != "password" &&

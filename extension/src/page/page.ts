@@ -12,8 +12,10 @@ import { Port } from "../common/port";
 import { showSaveNotice, hideSaveNotice } from "./SaveNotice";
 import { offerPasswordUpdateNotice, cancelPasswordUpdateNotice, withdrawSaveNotice } from "./passwordUpdateNotice";
 import { OtpFields } from "./OtpFields";
-import { availableFieldKinds, describeContextTarget, fillContextTarget, fillFieldKind, trackContextTarget } from "./fieldFill";
+import { availableFieldKinds, describeContextTarget, fillContextTarget, fillFieldKind, fillTargetField, findTargetField, trackContextTarget } from "./fieldFill";
 import { pageDiag } from "./ferryDiagPage";
+import { addWork, markInitDone, scheduleLoadReport } from "./pageLoad";
+import { setPageDomain } from "./pageDomain";
 import { capturePageAnalysis } from "./pageAnalysis";
 import NonReactiveStore from "../store/NonReactiveStore";
 import { Mutation } from "../store/Mutation";
@@ -67,6 +69,15 @@ trackContextTarget();
 if (document.body) {
 
     inputsObserver = new MutationObserver((mutations, observer) => {
+        const observedAt = performance.now();
+        try {
+            onMutations(mutations, observer);
+        } finally {
+            addWork("seitenaenderung", performance.now() - observedAt);
+        }
+    });
+
+    function onMutations(mutations: MutationRecord[], observer: MutationObserver) {
         // Mutations inside a shadow root are not reported to observers of the
         // main document so we start observing any newly added open shadow roots.
         // This must happen even if we decide not to rescan the page right now.
@@ -124,22 +135,13 @@ if (document.body) {
                 500
             );
         }
-    });
+    }
 
     function observeShadowRoots(shadowRoots: ShadowRoot[]) {
         shadowRoots.forEach(shadowRoot =>
             inputsObserver.observe(shadowRoot, { childList: true, subtree: true })
         );
     }
-
-    // Ein noch unsichtbares Anmeldeformular wird oft erst nach einem Klick eingeblendet (z. B. "Anmelden"-Menü):
-    // dann erneut suchen und, sobald es sichtbar ist, ausfüllen
-    const onInteraction = () => {
-        if (!(formFilling?.hiddenLoginPending || formFilling?.hiddenPasswordPending || formFilling?.hiddenLoginSeen) || formFilling.formFinderTimer !== null) return;
-        formFilling.formFinderTimer = window.setTimeout(() => formFilling.findMatchesInThisFrame(), 800);
-    };
-    document.addEventListener("click", onInteraction, true);
-    document.addEventListener("focusin", onInteraction, true);
 
     function matchFinder(uri: string, visible: boolean) {
         Port.postMessage({ findMatches: { uri, visible } });
@@ -271,6 +273,7 @@ if (document.body) {
             if (m.initialState) {
                 store.resetTo(m.initialState);
             }
+            if (m.pageDomain) setPageDomain(m.pageDomain.host, m.pageDomain.domain);
             if (m.mutation) {
                 store.onRemoteMessage(Port.raw, m.mutation);
                 // KeePass beendet: Das Signal zum Zurücksetzen geht nur an den Vordergrund-Tab, die Verbindung erreicht jeden Tab
@@ -384,7 +387,7 @@ if (document.body) {
             }
 
             if (m.action == Action.ShowSavedNotice) {
-                showSaveNotice("saved", null, { title: $STR("ferry_saved_title"), text: m.savedEntryTitle ?? "" });
+                showSaveNotice("saved", null, { title: $STR(m.alreadySaved ? "ferry_already_saved_title" : "ferry_saved_title"), text: m.savedEntryTitle ?? "" });
             }
 
             if (m.action == Action.ShowExpiryNotice && m.expiryNotice) {
@@ -420,9 +423,15 @@ if (document.body) {
 
             // Popup: welche Felder hat dieser Frame, und einzelnes Feld füllen
             if (m.action == Action.QueryFields) {
-                Port.postMessage({ queryId: m.queryId, fieldsAvailable: availableFieldKinds(otpFields.hasTarget()) } as AddonMessage);
+                Port.postMessage({
+                    queryId: m.queryId,
+                    fieldsAvailable: availableFieldKinds(otpFields.hasTarget()),
+                    targetsFound: (m.queryTargets ?? []).map(t => !!findTargetField(t))
+                } as AddonMessage);
             }
-            if (m.action == Action.FillField && m.fillKind) {
+            if (m.action == Action.FillField && m.fillTarget) {
+                fillTargetField(m.fillTarget, m.fillValue);
+            } else if (m.action == Action.FillField && m.fillKind) {
                 if (m.fillKind === "otp") {
                     if (m.otpCode) otpFields.fillFromPopup(m.otpCode, m.otpRemaining, m.otpPeriod);
                 } else {
@@ -474,6 +483,9 @@ if (document.body) {
         passwordGenerator = undefined;
     });
 
+
+    markInitDone();
+    scheduleLoadReport();
 
     (async () => {
         await configManager.load();

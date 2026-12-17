@@ -85,6 +85,8 @@ export class NetworkAuth {
             if (!page) return PASS_ON;
             if (!(await ferry.unlockAndWait(requestDetails.tabId, requestDetails.url))) return PASS_ON;
             if (ferry.store.state.ActiveKeePassDatabaseIndex < 0) return PASS_ON;
+        } else {
+            await ferry.waitForAllDatabases();
         }
 
         FerryLog.info("Finding credentials for request ID: " + requestDetails.requestId);

@@ -101,13 +101,14 @@ Browser extension ──native messaging──▶ KeePassFerryHost.exe ──nam
 ## Requirements
 
 - Windows 10/11, KeePass Password Safe 2.48 or newer (tested with 2.61.1), .NET Framework 4.8
-- Microsoft Edge, Google Chrome or Firefox 128 or newer (other Chromium browsers are not tested yet)
+- Microsoft Edge, Google Chrome or Firefox 128 or newer. Vivaldi and Opera also work with the Chrome Web Store version
+  (tested with Vivaldi 8.3 and Opera 141); other Chromium browsers are not tested yet.
 
 ## Installation
 
 1. Download and run [`KeePassFerry-Setup.exe`](https://github.com/KeePassFerry/KeePassFerry/releases/latest/download/KeePassFerry-Setup.exe).
    It finds your KeePass installation (or lets you choose the folder of a portable KeePass), closes KeePass if
-   needed and installs the plugin. Uninstall via *Settings → Apps*.
+   needed and installs the plugin. To remove it, delete the folder `Plugins\KeePassFerry` while KeePass is closed.
    Alternatively extract the folder `KeePassFerry` from `KeePassFerry-Plugin-<version>.zip` into the `Plugins`
    folder of KeePass while KeePass is closed.
 2. Start KeePass and open your database. KeePass reports new plugin versions through its own update check.
@@ -144,7 +145,9 @@ KeePassFerry does not need Kee or KeePassRPC and can be installed alongside them
 Releases are built by GitHub Actions when a tag `v*` is pushed (see `.github/workflows/release.yml`).
 
 For testing a release build of the extension: extract `KeePassFerry-Extension-<version>.zip`, open `edge://extensions`,
-enable developer mode and choose "Load unpacked".
+enable developer mode and choose "Load unpacked". The unpacked extension has its own ID, which the plugin blocks by
+default: allow it in KeePass under Tools → KeePassFerry → Options … → Addresses and browsers → "Allow the test version
+of the extension". For everyday use, install the extension from the store.
 
 To try a fix before the next release, see [`TESTING.md`](TESTING.md) (test builds of `main`).
 
@@ -268,15 +271,16 @@ Browser-Erweiterung ──Native Messaging──▶ KeePassFerryHost.exe ──N
 ### Voraussetzungen
 
 - Windows 10/11, KeePass Password Safe 2.48 oder neuer (getestet mit 2.61.1), .NET Framework 4.8
-- Microsoft Edge, Google Chrome oder Firefox ab Version 128 (andere Chromium-Browser sind noch nicht getestet)
+- Microsoft Edge, Google Chrome oder Firefox ab Version 128. Vivaldi und Opera funktionieren mit der Version aus dem
+  Chrome Web Store ebenfalls (getestet mit Vivaldi 8.3 und Opera 141); andere Chromium-Browser sind noch nicht getestet.
 
 ### Installation
 
 1. [`KeePassFerry-Setup.exe`](https://github.com/KeePassFerry/KeePassFerry/releases/latest/download/KeePassFerry-Setup.exe)
    herunterladen und ausführen. Das Setup findet deine KeePass-Installation (oder fragt nach dem Ordner einer portablen
-   Version), schließt KeePass bei Bedarf und installiert das Plugin. Deinstallieren kannst du es unter
-   *Einstellungen → Apps*. Alternativ entpackst du bei geschlossenem KeePass den Ordner `KeePassFerry` aus
-   `KeePassFerry-Plugin-<Version>.zip` in den Ordner `Plugins` von KeePass.
+   Version), schließt KeePass bei Bedarf und installiert das Plugin. Entfernen kannst du es, indem du bei
+   geschlossenem KeePass den Ordner `Plugins\KeePassFerry` löschst. Alternativ entpackst du bei geschlossenem KeePass
+   den Ordner `KeePassFerry` aus `KeePassFerry-Plugin-<Version>.zip` in den Ordner `Plugins` von KeePass.
 2. KeePass starten und die Datenbank öffnen. Neue Plugin-Versionen meldet KeePass über seine eigene Update-Prüfung.
 3. Die Erweiterung aus [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ghkhbdnhojpeibdjdlgojfdjhedapmhg),
    dem [Chrome Web Store](https://chromewebstore.google.com/detail/fhciciajogahdkbmeliechblahlhpmga) oder

@@ -12,6 +12,17 @@ export function pluginVersionFrom(features: string[]): string {
 // ältere Plugins bekommen stattdessen die Release-Seite zum Herunterladen des Setups
 export const BROWSER_UPDATE_PLUGIN_VERSION = "1.0.8";
 
+// Plugin ist auf Vorabversionen eingestellt (KeePass-Optionen: "Auch Vorabversionen anbieten")
+export const PRERELEASE_CHANNEL_FEATURE = "KEEPASSFERRY_CHANNEL_PRERELEASE";
+
+// true, wenn KeePass auf den anderen Kanal eingestellt ist als diese Erweiterung (normale Erweiterung bei Vorabversionen
+// oder umgekehrt): dann übernimmt die andere, diese verbindet sich nicht
+export function isOtherChannel(features: string[]): boolean {
+    // Ohne Build-Schalter (Kanal-Code direkt in Node, z. B. Plugin-Tests): normale Erweiterung
+    const prerelease = typeof __PRERELEASE__ !== "undefined" && __PRERELEASE__;
+    return (features ?? []).includes(PRERELEASE_CHANNEL_FEATURE) !== prerelease;
+}
+
 // Plugin kann den Schutz eigener Felder umschalten
 export const FIELD_PROTECTION_FEATURE = "KEEPASSFERRY_FIELD_PROTECTION";
 
@@ -24,12 +35,12 @@ export const HIBP_LEAKS_FEATURE = "KEEPASSFERRY_HIBP_LEAKS";
 // Einstellungen zu KeePass im KeePassFerry-Optionsdialog (OpenOptions), Vorwarnung von dort (GetExpiryWarnDays)
 export const OPTIONS_DIALOG_FEATURE = "KEEPASSFERRY_OPTIONS_DIALOG";
 export const DIAG_FOLDER_FEATURE = "KEEPASSFERRY_DIAG_FOLDER";
-// Adresse einer Seite zum Eintrag hinzufügen (AddEntryUrl, #61)
-export const ADD_ENTRY_URL_FEATURE = "KEEPASSFERRY_ADD_ENTRY_URL";
 // Ablaufdatum der Einträge (expiryTime) und neues Ablaufdatum beim Speichern (newExpiryTime)
 export const EXPIRY_FEATURE = "KEEPASSFERRY_EXPIRY";
 // Neuer Passkey-Eintrag in einer gewählten Gruppe (PasskeyCreateInGroup)
 export const PASSKEY_GROUP_FEATURE = "KEEPASSFERRY_PASSKEY_GROUP";
+// Plugin meldet, ob KeeLiveSync noch Datenbanken öffnet (GetUnlockStatus, Signal 14)
+export const UNLOCK_STATUS_FEATURE = "KEEPASSFERRY_UNLOCK_STATUS";
 
 // true, wenn das Plugin mindestens diese Version meldet
 export function pluginVersionAtLeast(features: string[], min: string): boolean {
@@ -51,7 +62,7 @@ export function pluginIsOutdated(features: string[]): boolean {
 // Plugin-Version mit den neuesten Funktionen für diese Erweiterung. Nur erhöhen, wenn sich das Plugin im Release
 // geändert hat (nicht bei Releases, die nur die Erweiterung betreffen): ältere Plugins bekommen dann den Hinweis
 // "Neue Version für KeePass verfügbar" mit "Jetzt aktualisieren". Ohne Abfrage im Netz.
-export const RECOMMENDED_PLUGIN_VERSION = "1.0.45";
+export const RECOMMENDED_PLUGIN_VERSION = "1.0.51";
 
 // Name des Hinweises "Plugin älter als die Erweiterung" im Popup
 export const PLUGIN_UPDATE_NOTICE = "keepassferry-plugin-update";

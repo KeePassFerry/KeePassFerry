@@ -2,11 +2,12 @@
     <div
         ref="zone"
         class="paste-zone"
-        :class="{ active: dragOver, failed: failed, choice: !!totpUri }"
+        :class="{ active: dragOver, failed: failed }"
         tabindex="0"
         role="group"
         :aria-label="$i18n('attachment_paste_hint')"
         @paste="onPaste"
+        @pointerenter="checkClipboard"
         @dragover.prevent="dragOver = true"
         @dragleave="dragOver = false"
         @drop.prevent="onDrop"
@@ -15,31 +16,23 @@
             <v-progress-circular indeterminate :size="18" :width="2" color="primary" />
             <span>{{ $i18n("attachment_saving") }}</span>
         </template>
-        <template v-else-if="totpUri">
-            <tabler-shield-lock class="ferry-ico icon key"/>
-            <div class="choice-body">
-                <div class="msg strong">{{ $i18n("ferry_totp_detected") }}</div>
-                <div class="choice-actions">
-                    <v-btn size="small" variant="flat" color="primary" rounded="lg" @click="saveTotp">
-                        {{ $i18n("ferry_totp_save") }}
-                    </v-btn>
-                    <v-btn v-if="pendingImage" size="small" variant="text" @click="saveImageInstead">
-                        {{ $i18n("ferry_totp_as_image") }}
-                    </v-btn>
-                    <v-btn size="small" variant="text" @click="resetChoice">{{ $i18n("otpSetup_cancel") }}</v-btn>
-                </div>
-            </div>
-        </template>
         <template v-else>
-            <tabler-photo-plus class="ferry-ico icon"/>
+            <img v-if="readyUrl" :src="readyUrl" class="thumb" alt="" />
+            <tabler-photo-plus v-else class="ferry-ico icon"/>
             <div class="choice-body">
-                <span class="msg">{{ failed ? $i18n("attachment_failed") : notice || $i18n("attachment_paste_hint") }}</span>
+                <span v-if="readyUrl && !failed && !notice" class="msg">
+                    {{ $i18n("ferry_image_ready") }} · {{ readySize }}
+                </span>
+                <span v-else class="msg">{{ failed ? $i18n("attachment_failed") : notice || $i18n("attachment_paste_hint") }}</span>
                 <div class="choice-actions">
-                    <v-btn size="small" variant="flat" color="primary" rounded="lg" @click="pasteClipboard">
+                    <v-btn
+                        size="small" variant="text" color="primary" :disabled="clipboardHasImage === false"
+                        @click="pasteClipboard">
                         <tabler-clipboard-text class="ferry-ico mr-1" />
                         {{ $i18n("ferry_paste_clipboard") }}
                     </v-btn>
-                    <v-btn size="small" variant="text" @click="($refs.file as HTMLInputElement).click()">
+                    <v-btn size="small" variant="text" color="primary" @click="($refs.file as HTMLInputElement).click()">
+                        <tabler-folder-open class="ferry-ico mr-1" />
                         {{ $i18n("ferry_choose_file") }}
                     </v-btn>
                 </div>
@@ -50,21 +43,17 @@
 </template>
 
 <script lang="ts">
-import { readClipboard } from "../clipboard";
-import { decodeOtpQr } from "../otpQr";
+import { readClipboard, watchClipboard } from "../clipboard";
+import { formatSize } from "../extras";
 
-// Einfügezone im Bearbeiten-Fenster: "Aus Zwischenablage einfügen", Datei auswählen, Ablegen oder Strg+V in der
-// (beim Öffnen fokussierten) Zone selbst – Einfügen anderswo im Fenster wird nicht abgefangen.
-// - Bild: verkleinern und als Anhang vormerken (z. B. Screenshot der Sicherheitsfragen)
-// - QR-Code (Bild) oder Schlüssel als Text (otpauth-Link, Base32): Angebot, ihn als Zwei-Faktor-Schlüssel vorzumerken
+// Einfügezone im Bearbeiten-Fenster (Art "Bild"): "Aus Zwischenablage einfügen", Datei auswählen, Ablegen oder Strg+V
+// in der (beim Öffnen fokussierten) Zone selbst. Angenommen werden nur Bilder, verkleinert und als Anhang vorgemerkt
+// (z. B. Screenshot der Sicherheitsfragen); QR-Codes und Schlüssel gehören zur Art "Zwei-Faktor-Schlüssel".
 // Gespeichert wird erst mit "Speichern" (EntryAddition).
 const MAX_BYTES = 20 * 1024 * 1024;
 // Kleine Anhänge halten die Datenbank schlank (KeePassium-AutoFill auf dem iPhone hat wenig Speicher)
 const MAX_DIMENSION = 1600;
 const TARGET_BYTES = 120 * 1024;
-const OTPAUTH_RE = /^otpauth:\/\/totp\/\S+$/i;
-// Base32-Schlüssel, auch in Gruppen ("JBSW Y3DP EHPK 3PXP …"), mindestens 16 Zeichen
-const SECRET_RE = /^[A-Z2-7]{16,128}=*$/;
 
 // Bild verkleinern und als JPEG speichern (KeePass zeigt JPEG direkt an, WebP nicht).
 // Qualität und notfalls Größe werden schrittweise reduziert, bis das Ziel erreicht ist.
@@ -98,114 +87,67 @@ async function compressImage(file: File): Promise<Blob> {
 export default {
     // initialFile: schon eingefügtes Bild (Bearbeiten-Fenster wechselt beim Einfügen eines Bildes hierher)
     props: ["uuid", "dbFileName", "title", "initialFile"],
-    emits: ["staged-image", "staged-totp"],
+    // ready: verkleinertes Bild liegt bereit (vorgemerkt wird es erst mit "Hinzufügen" im Bearbeiten-Fenster)
+    emits: ["ready"],
     data: () => ({
         dragOver: false,
         saving: false,
-        savedName: null as string,
-        savedSize: 0,
+        readyUrl: null as string,
+        readySize: "",
         failed: false,
-        totpUri: null as string,
-        totpExists: false,
-        totpSaved: false,
-        pendingImage: null as File,
-        notice: null as string
+        notice: null as string,
+        clipboardHasImage: null as boolean,
+        stopClipboardWatch: null as () => void
     }),
     mounted: function () {
-        if (this.initialFile) this.handleImage(this.initialFile);
+        window.addEventListener("focus", this.checkClipboard);
+        this.checkClipboard();
+        // Ein Bild kann bei offenem Popup in die Zwischenablage kommen, ohne dass es den Fokus verliert
+        this.stopClipboardWatch = watchClipboard(() => this.checkClipboard());
+        if (this.initialFile) this.save(this.initialFile);
         else this.$nextTick(() => (this.$refs.zone as HTMLElement)?.focus());
     },
+    beforeUnmount: function () {
+        window.removeEventListener("focus", this.checkClipboard);
+        this.stopClipboardWatch?.();
+        if (this.readyUrl) URL.revokeObjectURL(this.readyUrl);
+    },
     methods: {
-        // Schlüssel als Text in eine otpauth-URI umwandeln; Bezeichnung = Titel des Eintrags
-        uriFromText: function (text: string): string {
-            const t = (text ?? "").trim();
-            if (OTPAUTH_RE.test(t)) return t;
-            // Base32 ist einheitlich groß (oder klein) geschrieben; gemischte Schreibung ("fNYWa-gokWT")
-            // sind z. B. Wiederherstellungscodes und kein Zwei-Faktor-Schlüssel
-            if (/[a-z]/.test(t) && /[A-Z]/.test(t)) return null;
-            const secret = t.replace(/[\s-]/g, "").toUpperCase();
-            if (!SECRET_RE.test(secret)) return null;
-            const label = encodeURIComponent(this.title || "KeePass");
-            return `otpauth://totp/${label}?secret=${secret.replace(/=+$/, "")}&issuer=${label}`;
+        // Knopf nur aktiv, wenn ein Bild bereitliegt; ohne Erlaubnis unbekannt (aktiv, führt zur Einstellung).
+        // Geprüft beim Öffnen, bei Rückkehr ins Popup, wenn die Maus in den Kasten kommt und bei jeder Änderung der
+        // Zwischenablage (watchClipboard)
+        checkClipboard: async function () {
+            const content = await readClipboard(false);
+            this.clipboardHasImage = content === "denied" || content === "unknown" ? null : content !== "empty" && !!content.image;
         },
         pasteClipboard: async function () {
             this.notice = null;
             this.failed = false;
             const content = await readClipboard();
-            if (content === "denied") {
-                this.notice = this.$i18n("ferry_clipboard_denied");
-            } else if (content === "empty") {
-                this.notice = this.$i18n("ferry_clipboard_no_image");
-            } else if (content.image) {
-                this.handleImage(content.image);
-            } else {
-                const uri = this.uriFromText(content.text);
-                if (uri) this.offerTotp(uri, null);
-                else this.notice = this.$i18n("ferry_clipboard_no_image");
-            }
+            if (content === "denied") this.notice = this.$i18n("ferry_clipboard_denied");
+            else if (content === "empty" || content === "unknown") this.notice = this.$i18n("ferry_clipboard_empty");
+            else if (content.image) this.save(content.image);
+            else this.notice = this.$i18n("ferry_clipboard_no_image");
         },
         onFileChosen: function (e: Event) {
             const input = e.target as HTMLInputElement;
             const file = input.files?.[0];
             input.value = "";
-            if (file && file.type.startsWith("image/")) this.handleImage(file);
+            if (file && file.type.startsWith("image/")) this.save(file);
         },
         onPaste: function (e: ClipboardEvent) {
             const file = Array.from(e.clipboardData?.items ?? [])
                 .find(i => i.kind === "file" && i.type.startsWith("image/"))
                 ?.getAsFile();
-            if (file) {
-                e.preventDefault();
-                this.handleImage(file);
-                return;
-            }
-            const uri = this.uriFromText(e.clipboardData?.getData("text/plain"));
-            if (!uri) return;
             e.preventDefault();
-            this.offerTotp(uri, null);
+            this.notice = null;
+            if (file) this.save(file);
+            else this.notice = this.$i18n("ferry_clipboard_no_image");
         },
         onDrop: function (e: DragEvent) {
             this.dragOver = false;
             const file = Array.from(e.dataTransfer?.files ?? []).find(f => f.type.startsWith("image/"));
-            if (file) {
-                this.handleImage(file);
-                return;
-            }
-            const uri = this.uriFromText(e.dataTransfer?.getData("text/plain"));
-            if (uri) this.offerTotp(uri, null);
-        },
-        handleImage: async function (file: File) {
-            let uri: string = null;
-            try {
-                uri = await decodeOtpQr(file);
-            } catch (e) {
-                uri = null;
-            }
-            if (uri) this.offerTotp(uri, file);
-            else this.save(file);
-        },
-        offerTotp: function (uri: string, image: File) {
-            this.failed = false;
-            this.savedName = null;
-            this.totpSaved = false;
-            this.totpExists = false;
-            this.totpUri = uri;
-            this.pendingImage = image;
-        },
-        resetChoice: function () {
-            this.totpUri = null;
-            this.pendingImage = null;
-            this.totpExists = false;
-        },
-        saveImageInstead: function () {
-            const file = this.pendingImage;
-            this.resetChoice();
             if (file) this.save(file);
-        },
-        // Zwei-Faktor-Schlüssel aus dem QR-Code vormerken; gespeichert wird mit "Speichern" im Bearbeiten-Fenster
-        saveTotp: function () {
-            this.$emit("staged-totp", this.totpUri);
-            this.resetChoice();
         },
         // Bild verkleinern und vormerken; gespeichert wird mit "Speichern" im Bearbeiten-Fenster
         save: async function (file: File) {
@@ -222,7 +164,10 @@ export default {
                 for (let i = 0; i < buffer.length; i += 0x8000) {
                     binary += String.fromCharCode(...buffer.subarray(i, i + 0x8000));
                 }
-                this.$emit("staged-image", {
+                if (this.readyUrl) URL.revokeObjectURL(this.readyUrl);
+                this.readyUrl = URL.createObjectURL(compressed);
+                this.readySize = formatSize(compressed.size);
+                this.$emit("ready", {
                     // Eingefügte Bilder heißen meist "image.png"; dann vergibt das Plugin Datum und Uhrzeit.
                     // Die Endung passt das Plugin an den tatsächlichen Typ (JPEG) an.
                     fileName: file.name && file.name !== "image.png" ? file.name : "",
@@ -245,7 +190,7 @@ export default {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 8px 8px 4px 0;
+    margin: 8px 0 4px;
     padding: 10px 12px;
     border: 1.5px dashed rgba(var(--v-theme-on-surface), 0.28);
     border-radius: 10px;
@@ -261,13 +206,6 @@ export default {
     border-color: rgb(var(--v-theme-primary));
     background: rgba(var(--v-theme-primary), 0.06);
 }
-.paste-zone.choice {
-    align-items: flex-start;
-    border-style: solid;
-    border-color: rgba(var(--v-theme-primary), 0.6);
-    background: rgba(var(--v-theme-primary), 0.05);
-    color: inherit;
-}
 .paste-zone.done {
     border-style: solid;
     border-color: rgba(22, 163, 74, 0.6);
@@ -282,10 +220,6 @@ export default {
     font-size: 20px;
     flex: none;
 }
-.icon.key {
-    color: rgb(var(--v-theme-primary));
-    margin-top: 1px;
-}
 .icon.ok {
     color: rgb(var(--v-theme-success));
 }
@@ -298,8 +232,12 @@ export default {
 .choice-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 4px;
+    gap: 0 4px;
+    margin: 2px 0 0 -8px;
+}
+/* Knopfsymbole bündig mit dem Text darüber: Innenabstand 8 px, um genau so viel nach links gerückt */
+.choice-actions :deep(.v-btn) {
+    padding: 0 8px;
 }
 .strong {
     font-weight: 600;

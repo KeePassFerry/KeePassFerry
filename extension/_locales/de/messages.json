@@ -1,4 +1,64 @@
 {
+    "ferry_add_totp_replace": {
+        "message": "Bearbeiten (der bisherige Schlüssel bleibt in der Chronik des Eintrags)",
+        "description": "KeePassFerry"
+    },
+    "ferry_add_totp_replace_heading": {
+        "message": "Zwei-Faktor-Schlüssel bearbeiten",
+        "description": "KeePassFerry"
+    },
+    "ferry_add_totp_replace_needs_history": {
+        "message": "Bearbeiten geht nur, wenn die Datenbank eine Chronik führt (KeePass: Datenbankeinstellungen, Wartung). Sonst wäre der bisherige Schlüssel unwiederbringlich weg.",
+        "description": "KeePassFerry"
+    },
+    "ferry_add_totp_zone_hint": {
+        "message": "Bild mit QR-Code hierher ziehen oder:",
+        "description": "KeePassFerry"
+    },
+    "ferry_image_ready": {
+        "message": "Bild bereit",
+        "description": "KeePassFerry"
+    },
+    "ferry_clipboard_no_text": {
+        "message": "In der Zwischenablage ist kein Text. Bilder fügst du bei der Art „Bild“ hinzu.",
+        "description": "KeePassFerry"
+    },
+    "ferry_clipboard_no_image": {
+        "message": "In der Zwischenablage ist kein Bild.",
+        "description": "KeePassFerry"
+    },
+    "ferry_clipboard_empty": {
+        "message": "In der Zwischenablage ist nichts zum Einfügen.",
+        "description": "KeePassFerry"
+    },
+    "ferry_clipboard_denied": {
+        "message": "Bitte erlaube das Einfügen aus der Zwischenablage in den Einstellungen. Bis dahin funktioniert Strg+V.",
+        "description": "KeePassFerry"
+    },
+    "ferry_paste_clipboard": {
+        "message": "Aus Zwischenablage einfügen",
+        "description": "KeePassFerry"
+    },
+    "ferry_setting_clipboardRead_hint": {
+        "message": "Erlaubt beim Bearbeiten eines Eintrags den Knopf „Aus Zwischenablage einfügen“. KeePassFerry liest die Zwischenablage nur, wenn du darauf klickst. Strg+V funktioniert auch ohne diese Erlaubnis.",
+        "description": "KeePassFerry"
+    },
+    "ferry_setting_clipboardRead": {
+        "message": "Einfügen aus der Zwischenablage per Knopf",
+        "description": "KeePassFerry"
+    },
+    "ferry_tip_clipboard_action": {
+        "message": "Einschalten",
+        "description": "KeePassFerry"
+    },
+    "ferry_tip_clipboard_text": {
+        "message": "Beim Bearbeiten eines Eintrags fügt ein Knopf den Inhalt der Zwischenablage ein, etwa einen kopierten Code. Dafür braucht KeePassFerry deine Erlaubnis; gelesen wird nur, wenn du klickst.",
+        "description": "KeePassFerry"
+    },
+    "ferry_tip_clipboard_title": {
+        "message": "Einfügen aus der Zwischenablage per Knopf",
+        "description": "KeePassFerry"
+    },
     "ferry_setting_unicodeDomains": {
         "message": "Internationale Domains lesbar anzeigen",
         "description": "KeePassFerry"
@@ -72,11 +132,23 @@
         "description": "KeePassFerry"
     },
     "ferry_db_menu_title": {
-        "message": "Geöffnete Datenbanken",
+        "message": "Datenbanken",
         "description": "KeePassFerry"
     },
-    "ferry_db_active": {
-        "message": "aktiv",
+    "ferry_lock_workspace": {
+        "message": "Arbeitsbereich sperren",
+        "description": "KeePassFerry"
+    },
+    "ferry_db_unlock": {
+        "message": "Entsperren",
+        "description": "KeePassFerry"
+    },
+    "ferry_db_locked": {
+        "message": "gesperrt",
+        "description": "KeePassFerry"
+    },
+    "ferry_db_unlocked": {
+        "message": "entsperrt",
         "description": "KeePassFerry"
     },
     "ferry_db_read_only": {
@@ -559,32 +631,36 @@
         "message": "Übernimm das neue Passwort für $1 in KeePass. Das alte bleibt in der Eintragshistorie.",
         "description": "KeePassFerry save notice (password of an existing entry changed); $1 is the username or entry title"
     },
-    "ferry_add_url_title": {
-        "message": "Adresse passt nicht zum Eintrag",
-        "description": "KeePassFerry"
+    "ferry_website": {
+        "message": "Website",
+        "description": "KeePassFerry: label of the main address field when creating or editing an entry"
     },
-    "ferry_add_url_this_page": {
-        "message": "Diese Seite",
-        "description": "KeePassFerry"
+    "ferry_website_more_label": {
+        "message": "Weitere Adresse",
+        "description": "KeePassFerry: label of an additional address field when editing an entry"
     },
-    "ferry_add_url_in_entry": {
-        "message": "Im Eintrag",
-        "description": "KeePassFerry"
+    "ferry_website_remove": {
+        "message": "Adresse entfernen",
+        "description": "KeePassFerry: remove an additional address of an entry"
+    },
+    "ferry_website_add": {
+        "message": "Seite hinzufügen",
+        "description": "KeePassFerry: add an address field to the entry, prefilled with the current tab"
     },
     "ferry_add_url_hint": {
         "message": "Nur hinzufügen, wenn du sicher bist, dass die Seite zu diesem Dienst gehört. Eine täuschend ähnliche Adresse ist ein typisches Zeichen für Phishing.",
         "description": "KeePassFerry"
     },
-    "ferry_add_url_and_fill": {
-        "message": "Adresse hinzufügen und ausfüllen",
+    "ferry_value_computed": {
+        "message": "berechnet",
         "description": "KeePassFerry"
     },
-    "ferry_add_url_failed": {
-        "message": "Die Adresse konnte nicht gespeichert werden.",
+    "ferry_value_computed_hint": {
+        "message": "Wird beim Ausfüllen aus dem Platzhalter $1 berechnet",
         "description": "KeePassFerry"
     },
-    "ferry_add_url_plugin_old": {
-        "message": "Dafür braucht es das KeePassFerry-Plugin ab Version 1.0.44.",
+    "ferry_value_computed_hint_secret": {
+        "message": "Wird beim Ausfüllen aus einem Platzhalter berechnet",
         "description": "KeePassFerry"
     },
     "ferry_value_from": {
@@ -684,7 +760,7 @@
         "description": "KeePassFerry toolbar button tooltip"
     },
     "attachment_paste_hint": {
-        "message": "Screenshot, QR-Code oder Zwei-Faktor-Schlüssel hinzufügen – oder Bild hierher ziehen",
+        "message": "Bild hierher ziehen oder:",
         "description": "KeePassFerry image attachment"
     },
     "attachment_saving": {
@@ -712,7 +788,7 @@
         "description": "KeePassFerry secure channel"
     },
     "pairing_needs_plugin_update": {
-        "message": "Zum Koppeln braucht KeePassFerry eine neuere Version des KeePass-Plugins. Bitte aktualisiere das Plugin (KeePass → KeePassFerry → Nach Updates suchen) und starte KeePass danach neu.",
+        "message": "Zum Koppeln braucht KeePassFerry eine neuere Version des KeePass-Plugins. Bitte aktualisiere das Plugin (KeePass → KeePassFerry → Optionen → Jetzt suchen) und starte KeePass danach neu.",
         "description": "KeePassFerry secure channel"
     },
     "security_server_key_changed": {
@@ -756,11 +832,11 @@
         "description": "KeePassFerry passkeys"
     },
     "passkey_has_passkey": {
-        "message": "hat schon einen Passkey",
+        "message": "Passkey vorhanden",
         "description": "KeePassFerry passkeys"
     },
     "passkey_replace_warning": {
-        "message": "Dieser Eintrag hat schon einen Passkey. Er wird ersetzt, der bisherige bleibt in der Eintragshistorie erhalten.",
+        "message": "Dieser Eintrag enthält bereits einen Passkey. Er wird ersetzt; der bisherige bleibt in der Eintragshistorie erhalten.",
         "description": "KeePassFerry passkeys"
     },
     "passkey_save": {
@@ -877,6 +953,14 @@
     },
     "ferry_status_blocked_hint": {
         "message": "Die Kopplung wurde abgelehnt oder KeePass meldet einen anderen Schlüssel als bisher. Wenn das von dir ausging (z. B. KeePass neu eingerichtet), setze die Kopplung zurück.",
+        "description": "KeePassFerry settings"
+    },
+    "ferry_status_not_allowed": {
+        "message": "Diese Version der Erweiterung ist nicht zugelassen",
+        "description": "KeePassFerry settings"
+    },
+    "ferry_status_not_allowed_hint": {
+        "message": "KeePass akzeptiert nur die Erweiterung aus dem Store des Browsers. Installiere sie von dort oder lass diese hier in KeePass zu: Extras → KeePassFerry → Optionen … → Adressen und Browser → „Testversion der Erweiterung zulassen“.",
         "description": "KeePassFerry settings"
     },
     "ferry_status_no_host": {
@@ -1063,18 +1147,6 @@
         "message": "In die Seite eintragen",
         "description": "KeePassFerry"
     },
-    "ferry_totp_detected": {
-        "message": "Zwei-Faktor-Schlüssel erkannt",
-        "description": "KeePassFerry"
-    },
-    "ferry_totp_save": {
-        "message": "Als Zwei-Faktor-Schlüssel speichern",
-        "description": "KeePassFerry"
-    },
-    "ferry_totp_as_image": {
-        "message": "Als Bild anhängen",
-        "description": "KeePassFerry"
-    },
     "ferry_add_heading": {
         "message": "Hinzufügen",
         "description": "KeePassFerry"
@@ -1084,11 +1156,11 @@
         "description": "KeePassFerry"
     },
     "ferry_add_kind_totp": {
-        "message": "Zwei-Faktor-Schlüssel",
+        "message": "Zwei-Faktor-Schlüssel (TOTP)",
         "description": "KeePassFerry"
     },
     "ferry_add_kind_note": {
-        "message": "Notiz",
+        "message": "Kommentare",
         "description": "KeePassFerry"
     },
     "ferry_add_kind_custom": {
@@ -1139,6 +1211,18 @@
         "message": "Im Eintrag",
         "description": "KeePassFerry"
     },
+    "ferry_extras_passkey": {
+        "message": "Passkey",
+        "description": "KeePassFerry"
+    },
+    "ferry_extras_remove_kept_in_history": {
+        "message": "Entfernen – der bisherige Stand bleibt in der Chronik des Eintrags",
+        "description": "KeePassFerry"
+    },
+    "ferry_extras_remove_needs_history": {
+        "message": "Nur entfernbar, wenn die Datenbank eine Chronik führt (KeePass: Datenbankeinstellungen, Wartung). Sonst wäre er unwiederbringlich weg.",
+        "description": "KeePassFerry"
+    },
     "ferry_extras_remove": {
         "message": "Entfernen",
         "description": "KeePassFerry"
@@ -1168,15 +1252,15 @@
         "description": "KeePassFerry"
     },
     "ferry_add_totp_paste_hint": {
-        "message": "Link, Schlüssel oder Screenshot des QR-Codes einfügen",
+        "message": "Link oder Schlüssel eingeben oder einfügen",
+        "description": "KeePassFerry"
+    },
+    "ferry_add_totp_not_a_key": {
+        "message": "In der Zwischenablage ist kein Zwei-Faktor-Schlüssel (otpauth-Link, Base32-Schlüssel oder QR-Code).",
         "description": "KeePassFerry"
     },
     "ferry_add_totp_invalid": {
         "message": "Kein gültiger Zwei-Faktor-Schlüssel (otpauth-Link oder Base32-Schlüssel).",
-        "description": "KeePassFerry"
-    },
-    "ferry_add_totp_replaces": {
-        "message": "Ersetzt den vorhandenen Schlüssel (der bisherige bleibt in der Historie)",
         "description": "KeePassFerry"
     },
     "ferry_extras_new": {
@@ -1247,6 +1331,26 @@
         "message": "Suchergebnisse",
         "description": "KeePassFerry"
     },
+    "extNamePrerelease": {
+        "message": "KeePassFerry Prerelease",
+        "description": "KeePassFerry"
+    },
+    "ferry_status_other_channel_prerelease": {
+        "message": "Vorabversionen aktiv",
+        "description": "KeePassFerry"
+    },
+    "ferry_status_other_channel_prerelease_hint": {
+        "message": "KeePass ist auf Vorabversionen eingestellt, deshalb arbeitet jetzt die Erweiterung „KeePassFerry Prerelease“. Zurück: in KeePass unter KeePassFerry → Optionen das Häkchen „Auch Vorabversionen anbieten“ entfernen.",
+        "description": "KeePassFerry"
+    },
+    "ferry_status_other_channel_stable": {
+        "message": "Vorabversionen aus",
+        "description": "KeePassFerry"
+    },
+    "ferry_status_other_channel_stable_hint": {
+        "message": "KeePass ist nicht auf Vorabversionen eingestellt, deshalb arbeitet die normale Erweiterung „KeePassFerry“. Für Vorabversionen: in KeePass unter KeePassFerry → Optionen das Häkchen „Auch Vorabversionen anbieten“ setzen.",
+        "description": "KeePassFerry"
+    },
     "extName": {
         "message": "KeePassFerry",
         "description": "KeePassFerry"
@@ -1281,6 +1385,18 @@
     },
     "ferry_password_leaked_count": {
         "message": "Passwort $1-mal in Datenlecks gefunden",
+        "description": "KeePassFerry"
+    },
+    "ferry_leak_exclude": {
+        "message": "Für diesen Eintrag nicht mehr prüfen",
+        "description": "KeePassFerry"
+    },
+    "ferry_leak_excluded": {
+        "message": "Nicht auf Datenlecks geprüft",
+        "description": "KeePassFerry"
+    },
+    "ferry_leak_include": {
+        "message": "Für diesen Eintrag wieder prüfen",
         "description": "KeePassFerry"
     },
     "ferry_password_leaked_hint": {
@@ -1560,24 +1676,20 @@
         "message": "Fingerabdruck, Gesicht oder PIN statt Master-Passwort, mit dem KeePass-Plugin KeePassWinHello.",
         "description": "KeePassFerry"
     },
+    "ferry_tip_keelivesync_title": {
+        "message": "Datenbank live abgleichen",
+        "description": "KeePassFerry"
+    },
+    "ferry_tip_keelivesync_text": {
+        "message": "Nutzt ihr dieselbe Datenbank auf mehreren PCs, etwa über OneDrive? Das KeePass-Plugin KeeLiveSync übernimmt Änderungen sofort und führt sie sicher zusammen, ohne Neuladen.",
+        "description": "KeePassFerry"
+    },
     "ferry_tip_otp_title": {
         "message": "Einmalcodes automatisch ausfüllen",
         "description": "KeePassFerry"
     },
     "ferry_tip_otp_text": {
         "message": "Beim Einrichten der Zwei-Faktor-Anmeldung erkennt KeePassFerry den QR-Code und speichert ihn im Eintrag. Danach füllt es die Codes selbst aus.",
-        "description": "KeePassFerry"
-    },
-    "ferry_tip_clipboard_title": {
-        "message": "Einfügen aus der Zwischenablage per Knopf",
-        "description": "KeePassFerry"
-    },
-    "ferry_tip_clipboard_text": {
-        "message": "Beim Bearbeiten eines Eintrags fügt ein Knopf den Inhalt der Zwischenablage ein, etwa einen kopierten Code. Dafür braucht KeePassFerry deine Erlaubnis; gelesen wird nur, wenn du klickst.",
-        "description": "KeePassFerry"
-    },
-    "ferry_tip_clipboard_action": {
-        "message": "Einschalten",
         "description": "KeePassFerry"
     },
     "ferry_tip_browsersaving_title": {
@@ -1728,6 +1840,10 @@
         "message": "Keine betroffenen Einträge.",
         "description": "KeePassFerry"
     },
+    "ferry_already_saved_title": {
+        "message": "Schon in KeePass gespeichert",
+        "description": "KeePassFerry"
+    },
     "ferry_saved_title": {
         "message": "In KeePass gespeichert",
         "description": "KeePassFerry"
@@ -1820,32 +1936,8 @@
         "message": "Das Update wurde nicht installiert, weil die Dateien im Release nicht korrekt signiert sind. Bitte lade das Setup jetzt nicht herunter und melde das Problem auf GitHub.",
         "description": "KeePassFerry"
     },
-    "ferry_paste_clipboard": {
-        "message": "Aus Zwischenablage einfügen",
-        "description": "KeePassFerry"
-    },
     "ferry_choose_file": {
         "message": "Datei auswählen …",
-        "description": "KeePassFerry"
-    },
-    "ferry_clipboard_empty": {
-        "message": "In der Zwischenablage ist nichts zum Einfügen.",
-        "description": "KeePassFerry"
-    },
-    "ferry_clipboard_no_image": {
-        "message": "In der Zwischenablage ist kein Bild und kein Zwei-Faktor-Schlüssel.",
-        "description": "KeePassFerry"
-    },
-    "ferry_clipboard_denied": {
-        "message": "Bitte erlaube das Einfügen aus der Zwischenablage in den Einstellungen. Bis dahin funktioniert Strg+V.",
-        "description": "KeePassFerry"
-    },
-    "ferry_setting_clipboardRead": {
-        "message": "Einfügen aus der Zwischenablage per Knopf",
-        "description": "KeePassFerry"
-    },
-    "ferry_setting_clipboardRead_hint": {
-        "message": "Erlaubt beim Bearbeiten eines Eintrags den Knopf „Aus Zwischenablage einfügen“. KeePassFerry liest die Zwischenablage nur, wenn du darauf klickst. Strg+V funktioniert auch ohne diese Erlaubnis.",
         "description": "KeePassFerry"
     },
     "ferry_attachment_save": {
@@ -1861,11 +1953,11 @@
         "description": "KeePassFerry"
     },
     "ferry_extras_notes": {
-        "message": "Notizen",
+        "message": "Kommentare",
         "description": "KeePassFerry"
     },
     "ferry_extras_has_notes": {
-        "message": "Mit Notizen",
+        "message": "Mit Kommentaren",
         "description": "KeePassFerry"
     },
     "ferry_extras_has_passkey": {
@@ -1952,8 +2044,58 @@
         "message": "Bearbeiten",
         "description": "KeePassFerry"
     },
+    "ferry_extras_add_page_heading": {
+        "message": "Feld „$1“ von der Seite hinzufügen",
+        "description": "KeePassFerry"
+    },
     "ferry_extras_edit_heading": {
         "message": "„$1“ bearbeiten",
+        "description": "KeePassFerry"
+    },
+    "ferry_extras_field_name": {
+        "message": "Name in KeePass"
+    },
+    "ferry_extras_field_name_empty": {
+        "message": "Gib einen Namen ein."
+    },
+    "ferry_extras_field_name_taken": {
+        "message": "Diesen Namen gibt es im Eintrag schon."
+    },
+    "ferry_extras_field_name_reserved": {
+        "message": "Diesen Namen verwendet KeePass selbst."
+    },
+    "ferry_extras_linked_tooltip": {
+        "message": "Verknüpft mit dem Feld „$1“ auf der Seite"
+    },
+    "ferry_extras_unlink": {
+        "message": "Lösen"
+    },
+    "ferry_extras_unlink_undo": {
+        "message": "Rückgängig"
+    },
+    "ferry_extras_unlinking": {
+        "message": "Verknüpfung mit Feld „$1“ wird gelöst, der Wert bleibt"
+    },
+    "ferry_extras_linking": {
+        "message": "Wird verknüpft"
+    },
+    "ferry_extras_linking_tooltip": {
+        "message": "Wird beim Speichern mit dem Feld „$1“ auf der Seite verknüpft"
+    },
+    "ferry_extras_linked": {
+        "message": "Verknüpft",
+        "description": "KeePassFerry"
+    },
+    "ferry_extras_value_from": {
+        "message": "Wert aus",
+        "description": "KeePassFerry"
+    },
+    "ferry_extras_value_from_relink": {
+        "message": "Bisher Feld „$1“ – wird umgehängt",
+        "description": "KeePassFerry"
+    },
+    "ferry_extras_value_from_new": {
+        "message": "Neues Stringfeld",
         "description": "KeePassFerry"
     },
     "ferry_extras_changed": {
@@ -1965,7 +2107,7 @@
         "description": "KeePassFerry"
     },
     "ferry_extras_notes_cleared": {
-        "message": "Leer übernehmen entfernt die Notizen.",
+        "message": "Leer übernehmen entfernt die Kommentare.",
         "description": "KeePassFerry"
     },
     "ferry_group_expand": {
@@ -1978,10 +2120,6 @@
     },
     "ferry_attachment_open_external": {
         "message": "Mit Standardprogramm öffnen",
-        "description": "KeePassFerry"
-    },
-    "ferry_notes_file_name": {
-        "message": "$1 – Notizen",
         "description": "KeePassFerry"
     },
     "ferry_related_domain": {
@@ -2050,6 +2188,18 @@
     },
     "selSave_field_otp": {
         "message": "Das ist ein Feld für Einmalcodes. KeePassFerry trägt den Code selbst ein, sobald der Eintrag einen Zwei-Faktor-Schlüssel hat.",
+        "description": "KeePassFerry"
+    },
+    "ferry_menu_read_qr": {
+        "message": "QR-Code als Zwei-Faktor-Schlüssel übernehmen",
+        "description": "KeePassFerry"
+    },
+    "ferry_qr_none": {
+        "message": "Kein QR-Code mit Zwei-Faktor-Schlüssel gefunden. Der QR-Code muss vollständig sichtbar sein.",
+        "description": "KeePassFerry"
+    },
+    "ferry_qr_stored": {
+        "message": "Dieser Zwei-Faktor-Schlüssel ist schon in KeePass gespeichert.",
         "description": "KeePassFerry"
     },
     "ferry_menu_add_selection": {
@@ -2218,6 +2368,150 @@
     },
     "ferry_news_1_0_45_3_text": {
         "message": "Nach dem Entsperren erscheinen die Einträge sofort. „KeePass starten“ entsperrt gleich mit, und nach dem Beenden bietet das Popup wieder „KeePass starten“ an.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_46_1_title": {
+        "message": "Platzhalter wieder aufgelöst",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_46_1_text": {
+        "message": "Platzhalter wie {TIMEOTP} oder {T-CONV} werden beim Ausfüllen und Kopieren wieder berechnet, wie in KeePassXC. Bearbeitet wird der gespeicherte Platzhalter; im Popup steht „berechnet“ dabei.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_46_2_title": {
+        "message": "Eigene Felder in die Seite eintragen",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_46_2_text": {
+        "message": "Felder, die du einem Eintrag hinzugefügt hast (z. B. Kundennummer, PLZ), haben im Popup jetzt auch den Knopf „In die Seite eintragen“, sobald die Seite das Feld zeigt.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_46_3_title": {
+        "message": "Ausfüllen zuverlässiger",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_46_3_text": {
+        "message": "Versteckte Köderfelder außerhalb des Bildschirms bekommen keinen Benutzernamen mehr (z. B. EA), und die Liste am Feldsymbol bleibt nicht mehr leer.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_50_1_title": {
+        "message": "Weniger Last im Browser",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_50_1_text": {
+        "message": "KeePassFerry sucht Zwei-Faktor-QR-Codes jetzt sparsamer: Fotos und Vorschaubilder werden übersprungen, Bildschirmfotos gibt es nur noch auf Seiten mit Codefeld. Das funktioniert in jeder Sprache.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_50_2_title": {
+        "message": "QR-Code per Rechtsklick",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_50_2_text": {
+        "message": "Erkennt KeePassFerry eine Einrichtung nicht von selbst: Rechtsklick auf den QR-Code → KeePassFerry → „QR-Code als Zwei-Faktor-Schlüssel übernehmen“.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_51_1_title": {
+        "message": "Felder mit dem Eintrag verknüpfen",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_51_1_text": {
+        "message": "Fügst du ein Feld der Seite zum Eintrag hinzu, bietet das Bearbeiten-Fenster unter „Wert aus“ die vorhandenen Felder des Eintrags an, etwa „Postleitzahl“. Felder lassen sich auch umbenennen und wieder lösen.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_51_2_title": {
+        "message": "Zugriff pro Gruppe und Eintrag",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_51_2_text": {
+        "message": "Gruppe oder Eintrag in KeePass bearbeiten → Reiter KeePassFerry → „Zugriff durch KeePassFerry zulassen“. Verweigerst du einer Gruppe den Zugriff, gilt das auch für ihre Untergruppen und Einträge.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_51_3_title": {
+        "message": "Weniger Last in jedem Tab",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_51_3_text": {
+        "message": "Der Teil von KeePassFerry, der in jeder Seite läuft, ist jetzt etwa 150 KB statt 770 KB groß. Seiten laden dadurch spürbar schneller.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_49_1_title": {
+        "message": "Speichern nur für Neues",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_49_1_text": {
+        "message": "Hast du dich bei gesperrtem KeePass angemeldet, prüft KeePassFerry nach dem Entsperren, ob das Passwort schon gespeichert ist, und fragt nur dann nach. Nach einer Anmeldung mit Passkey kommt kein „Speichern?“ mehr.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_49_2_title": {
+        "message": "Datenbanken im Blick",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_49_2_text": {
+        "message": "Die Liste unten links im Popup zeigt, welche Datenbanken entsperrt und welche gesperrt sind. Ein Klick auf „gesperrt“ entsperrt diese Datenbank, „Arbeitsbereich sperren“ sperrt alle.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_49_3_title": {
+        "message": "Weitere Adressen",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_49_3_text": {
+        "message": "Im Bearbeiten-Fenster lassen sich alle Adressen eines Eintrags ändern. „Seite hinzufügen“ trägt die Seite im Tab als weitere Adresse ein, zum Beispiel für eine zweite Anmeldeseite.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_49_4_title": {
+        "message": "Setup bei mehreren Benutzern",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_49_4_text": {
+        "message": "Ist KeePass in einem anderen Windows-Konto geöffnet, klappt das Setup trotzdem: Es schließt nur dein KeePass, das andere bekommt die neue Version bei seinem nächsten Start.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_48_1_title": {
+        "message": "Updates von selbst",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_48_1_text": {
+        "message": "Das Plugin in KeePass sucht beim Start und einmal täglich nach einer neuen Version und meldet sie im Infobereich. Abschalten kannst du das in den KeePassFerry-Optionen unter „Updates“; dort steht auch „Jetzt suchen“.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_48_2_title": {
+        "message": "Anmeldung in zwei Schritten",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_48_2_text": {
+        "message": "Zeigt eine Anmeldeseite zuerst nur das Feld für E-Mail oder Benutzername (z. B. bei Microsoft), bekommt es jetzt auch ohne Passwortfeld das Feldsymbol und die Liste. Gefüllt wird solch ein Feld nur auf Klick.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_48_3_title": {
+        "message": "Neues Setup",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_48_3_text": {
+        "message": "Das Setup sieht aus wie das von KeeLiveSync, schließt ein laufendes KeePass jetzt auch bei der ersten Installation und legt keinen Eintrag unter „Installierte Apps“ mehr an. Entfernen: bei geschlossenem KeePass den Ordner Plugins\\KeePassFerry löschen.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_47_1_title": {
+        "message": "Datenleck-Prüfung ohne Datenbank-Änderungen",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_47_1_text": {
+        "message": "Die Prüfung schreibt keine Zeitstempel mehr in deine Einträge. Geteilte Datenbanken zeigen beim Abgleich keine Änderungen mehr, die niemand gemacht hat. Einzelne Einträge (z. B. Testkonten) kannst du im Popup von der Prüfung ausnehmen.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_47_2_title": {
+        "message": "Zwei-Faktor-Schlüssel und Passkeys bearbeiten",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_47_2_text": {
+        "message": "Im Bearbeiten-Fenster änderst du den Zwei-Faktor-Schlüssel mit dem Stift oder löschst ihn bzw. einen Passkey. Der alte Stand bleibt in der KeePass-Chronik, deshalb geht das nur, wenn die Datenbank eine Chronik führt.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_47_3_title": {
+        "message": "Bearbeiten aufgeräumt",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_47_3_text": {
+        "message": "Neues Feld „Website“. Bild und Zwei-Faktor-Schlüssel fügst du gleich ein: aus der Zwischenablage, als Datei oder per Ziehen. Das Fenster springt beim Bearbeiten nicht mehr zur Liste zurück.",
         "description": "KeePassFerry"
     },
     "ferry_news_1_0_40_1_title": {

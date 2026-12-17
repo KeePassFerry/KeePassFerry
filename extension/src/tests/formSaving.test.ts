@@ -5,6 +5,7 @@ vi.mock("../common/ConfigManager", () => ({ configManager: { siteConfigFor: () =
 
 import { FormSaving } from "../page/formSaving";
 import { FormUtils } from "../page/formsUtils";
+import { togglesPassword } from "../page/formFilling";
 
 const logger = { debug: () => undefined, warn: () => undefined, info: () => undefined } as any;
 
@@ -137,5 +138,95 @@ describe("FormSaving beim Absenden", () => {
             action: "filledLoginSubmitted",
             submittedUsername: "max@example.com"
         });
+    });
+
+    // Telekom-Registrierung, zweiter Schritt: Passwort per Auge eingeblendet, Wiederholung, Sicherheitsantwort verdeckt
+    function submitAfterDetection(html: string, beforeSubmit: () => void) {
+        document.body.innerHTML = `<form>${html}<button type="submit">Weiter</button></form>`;
+        const form = document.forms[0];
+        form.addEventListener("submit", e => e.preventDefault());
+        const port = { postMessage: vi.fn() };
+        const utils = new FormUtils(logger);
+        utils.getFormFields(form, false, 50);
+        const saving = new FormSaving(port as any, logger, utils);
+        saving.addSubmitHandler(form.querySelector("button"), form);
+        beforeSubmit();
+        form.dispatchEvent(new Event("submit", { cancelable: true }));
+        return port.postMessage.mock.calls[0][0].submittedData.fields.map((f: any) => [f.type, f.value]);
+    }
+
+    it("zählt ein eingeblendetes Passwortfeld weiter als Passwort, nicht als Benutzername", () => {
+        const fields = submitAfterDetection(
+            `<input id="pw" name="pw" type="password">
+            <input id="pw2" name="pw2" type="password">
+            <input id="antwort" name="antwort" type="password">`,
+            () => {
+                (document.getElementById("pw") as HTMLInputElement).value = "Geheim-1";
+                (document.getElementById("pw2") as HTMLInputElement).value = "Geheim-1";
+                (document.getElementById("antwort") as HTMLInputElement).value = "Bello";
+                (document.getElementById("pw") as HTMLInputElement).type = "text";
+            }
+        );
+        expect(fields).toEqual([["password", "Geheim-1"]]);
+    });
+
+    it("zählt ein Textfeld mit autocomplete=new-password als Passwort", () => {
+        const fields = submitRegistration(`
+            <input name="email" type="email" value="max@example.com">
+            <input name="pw" type="text" autocomplete="new-password" value="geheim">`);
+        expect(fields).toEqual([["text", "max@example.com"], ["password", "geheim"]]);
+    });
+
+    it("übernimmt von verschiedenen Passwörtern nur das erste (Passwort vor Sicherheitsantwort)", () => {
+        const fields = submitRegistration(`
+            <input name="email" type="email" value="max@example.com">
+            <input name="pw" type="password" value="geheim">
+            <input name="antwort" type="password" value="Bello">`);
+        expect(fields).toEqual([["text", "max@example.com"], ["password", "geheim"]]);
+    });
+
+    it("nimmt beim Ändern das neue Passwort, nicht das von KeePassFerry eingetragene alte", () => {
+        document.body.innerHTML = `
+            <form>
+                <input id="alt" type="password" value="alt-1">
+                <input id="neu" type="password" value="neu-2">
+                <button type="submit">Speichern</button>
+            </form>`;
+        const form = document.forms[0];
+        form.addEventListener("submit", e => e.preventDefault());
+        const port = { postMessage: vi.fn() };
+        const saving = new FormSaving(port as any, logger, new FormUtils(logger));
+        saving.updateMatchResult({
+            lastFilledOther: [],
+            lastFilledPasswords: [{ DOMelement: document.getElementById("alt"), value: "alt-1" }]
+        } as any);
+        saving.addSubmitHandler(form.querySelector("button"), form);
+        form.dispatchEvent(new Event("submit", { cancelable: true }));
+        expect(sentPassword(port.postMessage.mock.calls[0][0])).toBe("neu-2");
+    });
+
+    it("nimmt nie ein Feld mit dem Passwort als Wert als Benutzernamen", () => {
+        const fields = submitRegistration(`
+            <input name="kopie" value="geheim">
+            <input name="pw" type="password" value="geheim">`);
+        expect(fields).toEqual([["password", "geheim"]]);
+    });
+});
+
+describe("togglesPassword", () => {
+    const button = (html: string) => {
+        document.body.innerHTML = html;
+        return document.body.firstElementChild;
+    };
+
+    it("erkennt das Auge zum Einblenden des Passworts", () => {
+        expect(togglesPassword(button("<button type=\"button\" class=\"password-toggle\"><svg></svg></button>"))).toBe(true);
+        expect(togglesPassword(button("<button type=\"button\" id=\"showPasswort\"></button>"))).toBe(true);
+    });
+
+    it("lässt beschriftete Absende-Knöpfe wie Googles passwordNext stehen", () => {
+        expect(togglesPassword(button("<button type=\"button\" id=\"passwordNext\">Weiter</button>"))).toBe(false);
+        expect(togglesPassword(button("<input type=\"submit\" class=\"password-submit\">"))).toBe(false);
+        expect(togglesPassword(button("<button type=\"button\" class=\"eye\"></button>"))).toBe(false);
     });
 });

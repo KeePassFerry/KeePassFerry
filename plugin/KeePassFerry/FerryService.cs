@@ -45,14 +45,19 @@ namespace KeePassFerry
         /// </summary>
         private bool EnsureDBisOpen()
         {
-            if (!_host.Database.IsOpen)
-            {
-                _host.MainWindow.BeginInvoke((MethodInvoker)delegate { PromptUserToOpenDb(null, true); });
-                if (!_host.Database.IsOpen)
-                    return false;
-            }
+            // Eine offene Datenbank reicht, auch wenn in KeePass gerade ein gesperrter Tab vorne ist
+            if (AnyOpenDatabase().IsOpen) return true;
+            _host.MainWindow.BeginInvoke((MethodInvoker)delegate { PromptUserToOpenDb(null, true); });
+            return AnyOpenDatabase().IsOpen;
+        }
 
-            return true;
+        // Datenbank des aktiven Tabs; ist er gesperrt, die erste offene
+        private PwDatabase AnyOpenDatabase()
+        {
+            PwDatabase active = _host.Database;
+            if (active.IsOpen) return active;
+            List<PwDatabase> open = _host.MainWindow.DocumentManager.GetOpenDatabases();
+            return open.Count > 0 ? open[0] : active;
         }
 
         private void PromptUserToOpenDb(IOConnectionInfo ioci, bool returnFocus)
@@ -186,17 +191,9 @@ namespace KeePassFerry
             PwDocument doc = _host.MainWindow.DocumentManager.FindDocument(databaseToSave);
             _host.MainWindow.DocumentManager.ActiveDocument = doc;
 
-            if (_host.CustomConfig.GetBool("KeePassFerry.AutoSave", true))
-            {
-                // save active database & update UI appearance
-                if (_host.MainWindow.UIFileSave(false))
-                    _host.MainWindow.UpdateUI(false, null, true, null, true, null, false);
-            }
-            else
-            {
-                // update ui with "changed" flag                
-                _host.MainWindow.UpdateUI(false, null, true, null, true, null, true);
-            }
+            // Geänderte Datenbank immer speichern
+            if (_host.MainWindow.UIFileSave(false))
+                _host.MainWindow.UpdateUI(false, null, true, null, true, null, false);
 
             // change tab back
             _host.MainWindow.DocumentManager.ActiveDocument = currentActiveDoc;
@@ -416,16 +413,15 @@ namespace KeePassFerry
             {
                 PwUuid pwuuid = new PwUuid(MemUtil.HexStringToByteArray(uuid));
 
-                matchedGroup = _host.Database.RootGroup.FindGroup(pwuuid, true);
+                matchedGroup = BrowserAccess.FindGroup(_host.Database, pwuuid);
             }
             else
             {
-                matchedGroup = GetRootPwGroup(_host.Database);
+                matchedGroup = _host.Database.RootGroup;
             }
 
             if (matchedGroup == null)
-                throw new Exception(
-                    "Could not find the group shared with the browser. Has it been deleted? Share another group and try again.");
+                throw new Exception("Could not find the group.");
 
             return matchedGroup;
         }
@@ -499,43 +495,6 @@ namespace KeePassFerry
             return false;
         }
 
-        /// <summary>
-        /// Return the root group of the active database
-        /// </summary>
-        /// <param name="location">Selects an alternative root group based on KeePass location; null or empty string = default root group</param>
-        /// <returns>the root group</returns>
-        /// <summary>
-        /// Für den Browser freigegebene Gruppe der Datenbank (Startgruppe), sonst die Wurzelgruppe
-        /// </summary>
-        public PwGroup GetRootPwGroup(PwDatabase pwd)
-        {
-            if (pwd == null)
-                pwd = _host.Database;
-
-            var conf = pwd.GetFerryConfig();
-            if (!string.IsNullOrWhiteSpace(conf.RootUUID) && conf.RootUUID.Length == 32)
-            {
-                string uuid = conf.RootUUID;
-
-                PwUuid pwuuid = new PwUuid(MemUtil.HexStringToByteArray(uuid));
-
-                PwGroup matchedGroup = pwd.RootGroup.FindGroup(pwuuid, true);
-
-                if (matchedGroup == null)
-                    throw new Exception(
-                        "Could not find the group shared with the browser. Has it been deleted? Share another group and try again.");
-
-                var rid = _host.Database.RecycleBinUuid;
-                if (rid != null && !ReferenceEquals(rid, PwUuid.Zero) &&
-                    matchedGroup.IsOrIsContainedIn(_host.Database.RootGroup.FindGroup(rid, true)))
-                    throw new Exception(
-                        "The group shared with the browser is in the Recycle Bin. Restore it or share another group and try again.");
-
-                return matchedGroup;
-            }
-
-            return pwd.RootGroup;
-        }
 
         /// <summary>
         /// Symbol beim Aktualisieren: Ein eigenes Symbol des Eintrags bleibt. Nur ein Eintrag mit dem Standard-Schlüssel
@@ -548,6 +507,23 @@ namespace KeePassFerry
             if (destinationHasOwnIcon || !sourceHasIcon) return;
             destination.IconId = source.IconId;
             destination.CustomIconUuid = source.CustomIconUuid;
+        }
+
+        /// <summary>
+        /// Benutzername und Passwort beim Aktualisieren übernehmen. Referenzen (#62) bleiben stehen, wie bei KeePassXC:
+        /// ein neues Passwort landet im Original, ein Benutzername als Referenz bleibt unverändert. Berechnete Werte
+        /// (#66) schickt die Erweiterung zum Speichern als gespeicherten Wert (StoredValue) zurück: übernommen wird, was ankommt.
+        /// </summary>
+        internal static void MergeCredentials(PwEntry destination, PwEntry source, PwDatabase db, bool protectUserName,
+            bool protectPassword)
+        {
+            string userName = source.Strings.ReadSafe(PwDefs.UserNameField);
+            string userNameTarget;
+            if (References.FindTarget(destination, PwDefs.UserNameField, db, out userNameTarget) == null)
+                destination.Strings.Set(PwDefs.UserNameField, new ProtectedString(protectUserName, userName));
+            string password = source.Strings.ReadSafe(PwDefs.PasswordField);
+            if (!References.WriteThrough(destination, PwDefs.PasswordField, password, db, protectPassword))
+                destination.Strings.Set(PwDefs.PasswordField, new ProtectedString(protectPassword, password));
         }
 
         private void MergeEntries(PwEntry destination, PwEntry source, int urlMergeMode, PwDatabase db)
@@ -567,17 +543,8 @@ namespace KeePassFerry
                 _host.Database.MemoryProtection.ProtectTitle, source.Strings.ReadSafe("Title")));
             destConfig.HttpRealm = sourceConfig.HttpRealm;
             MergeIcon(destination, source);
-            // Referenzen (#62) bleiben stehen, wie bei KeePassXC: ein neues Passwort landet im Original, ein Benutzername
-            // als Referenz bleibt unverändert
-            string userName = source.Strings.ReadSafe("UserName");
-            string userNameTarget;
-            if (References.FindTarget(destination, PwDefs.UserNameField, db, out userNameTarget) == null)
-                destination.Strings.Set("UserName", new ProtectedString(
-                    _host.Database.MemoryProtection.ProtectUserName, userName));
-            string password = source.Strings.ReadSafe("Password");
-            if (!References.WriteThrough(destination, PwDefs.PasswordField, password, db, _host.Database.MemoryProtection.ProtectPassword))
-                destination.Strings.Set("Password", new ProtectedString(
-                    _host.Database.MemoryProtection.ProtectPassword, password));
+            MergeCredentials(destination, source, db, _host.Database.MemoryProtection.ProtectUserName,
+                _host.Database.MemoryProtection.ProtectPassword);
             Field[] previousFields = destConfig.Fields;
             destConfig.Fields = sourceConfig.Fields;
             MoveExtraFieldsToStrings(destination, destConfig.Fields, previousFields, db);
@@ -656,7 +623,7 @@ namespace KeePassFerry
         
         private PwDatabase SelectDatabase(string dbFileName)
         {
-            PwDatabase chosenDB = _host.Database;
+            PwDatabase chosenDB = AnyOpenDatabase();
             if (!string.IsNullOrEmpty(dbFileName))
             {
                 try

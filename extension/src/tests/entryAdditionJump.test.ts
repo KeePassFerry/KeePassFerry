@@ -33,25 +33,6 @@ describe("EntryAddition: Sprung aus der Vorschau", () => {
         };
     }
 
-    it("hebt die Zeile des Bildes hervor", async () => {
-        requestExtraEdit("u1", "a:bild.jpg");
-        const w = mountWith({ fields: [], attachments: [{ name: "bild.jpg", size: 1000 }], notes: "" });
-        await flushPromises();
-        const row = w.find('[data-key="a:bild.jpg"]');
-        expect(row).not.toBeNull();
-        expect(row.classList.contains("highlight")).toBe(true);
-    });
-
-    it("hebt auch nach erneutem Aufbau des Fensters hervor", async () => {
-        requestExtraEdit("u1", "a:bild.jpg");
-        const extras = { fields: [], attachments: [{ name: "bild.jpg", size: 1000 }], notes: "" };
-        mountWith(extras).unmount();
-        await flushPromises();
-        const w = mountWith(extras);
-        await flushPromises();
-        expect(w.find('[data-key="a:bild.jpg"]').classList.contains("highlight")).toBe(true);
-    });
-
     it("öffnet bei Notizen gleich das Bearbeiten", async () => {
         requestExtraEdit("u1", "notes");
         const w = mountWith({ fields: [], attachments: [], notes: "Text" });

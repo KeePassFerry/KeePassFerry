@@ -1,20 +1,36 @@
 ﻿<#
 Signiert ein von der GitHub-Action angelegtes Release (Entwurf) und veröffentlicht es.
-1. Lädt alle Dateien des Releases und prüft sie gegen SHA256SUMS.txt (jede Datei gelistet, Prüfsummen stimmen,
-   KeePassFerry-Setup.exe = KeePassFerry-Setup-<Version>.exe, Version = Tag).
+1. Lädt alle Dateien des Releases und prüft sie gegen SHA256SUMS.txt (jede Datei gelistet, Prüfsummen stimmen).
+   Die Versionszeile „KeePassFerry-Setup-<Version>.exe“ hat keine eigene Datei: Version = Tag, Prüfsumme =
+   KeePassFerry-Setup.exe.
 2. Signiert SHA256SUMS.txt mit dem privaten Release-Schlüssel und prüft die Signatur gegen FerryReleaseKey.cs.
 3. Lädt SHA256SUMS.txt.sig hoch und veröffentlicht den Entwurf als neuestes Release.
+   Vorabversion (version-prerelease.txt, Entwurf als Vorab-Release angelegt): bleibt Vorab-Release, nie "latest".
 Aufruf: .\signing\sign-release.ps1 v1.0.4
         .\signing\sign-release.ps1 v1.0.4 -DryRun   (nur prüfen)
+        .\signing\sign-release.ps1 v1.0.4 -Promote  (Vorabversion zum Release machen; schon signiert, nichts neu gebaut)
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Tag,
     [string]$KeyPath = (Join-Path $env:USERPROFILE ".keepassferry\release-signing-key.xml"),
     [string]$Repo = "KeePassFerry/KeePassFerry",
     # Nur prüfen und signieren, nichts hochladen oder veröffentlichen
-    [switch]$DryRun
+    [switch]$DryRun,
+    # Veröffentlichte Vorabversion zum neuesten Release machen
+    [switch]$Promote
 )
 $ErrorActionPreference = "Stop"
+if ($Promote) {
+    $info = gh release view $Tag --repo $Repo --json isPrerelease,isDraft | ConvertFrom-Json
+    if ($LASTEXITCODE) { throw "Release $Tag nicht gefunden" }
+    if ($info.isDraft -or -not $info.isPrerelease) { throw "$Tag ist keine veröffentlichte Vorabversion" }
+    $assets = gh release view $Tag --repo $Repo --json assets --jq '.assets[].name'
+    if ($assets -notcontains "SHA256SUMS.txt.sig") { throw "$Tag ist nicht signiert" }
+    gh release edit $Tag --repo $Repo --prerelease=false --latest
+    if ($LASTEXITCODE) { throw "Freigeben fehlgeschlagen" }
+    "Vorabversion $Tag ist jetzt das neueste Release. Danach: version.txt auf $($Tag.TrimStart('v')), sign-version.ps1, Store-Paket in die normalen Einträge."
+    return
+}
 if (-not (Test-Path $KeyPath)) { throw "Privater Schlüssel fehlt: $KeyPath" }
 $version = $Tag.TrimStart("v")
 
@@ -30,16 +46,18 @@ try {
     foreach ($line in Get-Content $sumsPath) {
         if (-not $line.Trim()) { continue }
         $hash, $name = $line.Trim() -split "\s+", 2
+        $listed[$name] = $hash.ToLower()
+        if ($name -like "KeePassFerry-Setup-*.exe") { continue }
         $file = Join-Path $tmp $name
         if (-not (Test-Path $file)) { throw "Gelistete Datei fehlt im Release: $name" }
         if ((Get-FileHash $file -Algorithm SHA256).Hash.ToLower() -ne $hash.ToLower()) { throw "Prüfsumme falsch: $name" }
-        $listed[$name] = $hash.ToLower()
     }
     Get-ChildItem $tmp -File | Where-Object { $_.Name -notin "SHA256SUMS.txt", "SHA256SUMS.txt.sig" } | ForEach-Object {
         if (-not $listed.ContainsKey($_.Name)) { throw "Datei nicht in SHA256SUMS.txt: $($_.Name)" }
     }
     $versioned = "KeePassFerry-Setup-$version.exe"
-    if (-not $listed.ContainsKey($versioned)) { throw "$versioned fehlt (Tag passt nicht zur Version?)" }
+    if (-not $listed.ContainsKey($versioned)) { throw "Versionszeile $versioned fehlt (Tag passt nicht zur Version?)" }
+    if (Test-Path (Join-Path $tmp $versioned)) { throw "$versioned liegt als eigene Datei im Release (nur ein Setup gewünscht)" }
     if ($listed["KeePassFerry-Setup.exe"] -ne $listed[$versioned]) { throw "KeePassFerry-Setup.exe ist nicht $versioned" }
     $others = $listed.Keys | Where-Object { $_ -like "KeePassFerry-Setup-*.exe" -and $_ -ne $versioned }
     if ($others) { throw "Mehrere versionierte Setups gelistet: $($others -join ', ')" }
@@ -65,9 +83,11 @@ try {
     [IO.File]::WriteAllBytes($sigPath, $sig)
     gh release upload $Tag $sigPath --repo $Repo --clobber
     if ($LASTEXITCODE) { throw "Hochladen der Signatur fehlgeschlagen" }
-    gh release edit $Tag --repo $Repo --draft=false --latest
+    $isPrerelease = (gh release view $Tag --repo $Repo --json isPrerelease | ConvertFrom-Json).isPrerelease
+    if ($isPrerelease) { gh release edit $Tag --repo $Repo --draft=false --prerelease --latest=false }
+    else { gh release edit $Tag --repo $Repo --draft=false --latest }
     if ($LASTEXITCODE) { throw "Veröffentlichen fehlgeschlagen" }
-    "Release $Tag signiert und veröffentlicht ($($listed.Count) Dateien geprüft)."
+    "$(if ($isPrerelease) { 'Vorabversion' } else { 'Release' }) $Tag signiert und veröffentlicht ($($listed.Count) Dateien geprüft)."
 }
 finally {
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue

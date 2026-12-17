@@ -1,10 +1,16 @@
-import punycode from "punycode/";
-import publicSuffixList from "@gorhill/publicsuffixlist";
-// Public Suffix List (Mozilla, MPL-2.0) unverändert als Datei; aktualisieren mit scripts/update-public-suffix-list.ts
-import pslData from "./siteData/public_suffix_list.dat?raw";
+// Domain zu einem Host (Public Suffix List). Die Liste selbst lädt nur common/psl.ts (Hintergrund und
+// Erweiterungsfenster); das Seitenskript bekommt die Domain seines Frames vom Hintergrund (page/pageDomain.ts)
+export interface DomainLookup {
+    getDomain(hostname: string): string;
+    getPublicSuffix(hostname: string): string;
+}
+let domainLookup: DomainLookup = null;
+
+export function registerDomainLookup(lookup: DomainLookup) {
+    domainLookup = lookup;
+}
 
 export class Utils {
-    private pslInitialised = false;
 
     /*******************************************
     / General utility functions
@@ -251,13 +257,9 @@ export class Utils {
         return this.binaryToByteArray(binary);
     }
 
-    public get psl() {
-        if (!publicSuffixList) throw new Error("publicSuffixList library not present");
-        if (!this.pslInitialised) {
-            publicSuffixList.parse(pslData, punycode.toASCII);
-            this.pslInitialised = true;
-        }
-        return publicSuffixList;
+    public get psl(): DomainLookup {
+        if (!domainLookup) throw new Error("Domain lookup not registered (import common/psl)");
+        return domainLookup;
     }
 }
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -21,8 +21,34 @@ namespace KeePassFerry
     /// </summary>
     internal static class FerryUpdater
     {
-        private const string VersionUrl = "https://raw.githubusercontent.com/KeePassFerry/KeePassFerry/main/version.txt";
-        private const string ReleaseUrl = "https://github.com/KeePassFerry/KeePassFerry/releases/latest/download/";
+        internal const string StableVersionUrl = "https://raw.githubusercontent.com/KeePassFerry/KeePassFerry/main/version.txt";
+        // Vorabversionen: neueste Vorab- oder normale Version (signing/sign-version.ps1 hält sie mindestens auf version.txt)
+        internal const string PrereleaseVersionUrl = "https://raw.githubusercontent.com/KeePassFerry/KeePassFerry/main/version-prerelease.txt";
+        private const string LatestReleaseUrl = "https://github.com/KeePassFerry/KeePassFerry/releases/latest/download/";
+        private const string TaggedReleaseUrl = "https://github.com/KeePassFerry/KeePassFerry/releases/download/v";
+
+        // KeePass-Optionen: "Auch Vorabversionen anbieten" (wie KeePassXC: "Include beta releases when checking for updates")
+        internal const string PrereleaseConfigKey = "KeePassFerry.Prerelease";
+
+        internal static bool Prerelease
+        {
+            get
+            {
+                try
+                {
+                    return KeePass.Program.Config.CustomConfig.GetBool(PrereleaseConfigKey, false);
+                }
+                catch (Exception)
+                {
+                    return false;
+                }
+            }
+        }
+
+        internal static string VersionUrl
+        {
+            get { return Prerelease ? PrereleaseVersionUrl : StableVersionUrl; }
+        }
         internal const string ReleasesPage = "https://github.com/KeePassFerry/KeePassFerry/releases/latest";
         private const string SetupName = "KeePassFerry-Setup.exe";
         private const string SumsName = "SHA256SUMS.txt";
@@ -43,10 +69,21 @@ namespace KeePassFerry
             }
         }
 
-        /// <summary>Neueste veröffentlichte Version (Zeile "KeePassFerry:1.2.3" in version.txt) oder null</summary>
+        /// <summary>
+        /// Neueste veröffentlichte Version (Zeile "KeePassFerry:1.2.3" in version.txt) oder null; mit Vorabversionen die
+        /// höhere aus version-prerelease.txt und version.txt
+        /// </summary>
         internal static string LatestVersion()
         {
-            byte[] data = Download(VersionUrl);
+            string stable = VersionIn(Download(StableVersionUrl));
+            if (!Prerelease) return stable;
+            string pre = VersionIn(Download(PrereleaseVersionUrl));
+            if (pre == null) return stable;
+            return stable != null && IsNewer(stable, pre) ? stable : pre;
+        }
+
+        internal static string VersionIn(byte[] data)
+        {
             if (data == null) return null;
             foreach (string line in System.Text.Encoding.UTF8.GetString(data).Split('\n'))
             {
@@ -102,22 +139,31 @@ namespace KeePassFerry
 
         private static string RunSteps(bool onlyIfNewer)
         {
-            Log("start installiert=" + InstalledVersion);
-            if (onlyIfNewer)
+            Log("start installiert=" + InstalledVersion + (Prerelease ? " vorabversionen" : ""));
+            string releaseUrl = LatestReleaseUrl;
+            if (onlyIfNewer || Prerelease)
             {
                 string latest = LatestVersion();
                 Log("neueste=" + (latest ?? "nicht abrufbar"));
                 if (latest == null) return "download_failed";
                 if (!IsNewer(latest, InstalledVersion)) return "uptodate";
+                // Vorab-Releases zählen bei GitHub nie als "latest": Release über die Version ansprechen
+                Version parsed;
+                if (Prerelease)
+                {
+                    if (!Version.TryParse(latest, out parsed)) return "download_failed";
+                    releaseUrl = TaggedReleaseUrl + parsed + "/";
+                }
             }
 
-            byte[] sums = Download(ReleaseUrl + SumsName);
-            byte[] signature = Download(ReleaseUrl + SignatureName);
+            byte[] sums = Download(releaseUrl + SumsName);
+            byte[] signature = Download(releaseUrl + SignatureName);
             Log("pruefsummen=" + (sums == null ? "fehlt" : sums.Length.ToString()) + " signatur=" + (signature == null ? "fehlt" : signature.Length.ToString()));
             if (sums == null || signature == null) return "download_failed";
             if (!SignatureValid(sums, signature)) return "signature_invalid";
 
-            // Signierte Liste: "<sha256>  KeePassFerry-Setup.exe" und "<sha256>  KeePassFerry-Setup-1.2.3.exe" (gleiche Datei)
+            // Signierte Liste: "<sha256>  KeePassFerry-Setup.exe" und die Versionszeile "<sha256>  KeePassFerry-Setup-1.2.3.exe"
+            // (gleiche Prüfsumme; seit 1.0.48 ohne eigene Datei im Release, belegt nur die Version)
             string expected = null, versionedHash = null, offered = null;
             foreach (string line in System.Text.Encoding.ASCII.GetString(sums).Split('\n'))
             {
@@ -134,7 +180,7 @@ namespace KeePassFerry
             if (expected == null || expected != versionedHash) return "signature_invalid";
             if (!IsNewer(offered, InstalledVersion)) return "uptodate";
 
-            byte[] setup = Download(ReleaseUrl + SetupName);
+            byte[] setup = Download(releaseUrl + SetupName);
             Log("setup=" + (setup == null ? "fehlt" : setup.Length.ToString()) + " angeboten=" + offered);
             if (setup == null || setup.Length == 0) return "download_failed";
             string actual;
@@ -202,7 +248,7 @@ namespace KeePassFerry
         /// <summary>
         /// "Jetzt aktualisieren" aus dem Browser: läuft in KeePass (UI-Thread), nicht auf dem Kanal zum Browser –
         /// sonst blockiert ein langer Download oder die Windows-Abfrage alle weiteren Anfragen der Erweiterung.
-        /// Ergebnis meldet KeePass selbst (wie der Menüpunkt "Nach Updates suchen").
+        /// Ergebnis meldet KeePass selbst (wie „Jetzt suchen“ in den Optionen).
         /// </summary>
         internal static void RunFromBrowser()
         {

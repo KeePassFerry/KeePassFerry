@@ -27,7 +27,7 @@ v-for="(entry, index) of siteSummaries" :key="'site-' + entry.uuid"
 
         <Entry
 v-for="(entry, index) of deduplicatedSearchResults" :key="entry.uuid" :ref="setNodesB"
-            :entrySummary="entry" :isFirstInAList="index === 0" :dataIndex="index" :offer-add-url="true"
+            :entrySummary="entry" :isFirstInAList="index === 0" :dataIndex="index"
             @move-next-in-list="nextInList(index, 'listBarray', deduplicatedSearchResults.length)"
             @move-prev-in-list="prevInList(index, 'listBarray')" @move-out-of-list="exitList" />
     </div>
@@ -76,6 +76,10 @@ export default {
         }
     },
     watch: {
+        // Neue Treffer der Seite vom Popup (z. B. nach geänderten Adressen eines Eintrags)
+        matchedEntriesIn: function (newVal) {
+            this.matchedEntries = newVal;
+        },
         matchedEntries: function (newVal) {
             FerryLog.debug("about to reinit");
             this.initAndSearchMatchedEntries(newVal);

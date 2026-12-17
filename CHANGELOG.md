@@ -2,6 +2,115 @@
 
 English · [Deutsch](#deutsch)
 
+## 1.0.51 – 2026-12-15
+
+- "Add this field to the entry" with existing fields (#70): when a page field is added to an entry, the edit window offers the entry's existing string fields under "Value from", e.g. "Postleitzahl" for a ZIP code field. The page field is then linked to it instead of creating a second field. If the field is already assigned to a page field (for example under an old ID), the assignment moves to the new one. The field's form opens right away; a string field with the same name is already suggested under "Value from", and its value from KeePass stays until you change it. The entry changes only with "Apply"; X undoes adding the field. Like "Value from" in the KeePassFerry tab in KeePass.
+- String fields in the edit window can be renamed: pencil → "Name in KeePass". Page fields that take their value from the field keep working under the new name. String fields assigned to a page field are marked "Linked"; the pencil can unlink them again (the value is kept). Deleting a string field also removes the page fields that took their value from it.
+- Access per group and per entry (#71): edit a group or entry → KeePassFerry tab → "Allow access by KeePassFerry". Denying access to a group applies to all its subgroups and entries; their own settings are kept and take effect again once access to the group is allowed. This replaces sharing a single group with the browser; databases that shared one group are converted once so the browser sees the same entries as before (like KeePassXC: "Hide entries from browser extension").
+- Less load in every tab: the part of KeePassFerry that runs in each page and frame is now about 150 KB instead of 770 KB. The list of domain endings (Public Suffix List) and the per-website lists (password rules, change-password addresses) stay in the extension's background, which tells each page its domain when it connects. The page script is also shipped minified. On a slower PC, pages finished loading noticeably later with KeePassFerry before (#70).
+- Setup: starts in the Windows language if it is German, otherwise in English (#74). Since 1.0.48 it started in German on other languages, because without the entry under "Installed apps" it no longer remembers the language of the previous installation.
+- Prereleases for testers (#72): KeePass options → "Also offer prereleases". KeePass then also offers new versions a few days before the release, and KeePassFerry opens the store page of the extension "KeePassFerry Prerelease" (Edge, Chrome). The regular extension pauses meanwhile; clearing the tick switches back. Regular users get only releases, which come less often from now on (like KeePassXC: "Include beta releases when checking for updates").
+- Diagnostic log: one line "seiten-last" per page and frame with how often and how long KeePassFerry searched for fields, checked for two-factor setups and handled page changes.
+
+## 1.0.50 – 2026-12-13
+
+- Less load in the browser: the two-factor QR detection no longer copies pictures in the page and no longer reads the whole page source on every change. Square pictures go to the background once each, by address; it decodes only those that are black and white like a QR code, so photos, thumbnails and product pictures are skipped. Screenshots of the tab and the search in the whole page source happen only on pages with a code field, as two-factor setup pages almost always ask for a confirmation code. The check runs at most every two seconds. All of this works without reading the page text, so in any language. An `otpauth` link is still recognised on any page.
+- New context menu item "Save QR code as two-factor key": right-click the QR code (or anywhere on the page) to read it on demand, also on pages the automatic detection does not recognise. KeePassFerry reads the clicked picture, otherwise the visible tab, and then offers the key as usual. If no QR code is found or the key is already saved, a notification says so.
+- New tip under "News and tips": the KeePass plugin KeeLiveSync syncs a shared database (for example on OneDrive) live. Shown only when KeeLiveSync is not installed.
+
+## 1.0.49 – 2026-12-12
+
+- Saving: a password made visible with the eye icon still counts as a password, not as the user name; a text field with `autocomplete="new-password"` or `"current-password"` too. Previously, on a sign-up page such as Telekom's second step, the password ended up in both fields and the e-mail address from the first step was lost.
+- Saving: of several different passwords (e.g. password and security answer, or old and new password) only one is taken, as in KeePassXC: the one KeePassFerry did not fill in itself, otherwise the first. A field whose value is the password is never taken as the user name.
+- Saving: an unlabelled button with "password" in its ID or class (eye icon) no longer counts as the submit button, so clicking it no longer offers to save.
+- Edit window: all addresses of an entry can be edited – the main address and any additional ones (stored as `KP2A_URL_n`, as read by KeePassXC and Keepass2Android), each removable. "Add page" adds a field prefilled with the current tab (scheme, host and port only; empty if the page is already in the entry) and shows the phishing hint if it belongs to another website – delete it if it was not wanted. Without a main address, the page becomes the main address.
+- Popup: the line "Address doesn't match the entry" with "Add address and fill in" under search results is gone; adding the page now works in the edit window, also on pages without a login form. The plugin no longer offers `AddEntryUrl`.
+- Setup: works while KeePass is open in another Windows account (for example a second user on the same PC). The setup closes only the KeePass of the selected folder in your own account, with a targeted exit message instead of `-exit-all`, so a portable KeePass from another folder stays open; previously the Restart Manager closed nothing at all as soon as a KeePass ran in another account, and the plugin files stayed locked. Files still in use there are renamed to `*.old` and replaced; that KeePass keeps working with the old version until its next start, and the next setup deletes the `*.old` files. The page "KeePass is open" now also offers to leave KeePass open (the new version then applies from its next start).
+- Connection status: if the extension was loaded unpacked (e.g. the ZIP from GitHub) and is not allowed in KeePass, the popup, the welcome page and the settings now say so and name the fix. Previously they showed "KeePass is not running" or "KeePassFerry plugin not found". The popup and the welcome page now also report a missing plugin.
+- Saving: a login submitted while KeePass is locked is compared with your entries after unlocking, and only then offered for saving or updating. Previously "Save login to KeePass?" also appeared for passwords that were already saved. After signing in with a passkey, the password in the same form is no longer offered.
+- Several databases with KeeLiveSync (0.6.2 or later): passkeys, browser sign-in dialogs and the save notice wait until KeeLiveSync has opened all databases. If the login turns out to be in KeePass already when you click "Save", KeePassFerry says so instead of creating a second entry.
+- Unlocking from the browser: KeePassFerry unlocks the active tab in KeePass if it is locked, otherwise the first locked one. Previously it always took the first.
+- Popup: the list of databases at the bottom left shows which are unlocked and which are locked, instead of which tab is active in KeePass. A click on "locked" unlocks that database; "Lock workspace" locks all.
+- An open database can be used in the browser even if a locked tab is in front in KeePass. Previously KeePass then asked for the key of the locked one.
+
+## 1.0.48 – 2026-12-05
+
+- Setup: no more entry under "Installed apps" and no uninstaller, as with KeeLiveSync; the entry of earlier versions is removed on update. To remove KeePassFerry, delete the folder `Plugins\KeePassFerry` while KeePass is closed. The folder page shows the exact target folder and suggests the folder of a running KeePass first; no license page.
+- Setup: same look as the KeeLiveSync setup – start page with logo instead of "Ready to install", the folder page installs, texts addressed with "du" in German and about KeePass, standard window size; the finish page keeps the hint about the six-digit code.
+- Passkey dialog: at most about 560 px high; the list of entries shows four to five and scrolls.
+- KeePass options: the option "Save the database automatically when KeePassFerry changes it" is gone; KeePassFerry always saves (it was on by default, and sync plugins such as KeeLiveSync only pick up saved changes). The section is now called "New entries".
+- Setup: a running KeePass is now also detected and closed on the first installation (previously only on updates, because the Restart Manager only checks files that are replaced); the page says "KeePass is open".
+- Release: only one setup, `KeePassFerry-Setup.exe`; the second copy with the version in its name is gone. The signed `SHA256SUMS.txt` still names the version, so the update in earlier plugin versions keeps working.
+- Plugin: automatic update check, can be turned off in the options (General → Updates), as with KeeLiveSync. KeePassFerry checks at startup and once a day; a new version appears once as a Windows notification and stays in the menu as "KeePassFerry → Update to version …". "Check now" moved from the bottom of the options into this section; the menu "KeePassFerry → Check for updates" is gone, the menu shows "Update to version …" only while a new version is available.
+- Sign-in forms without a password field whose only field looks like a login (for example the email field of the
+  Microsoft sign-in, which Microsoft sometimes serves without `autocomplete`) now get the field icon and the list, by
+  the same rule as "Fill into page" for the user name in the popup. Such forms are filled only on click, not automatically, so an
+  email field of a newsletter form is never filled by itself; a sign-in form on the same page takes precedence.
+
+## 1.0.47 – 2026-12-04
+
+- Breach check (Have I Been Pwned) no longer changes the database just by checking. Before, every check wrote a
+  timestamp into each checked entry and saved the database, and with a shared database every Windows account did so
+  on its own, so synchronising showed changes nobody had made. Now, like the plugin HIBP Offline Check, only the
+  status is written to the entry (same field), and only when it changes; the modification date stays. Which entry
+  versions were checked is kept in this Windows account's KeePass configuration, so changes merged from a phone or
+  another PC are checked even if their date is older than the last check. Checks run only when there is a reason: a
+  database is opened or saved (also after merging changes from elsewhere), an entry is saved in KeePass, or the check
+  is turned on, with a full check every 30 days at those moments. No more background timer. The old timestamps
+  (KeePassFerry.HibpChecked/HibpLeakedAt) are removed from entries and their history when a database is opened or
+  saved, without a new modification date or history copy, also if a copy from a device with an older version brings
+  them back.
+- Breach check per entry: a switch on the breach row of the expanded entry in the popup and a checkbox on the entry's
+  KeePassFerry tab exclude an entry (for example a test account), written as "Excluded" like HIBP Offline Check, whose
+  exclusions KeePassFerry now also respects. Switching it back on removes the exclusion. Requires the plugin of this
+  version.
+- KeePass options: the database list of the breach check sits indented under its checkbox and is greyed out while the
+  check is off; it applies to this Windows account.
+- Edit an entry: delete a stored two-factor key (TOTP) or passkey under "In this entry", and edit the two-factor key
+  with the pencil (shows its otpauth link; paste a new one or a QR code). Only possible if the database keeps entry
+  history (KeePass: database settings, maintenance), so the previous state stays restorable. An entry has at most one
+  two-factor key; while it has one, "Add" no longer offers the type. Requires the plugin of this version.
+- Edit an entry: new "Website" field for the entry's address; further addresses stay unchanged.
+- Edit an entry: the view no longer jumps back to the list after two minutes of editing; the two-minute limit only
+  applies to reopening the popup.
+- Add to an entry: recovery codes need only the content (name and protection are fixed). "Paste from clipboard" is
+  offered only for image and two-factor key and is active only when the clipboard holds a matching image, QR code or
+  key (checked when the clipboard changes). Two-factor key and image work alike: paste, choose a file or drop an
+  image, then "Add". Text is pasted with Ctrl+V or the context menu. Existing notes are changed with the pencil;
+  "Add" offers "Notes" only while the entry has none.
+- Expanded entry in the popup: uses the full width, sections separated by short lines; breach warning as one row with
+  a switch, expiry ("Password expired" / "expires soon") as one row as well, both together with the address row in
+  one block between two lines; "Address doesn't match the entry" only on pages with a login form, as one row whose
+  button asks before adding the address; the sub line shows user and group separately (the root group is left out).
+- Popup: the same font and sizes everywhere (fields, labels, checkboxes, tooltips, notes, drop-down lists).
+
+## 1.0.46 – 2026-12-03
+
+- #64: Fields added to an entry (e.g. customer number, postcode) now also get the "Fill into page" button in the
+  popup when the page shows the field they belong to, as user name, password and code already did. Protected values
+  and placeholders are filled resolved.
+- signin.ea.com (#63): the user name sometimes went into an invisible decoy field placed off-screen before the real
+  email field, so choosing the entry in the list filled nothing visible. Fields outside the screen or fully transparent
+  no longer count as visible when choosing where to fill (as in Bitwarden); they only receive a value if the entry
+  stores them as its target. The diagnostic log now lists which fields were filled (without contents).
+- The list at the field icon sometimes opened empty: since 1.0.45 every click on a page with a hidden password field
+  started a new search, which briefly cleared the list. Pages are now searched again only when a field of a login form
+  is actually shown or hidden (reported by the browser), also for login forms behind a "Sign in" menu.
+- Placeholders are resolved again (#66), always and without a setting, with the same set as KeePassXC: entry fields,
+  references, `{TIMEOTP}`, date/time and text transformations (`{T-CONV}`, `{T-REPLACE-RX}`), e.g. `{TIMEOTP}` in an
+  extra field for a code field or single digits of the code for separate inputs. Not resolved: anything that opens a
+  dialog (`{PICKCHARS}`), changes the entry (`{NEWPASSWORD}`, `{HMACOTP}`), starts a program (`{CMD}`) or would hand
+  local paths or environment variables to web pages. Correction: 1.0.43 said KeePassXC resolves only field values and
+  references; it resolves this set, and 1.0.43 had dropped it.
+- Filling in and copying always use the calculated value (also the context menu, the list at the field icon and copying
+  under "In this entry"); editing and saving always use the stored value with its placeholder. The extension does not
+  offer "Update" for a password calculated from a placeholder (e.g. `secret{TIMEOTP}`), because the code changes by
+  itself. In the popup such fields are marked "calculated"; the tooltip names the placeholder (not for passwords).
+- Edit window of an existing entry: only user name and password at the top; all other fields only below under "In this
+  entry", with their stored value. Fields taken from the page with "Add this field to the entry" appear there as new
+  or changed until saved. Removing a stored field there also removes its assignment to the page field. Requires the
+  plugin of this version.
+
 ## 1.0.45 – 2026-12-02
 
 - Sign-in pages whose password field is already in the form but only shown after "Next" (e.g. signin.ea.com): the
@@ -763,6 +872,121 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## 1.0.51 – 15.12.2026
+
+- „Dieses Feld zum Eintrag hinzufügen“ mit vorhandenen Feldern (#70): Das Bearbeiten-Fenster bietet unter „Wert aus“ die vorhandenen Stringfelder des Eintrags an, zum Beispiel „Postleitzahl“ für ein PLZ-Feld. Das Feld der Seite wird dann damit verknüpft, statt ein zweites Feld anzulegen. Ist das Feld schon einem Feld der Seite zugeordnet (etwa unter einer alten ID), wird die Zuordnung auf das neue umgehängt. Das Formular des Felds öffnet sich gleich; ein gleichnamiges Stringfeld ist unter „Wert aus“ schon vorgeschlagen, sein Inhalt aus KeePass bleibt, bis du ihn änderst. Der Eintrag ändert sich erst mit „Übernehmen“; X nimmt das Hinzufügen zurück. Wie „Wert aus“ im Reiter KeePassFerry in KeePass.
+- Stringfelder lassen sich im Bearbeiten-Fenster umbenennen: Stift → „Name in KeePass“. Felder der Seite, die ihren Wert daraus holen, funktionieren unter dem neuen Namen weiter. Stringfelder, die einem Feld der Seite zugeordnet sind, tragen das Abzeichen „Verknüpft“; über den Stift lässt sich die Verknüpfung wieder lösen (der Wert bleibt). Wird ein Stringfeld gelöscht, verschwinden auch die Felder der Seite, die ihren Wert daraus geholt haben.
+- Zugriff pro Gruppe und pro Eintrag (#71): Gruppe oder Eintrag bearbeiten → Reiter KeePassFerry → „Zugriff durch KeePassFerry zulassen“. Wird der Zugriff für eine Gruppe verweigert, gilt das für alle untergeordneten Gruppen und Einträge; deren eigene Einstellungen bleiben erhalten und werden wieder wirksam, sobald der Zugriff für die Gruppe zugelassen ist. Das ersetzt die Freigabe genau einer Gruppe; Datenbanken mit freigegebener Gruppe werden einmalig so umgestellt, dass der Browser dieselben Einträge sieht wie vorher (wie KeePassXC: „Hide entries from browser extension“).
+- Weniger Last in jedem Tab: Der Teil von KeePassFerry, der in jeder Seite und jedem Frame läuft, ist jetzt etwa 150 KB statt 770 KB groß. Die Liste der Domain-Endungen (Public Suffix List) und die Listen je Website (Passwortregeln, Adressen zum Passwortändern) bleiben im Hintergrund der Erweiterung, der jeder Seite beim Verbinden ihre Domain mitteilt. Das Seitenskript wird außerdem verkleinert ausgeliefert. Auf langsameren PCs waren Seiten mit KeePassFerry bisher spürbar später fertig geladen (#70).
+- Setup: startet in der Windows-Sprache, wenn sie Deutsch ist, sonst auf Englisch (#74). Seit 1.0.48 startete es bei anderen Sprachen auf Deutsch, weil es sich ohne Eintrag unter „Installierte Apps“ die Sprache der letzten Installation nicht mehr merkt.
+- Vorabversionen für Tester (#72): KeePass-Optionen → „Auch Vorabversionen anbieten“. Dann bietet KeePass neue Versionen schon ein paar Tage vor dem Release an, und KeePassFerry öffnet die Store-Seite der Erweiterung „KeePassFerry Prerelease“ (Edge, Chrome). Die normale Erweiterung pausiert solange; Häkchen entfernen schaltet zurück. Normale Nutzer bekommen nur Releases, und die kommen ab jetzt seltener (wie KeePassXC: „Include beta releases when checking for updates“).
+- Diagnoseprotokoll: je Seite und Frame eine Zeile „seiten-last“, wie oft und wie lange KeePassFerry Felder gesucht, Zwei-Faktor-Einrichtungen geprüft und Seitenänderungen bearbeitet hat.
+
+## 1.0.50 – 13.12.2026
+
+- Weniger Last im Browser: Die Erkennung von Zwei-Faktor-QR-Codes kopiert keine Bilder mehr im Tab und liest nicht mehr bei jeder Änderung den ganzen Quelltext der Seite. Quadratische Bilder gehen je einmal als Adresse an den Hintergrund; der dekodiert nur solche, die schwarz-weiß wie ein QR-Code sind – Fotos, Vorschau- und Produktbilder fallen vorher heraus. Bildschirmfotos des Tabs und die Suche im ganzen Quelltext gibt es nur noch auf Seiten mit Codefeld, denn eine Zwei-Faktor-Einrichtung fragt fast immer nach einem Bestätigungscode. Geprüft wird höchstens alle zwei Sekunden. Das alles kommt ohne Seitentext aus und funktioniert so in jeder Sprache. Ein `otpauth`-Link wird weiter auf jeder Seite erkannt.
+- Neuer Eintrag im Kontextmenü „QR-Code als Zwei-Faktor-Schlüssel übernehmen“: Rechtsklick auf den QR-Code (oder irgendwo auf die Seite) liest ihn auf Wunsch, auch auf Seiten, die die Automatik nicht erkennt. KeePassFerry liest das angeklickte Bild, sonst den sichtbaren Tab, und bietet den Schlüssel dann wie gewohnt an. Findet sich kein QR-Code oder ist der Schlüssel schon gespeichert, sagt eine Benachrichtigung das.
+- Neuer Tipp unter „Neuigkeiten und Tipps“: Das KeePass-Plugin KeeLiveSync gleicht eine gemeinsam genutzte Datenbank (z. B. in OneDrive) live ab. Erscheint nur, wenn KeeLiveSync fehlt.
+
+## 1.0.49 – 12.12.2026
+
+- Speichern: Ein über das Auge sichtbar gemachtes Passwort zählt weiter als Passwort, nicht als Benutzername; ebenso ein Textfeld mit `autocomplete="new-password"` oder `"current-password"`. Bisher landete z. B. im zweiten Schritt der Telekom-Registrierung das Passwort in beiden Feldern, und die E-Mail-Adresse aus dem ersten Schritt fehlte.
+- Speichern: Von mehreren verschiedenen Passwörtern (z. B. Passwort und Sicherheitsantwort oder altes und neues Passwort) wird nur eines übernommen, wie bei KeePassXC: das, das KeePassFerry nicht selbst eingetragen hat, sonst das erste. Ein Feld mit dem Passwort als Wert wird nie als Benutzername genommen.
+- Speichern: Ein Knopf ohne Beschriftung mit „password“ in ID oder Klasse (Auge) gilt nicht mehr als Absende-Knopf; ein Klick darauf bietet nicht mehr das Speichern an.
+- Bearbeiten-Fenster: Alle Adressen eines Eintrags lassen sich bearbeiten – die Hauptadresse und weitere Adressen (gespeichert als `KP2A_URL_n`, wie sie KeePassXC und Keepass2Android lesen), jede einzeln entfernbar. „Seite hinzufügen“ legt ein Feld an, vorbelegt mit der Adresse des Tabs (nur Schema, Host und Port; leer, wenn die Seite schon im Eintrag steht), und zeigt den Phishing-Hinweis, wenn sie zu einer anderen Website gehört – nicht gewünscht, einfach löschen. Ohne Hauptadresse wird die Seite die Hauptadresse.
+- Popup: Die Zeile „Adresse passt nicht zum Eintrag“ mit „Adresse hinzufügen und ausfüllen“ unter Suchtreffern entfällt; die Seite fügst du jetzt im Bearbeiten-Fenster hinzu, auch auf Seiten ohne Anmeldeformular. Das Plugin bietet `AddEntryUrl` nicht mehr an.
+- Setup: funktioniert auch, wenn KeePass in einem anderen Windows-Konto geöffnet ist (z. B. ein zweiter Benutzer am selben PC). Das Setup schließt nur das KeePass des gewählten Ordners im eigenen Konto, mit einer gezielten Beenden-Nachricht statt `-exit-all`; ein portables KeePass aus einem anderen Ordner bleibt offen. Bisher schloss der Restart Manager gar nichts, sobald ein KeePass in einem anderen Konto lief, und die Plugin-Dateien blieben gesperrt. Dort noch benutzte Dateien werden in `*.old` umbenannt und ersetzt; jenes KeePass arbeitet bis zum nächsten Start mit der alten Version weiter, das nächste Setup löscht die `*.old`-Dateien. Die Seite „KeePass ist geöffnet“ bietet jetzt auch an, KeePass offen zu lassen (die neue Version gilt dann ab dem nächsten Start).
+- Verbindungsstatus: Ist die Erweiterung entpackt geladen (z. B. die ZIP von GitHub) und in KeePass nicht zugelassen, sagen Popup, Willkommensseite und Einstellungen das jetzt und nennen die Lösung. Bisher stand dort „KeePass läuft nicht“ oder „KeePassFerry-Plugin nicht gefunden“. Popup und Willkommensseite melden jetzt auch ein fehlendes Plugin.
+- Speichern: Bei gesperrtem KeePass abgeschickte Zugangsdaten werden nach dem Entsperren mit deinen Einträgen verglichen und erst dann zum Speichern oder Aktualisieren angeboten. Bisher kam „Zugangsdaten in KeePass speichern?“ auch für schon gespeicherte Passwörter. Nach einer Anmeldung mit Passkey wird das Passwort im selben Formular nicht mehr angeboten.
+- Mehrere Datenbanken mit KeeLiveSync (ab 0.6.2): Passkeys, Anmeldefenster des Browsers und der Speichern-Hinweis warten, bis KeeLiveSync alle Datenbanken geöffnet hat. Sind die Zugangsdaten beim Klick auf „Speichern“ doch schon in KeePass, sagt KeePassFerry das, statt einen zweiten Eintrag anzulegen.
+- Entsperren aus dem Browser: KeePassFerry entsperrt den aktiven Tab in KeePass, wenn er gesperrt ist, sonst den ersten gesperrten. Bisher nahm es immer den ersten.
+- Popup: Die Liste der Datenbanken unten links zeigt, welche entsperrt und welche gesperrt sind, statt welcher Tab in KeePass aktiv ist. Ein Klick auf „gesperrt“ entsperrt diese Datenbank, „Arbeitsbereich sperren“ sperrt alle.
+- Eine offene Datenbank ist im Browser auch nutzbar, wenn in KeePass ein gesperrter Tab vorne ist. Bisher fragte KeePass dann nach dem Schlüssel der gesperrten.
+
+## 1.0.48 – 05.12.2026
+
+- Setup: kein Eintrag mehr unter „Installierte Apps“ und kein Deinstallationsprogramm, wie bei KeeLiveSync; den Eintrag früherer Versionen entfernt das Update. Entfernen: bei geschlossenem KeePass den Ordner `Plugins\KeePassFerry` löschen. Die Ordnerseite zeigt den genauen Zielordner und schlägt zuerst den Ordner eines laufenden KeePass vor; keine Lizenzseite mehr.
+- Setup: gleiches Aussehen wie das Setup von KeeLiveSync – Startseite mit Logo statt „Bereit zur Installation“, die Ordnerwahl installiert, Texte im Du und auf KeePass bezogen, normale Fenstergröße; die Abschlussseite behält den Hinweis zum sechsstelligen Code.
+- Passkey-Fenster: höchstens etwa 560 px hoch; die Eintragsliste zeigt vier bis fünf Einträge und scrollt.
+- KeePass-Optionen: die Option „Datenbank automatisch speichern, wenn KeePassFerry etwas ändert“ entfällt; KeePassFerry speichert immer (sie war standardmäßig an, und Sync-Plugins wie KeeLiveSync übernehmen nur gespeicherte Änderungen). Der Abschnitt heißt jetzt „Neue Einträge“.
+- Setup: ein laufendes KeePass wird jetzt auch bei der ersten Installation erkannt und geschlossen (bisher nur beim Update, weil der Restart Manager nur Dateien prüft, die ersetzt werden); die Seite sagt „KeePass ist geöffnet“.
+- Release: nur noch ein Setup, `KeePassFerry-Setup.exe`; die zweite Kopie mit Versionsnummer im Namen entfällt. Die signierte `SHA256SUMS.txt` nennt die Version weiterhin, daher funktioniert das Update auch in älteren Plugin-Versionen.
+- Plugin: automatische Update-Prüfung, in den Optionen abschaltbar (Allgemein → Updates), wie bei KeeLiveSync. KeePassFerry sucht beim Start und einmal täglich; eine neue Version meldet es einmal als Windows-Benachrichtigung und danach im Menü als „KeePassFerry → Auf Version … aktualisieren“. „Jetzt suchen“ ist vom unteren Rand der Optionen in diesen Abschnitt gewandert; der Menüpunkt „KeePassFerry → Nach Updates suchen“ entfällt, das Menü zeigt „Auf Version … aktualisieren“ nur, solange eine neue Version bereitsteht.
+- Anmeldeformulare ohne Passwortfeld, deren einziges Feld wie eine Anmeldung aussieht (z. B. das E-Mail-Feld der
+  Microsoft-Anmeldung, das Microsoft manchmal ohne `autocomplete` ausliefert), bekommen jetzt das Feldsymbol und die
+  Liste – nach derselben Regel wie „In die Seite eintragen“ beim Benutzernamen im Popup. Solche Formulare werden nur per Klick gefüllt,
+  nicht automatisch, damit z. B. ein Newsletter-Feld nie von selbst gefüllt wird; ein Anmeldeformular auf derselben
+  Seite hat Vorrang.
+
+## 1.0.47 – 04.12.2026
+
+- Die Datenleck-Prüfung (Have I Been Pwned) ändert die Datenbank nicht mehr allein durch das Prüfen. Bisher schrieb
+  jede Prüfung einen Zeitstempel in jeden geprüften Eintrag und speicherte die Datenbank, bei einer geteilten
+  Datenbank jedes Windows-Konto für sich, sodass beim Synchronisieren Änderungen erschienen, die niemand gemacht hatte.
+  Jetzt wird wie beim Plugin HIBP Offline Check nur der Status in den Eintrag geschrieben (dasselbe Feld) und nur,
+  wenn er sich ändert; das Änderungsdatum bleibt. Welche Stände der Einträge geprüft sind, steht in der
+  KeePass-Konfiguration dieses Windows-Kontos; so werden auch Änderungen vom Handy oder einem anderen PC geprüft, deren
+  Datum älter als die letzte Prüfung ist. Geprüft wird nur noch aus Anlass: Datenbank geöffnet oder gespeichert (auch nach dem
+  Zusammenführen von außen), Eintrag in KeePass gespeichert oder Prüfung eingeschaltet, dabei alle 30 Tage komplett.
+  Kein Zeitgeber im Hintergrund mehr. Die alten Zeitstempel (KeePassFerry.HibpChecked/HibpLeakedAt) werden beim
+  Öffnen und Speichern aus den Einträgen und ihrer Chronik entfernt, ohne neues Änderungsdatum und ohne
+  Chronik-Kopie, auch wenn eine Fassung von einem Gerät mit älterer Version sie zurückbringt.
+- Datenleck-Prüfung pro Eintrag: ein Schalter in der Datenleck-Zeile des aufgeklappten Eintrags im Popup und ein
+  Häkchen im Reiter KeePassFerry des Eintrags nehmen einen Eintrag aus (z. B. ein Testkonto), gespeichert als
+  „Excluded“ wie bei HIBP Offline Check, dessen Ausnahmen KeePassFerry jetzt ebenfalls beachtet. Schalter wieder an
+  hebt die Ausnahme auf. Benötigt das Plugin dieser Version.
+- KeePass-Optionen: Die Datenbankliste der Datenleck-Prüfung steht eingerückt unter ihrem Häkchen und ist ausgegraut,
+  solange die Prüfung aus ist; sie gilt für dieses Windows-Konto.
+- Eintrag bearbeiten: Ein gespeicherter Zwei-Faktor-Schlüssel (TOTP) oder Passkey lässt sich unter „Im Eintrag“
+  löschen, der Zwei-Faktor-Schlüssel mit dem Stift bearbeiten (zeigt seinen otpauth-Link; neuen einfügen oder
+  QR-Code). Nur, wenn die Datenbank eine Chronik führt (KeePass: Datenbankeinstellungen, Wartung), damit der bisherige
+  Stand wiederherstellbar bleibt. Ein Eintrag hat höchstens einen Zwei-Faktor-Schlüssel; solange er einen hat, bietet
+  „Hinzufügen“ die Art nicht mehr an. Benötigt das Plugin dieser Version.
+- Eintrag bearbeiten: neues Feld „Website“ für die Adresse des Eintrags; weitere Adressen bleiben unverändert.
+- Eintrag bearbeiten: Die Ansicht springt nach zwei Minuten Bearbeiten nicht mehr zur Liste zurück; die zwei Minuten
+  gelten nur noch fürs Wiederöffnen des Popups.
+- Zum Eintrag hinzufügen: Wiederherstellungscodes brauchen nur noch den Inhalt (Name und Schutz stehen fest). „Aus
+  Zwischenablage einfügen“ gibt es nur noch bei Bild und Zwei-Faktor-Schlüssel und ist nur aktiv, wenn dort ein
+  passendes Bild, ein QR-Code oder ein Schlüssel liegt (geprüft, sobald sich die Zwischenablage ändert).
+  Zwei-Faktor-Schlüssel und Bild funktionieren gleich: einfügen, Datei auswählen oder Bild hineinziehen, dann
+  „Hinzufügen“. Text kommt mit Strg+V oder über das Kontextmenü. Vorhandene Kommentare ändert der Stift; „Hinzufügen“
+  bietet „Kommentare“ nur an, solange der Eintrag keine hat (wie in KeePass heißt das Feld jetzt überall
+  „Kommentare“).
+- Aufgeklappter Eintrag im Popup: nutzt die volle Breite, Abschnitte durch kurze Linien getrennt; Datenleck-Warnung
+  als eine Zeile mit Schalter, Ablauf („Passwort abgelaufen“ / „läuft bald ab“) ebenfalls als eine Zeile, beide
+  zusammen mit der Adresszeile in einem Block zwischen zwei Linien; „Adresse passt nicht zum Eintrag“ nur auf Seiten mit
+  Anmeldeformular, als eine Zeile, deren Knopf vor dem Hinzufügen nachfragt; die Unterzeile zeigt Benutzer und Gruppe
+  getrennt (die Wurzelgruppe entfällt).
+- Popup: überall dieselbe Schrift und Größen (Felder, Beschriftungen, Kästchen, Tooltips, Hinweise, Auswahllisten).
+
+## 1.0.46 – 03.12.2026
+
+- #64: Eigene Felder eines Eintrags (z. B. Kundennummer, Postleitzahl) bekommen im Popup jetzt ebenfalls den Knopf
+  „In die Seite eintragen“, sobald die Seite das zugehörige Feld zeigt – wie bisher Benutzername, Passwort und Code.
+  Geschützte Werte und Platzhalter werden aufgelöst eingetragen.
+- signin.ea.com (#63): Der Benutzername landete manchmal in einem unsichtbaren Köderfeld außerhalb des Bildschirms vor
+  dem echten E-Mail-Feld, deshalb füllte die Auswahl des Eintrags in der Liste nichts Sichtbares aus. Felder außerhalb
+  des Bildschirms oder ganz durchsichtig gelten bei der Wahl des Zielfelds nicht mehr als sichtbar (wie bei Bitwarden);
+  sie bekommen nur noch einen Wert, wenn der Eintrag sie als Ziel gespeichert hat. Das Diagnoseprotokoll nennt jetzt,
+  welche Felder ausgefüllt wurden (ohne Inhalt).
+- Die Liste am Feldsymbol war manchmal leer: Seit 1.0.45 startete auf Seiten mit verstecktem Passwortfeld jeder Klick
+  eine neue Suche, die die Liste kurz leerte. Neu gesucht wird jetzt nur, wenn ein Feld eines Anmeldeformulars
+  tatsächlich ein- oder ausgeblendet wird (meldet der Browser), auch bei Formularen hinter einem „Anmelden“-Menü.
+- Platzhalter werden wieder aufgelöst (#66), immer und ohne Einstellung, mit demselben Satz wie bei KeePassXC: Felder
+  des Eintrags, Referenzen, `{TIMEOTP}`, Datum/Uhrzeit und Textumwandlungen (`{T-CONV}`, `{T-REPLACE-RX}`), z. B.
+  `{TIMEOTP}` in einem Zusatzfeld für ein Codefeld oder einzelne Ziffern des Codes für getrennte Eingabefelder. Nicht
+  aufgelöst wird, was einen Dialog öffnet (`{PICKCHARS}`), den Eintrag ändert (`{NEWPASSWORD}`, `{HMACOTP}`), ein
+  Programm startet (`{CMD}`) oder lokale Pfade bzw. Umgebungsvariablen an Webseiten gäbe. Berichtigung: In 1.0.43 hieß
+  es, KeePassXC löse nur Feldinhalte und Referenzen auf; es löst diesen Satz auf, und 1.0.43 hatte ihn gestrichen.
+- Ausfüllen und Kopieren nehmen immer den berechneten Wert (auch Kontextmenü, Liste am Feldsymbol und Kopieren unter
+  „Im Eintrag“), Bearbeiten und Speichern immer den gespeicherten Wert mit Platzhalter. Für ein aus Platzhaltern
+  berechnetes Passwort (z. B. `geheim{TIMEOTP}`) bietet die Erweiterung kein „Aktualisieren“ an, weil sich der Code
+  von selbst ändert. Im Popup tragen solche Felder „berechnet“; der Tooltip nennt den Platzhalter (nicht bei Passwörtern).
+- Bearbeiten-Fenster eines vorhandenen Eintrags: oben nur noch Benutzername und Passwort, alle anderen Felder nur unten
+  unter „Im Eintrag“ mit ihrem gespeicherten Wert. Mit „Dieses Feld zum Eintrag hinzufügen“ übernommene Felder stehen
+  dort bis zum Speichern als neu bzw. geändert. Wird dort ein gespeichertes Feld entfernt, entfällt auch seine
+  Zuordnung zum Feld der Seite. Braucht das Plugin dieser Version.
 
 ## 1.0.45 – 02.12.2026
 

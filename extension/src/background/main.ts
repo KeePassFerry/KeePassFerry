@@ -1,3 +1,4 @@
+import "../common/psl";
 import { diag, watchDiagSwitch } from "./ferryDiag";
 import { getOtpSetupForPopup, getOtpSetupSummary, applyOtpSetup, createOtpEntry, forgetOtpSetup, setOtpSetupViewing } from "./otpSetup";
 import { parseOtpauth } from "../common/otpauth";
@@ -7,7 +8,7 @@ import { takePendingEdit } from "./popupEdit";
 import { issuePanelToken } from "./panelTokens";
 import { queryPageFields, fillPageField } from "./pageFields";
 import {
-    ADD_ENTRY_URL_FEATURE, ENTRY_RECYCLE_FEATURE, FIELD_PROTECTION_FEATURE, HIBP_CHECK_FEATURE, HIBP_LEAKS_FEATURE, EXPIRY_FEATURE,
+    ENTRY_RECYCLE_FEATURE, FIELD_PROTECTION_FEATURE, HIBP_CHECK_FEATURE, HIBP_LEAKS_FEATURE, EXPIRY_FEATURE,
     DIAG_FOLDER_FEATURE, OPTIONS_DIALOG_FEATURE, pluginUpdateAvailable, pluginVersionFrom
 } from "../common/FeatureFlags";
 import { markNewsSeen } from "../common/whatsNew";
@@ -25,6 +26,7 @@ import { appleChangePasswordUrl, changePasswordUrl } from "./changePassword";
 import { forgetExpiryNotice } from "./expiryNotice";
 import { discardSubmission, startPluginUpdate, updatePasswordDirectly } from "./messageHandlers";
 import { copyStringToClipboard } from "../common/copyStringToClipboard";
+import { checkSubmissionBeforeSave } from "./submissions";
 
 function appleChangePasswordUrlFor(entryUrl: string): string {
     try {
@@ -267,6 +269,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             discardSubmission(ferry.foregroundTabId);
             work = Promise.resolve(true);
             break;
+        case "lockedDatabases":
+            // Popup: Liste an der Statusanzeige
+            work = ferry.rpc.getLockedDatabases();
+            break;
+        case "lockWorkspace":
+            work = ferry.rpc.lockWorkspace();
+            break;
+        case "unlockDatabase":
+            work = ferry.rpc.unlockDatabase(msg.fileName);
+            break;
+        case "checkSubmissionBeforeSave":
+            // Popup: inzwischen schon in KeePass? Dann zeigt die Seite das an
+            work = checkSubmissionBeforeSave(ferry.foregroundTabId);
+            break;
         case "updatePasswordDirectly":
             // Popup: neues Passwort eines vorhandenen Eintrags übernehmen wie mit "Aktualisieren" auf der Seite
             work = updatePasswordDirectly(ferry.foregroundTabId);
@@ -343,17 +359,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case "getEntryExtras":
             work = ferry.rpc.getEntryExtras(msg.uuid, msg.dbFileName);
             break;
+        case "popupEntries":
+            work = ferry.popupEntries();
+            break;
         case "getEntryAttachment":
             work = ferry.rpc.getEntryAttachment(msg.uuid, msg.dbFileName, msg.name);
             break;
         case "openEntryAttachmentExternally":
             work = ferry.rpc.openEntryAttachmentExternally(msg.uuid, msg.dbFileName, msg.name);
             break;
-        case "openEntryNotesExternally":
-            work = ferry.rpc.openEntryNotesExternally(msg.uuid, msg.dbFileName, msg.fileName ?? "");
+        case "getEntryOtpUri":
+            work = ferry.rpc.getEntryOtpUri(msg.uuid, msg.dbFileName);
             break;
         case "getEntryFieldValue":
-            work = ferry.rpc.getEntryFieldValue(msg.uuid, msg.dbFileName, msg.name);
+            work = ferry.rpc.getEntryFieldValue(msg.uuid, msg.dbFileName, msg.name, msg.resolved === true);
             break;
         case "removeEntryExtra":
             work = ferry.rpc.removeEntryExtra(msg.uuid, msg.dbFileName, msg.kind, msg.name);
@@ -363,11 +382,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             work = ferry.rpc.addEntryText(msg.uuid, msg.dbFileName, msg.fieldName ?? "", msg.value ?? "", !!msg.protect, !!msg.toNotes);
             work.then(() => commandManager.entryExtrasChanged(msg.uuid, msg.dbFileName), () => undefined);
             break;
-        case "addUrlAndFill":
-            work = addUrlAndFill(msg.uuid, msg.dbFileName);
-            break;
         case "updateEntryText":
             work = ferry.rpc.updateEntryText(msg.uuid, msg.dbFileName, msg.name ?? "", msg.value ?? "", !!msg.toNotes);
+            break;
+        case "setHibpExcluded":
+            // Popup: von der Datenleck-Prüfung ausnehmen bzw. wieder prüfen
+            work = ferry.rpc.setHibpExcluded(msg.uuid, msg.dbFileName, !!msg.excluded);
             break;
         case "moveEntryToRecycleBin":
             work = ferry.rpc.moveEntryToRecycleBin(msg.uuid, msg.dbFileName).then(result => {
@@ -380,6 +400,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
                 return result;
             });
             break;
+        case "renameEntryField":
+            work = ferry.rpc.renameEntryField(msg.uuid, msg.dbFileName, msg.name ?? "", msg.newName ?? "");
+            break;
         case "setEntryFieldProtection":
             work = ferry.rpc.setEntryFieldProtection(msg.uuid, msg.dbFileName, msg.name ?? "", !!msg.protect);
             break;
@@ -390,10 +413,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
                 : Promise.resolve({ status: "invalid" });
             break;
         case "pageFields":
-            work = queryPageFields(ferry.foregroundTabId);
+            work = queryPageFields(ferry.foregroundTabId, msg.targets ?? []);
             break;
         case "fillField":
-            work = fillPageField(ferry.foregroundTabId, msg.kind, msg.uuid, msg.dbFileName, msg.value);
+            work = fillPageField(ferry.foregroundTabId, msg.kind, msg.uuid, msg.dbFileName, msg.value, msg.custom);
             break;
         case "retryPairing":
             ferry.rpc.pluginClient.nativeSessionManager.retryPairing();
@@ -469,7 +492,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             return;
     }
     // Änderungen an Einträgen aus dem Popup: Ansicht und Seitentreffer auffrischen
-    if (["setTotp", "addEntryText", "updateEntryText", "removeEntryExtra", "addImageAttachment", "applyOtpSetup"].includes(request)) {
+    if (["setTotp", "addEntryText", "updateEntryText", "renameEntryField", "removeEntryExtra", "addImageAttachment", "applyOtpSetup", "setHibpExcluded"].includes(request)) {
         work = work.then(async result => {
             await ferry.refreshAfterEntryChange();
             return result;
@@ -478,33 +501,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     work.then(result => sendResponse(result)).catch(() => sendResponse(null));
     return true;
 });
-
-// Popup, Suchtreffer passt nicht zur Seite (#61): Adresse des Tabs zum Eintrag hinzufügen, danach sucht die Seite neu
-// und füllt genau diesen Eintrag aus. Die Seite bekommt das Passwort erst, wenn der Eintrag ein Treffer ihrer Adresse ist
-async function addUrlAndFill(uuid: string, dbFileName: string): Promise<{ status: string }> {
-    if (!(ferry.rpc.pluginClient.nativeSessionManager.features() ?? []).includes(ADD_ENTRY_URL_FEATURE)) {
-        return { status: "pluginTooOld" };
-    }
-    const tabId = ferry.foregroundTabId;
-    const tab = await chrome.tabs.get(tabId).catch(() => null);
-    if (!tab?.url || !/^https?:/.test(tab.url)) return { status: "failed" };
-    const ok = await ferry.rpc.addEntryUrl(uuid, dbFileName, tab.url).catch(() => false);
-    diag("hintergrund", "adresse zum eintrag hinzugefügt", { ok, domain: FerryURL.fromString(tab.url)?.domainOrIPAddress });
-    if (!ok) return { status: "failed" };
-    try {
-        await ferry.rpc.getAllDatabases();
-    } catch (e) {
-        // Seite sucht trotzdem neu
-    }
-    ferry.tabStates.get(tabId)?.framePorts?.forEach(port => {
-        try {
-            port.postMessage({ action: Action.DetectForms, fillEntry: { uuid, dbFileName } } as AddonMessage);
-        } catch (e) {
-            // Frame ist weg
-        }
-    });
-    return { status: "ok" };
-}
 
 // Klick aufs Icon ohne Popup (nur im Zustand "verbunden, aber gesperrt"): KeePass zum Entsperren nach vorne holen
 // Klick auf die Windows-Benachrichtigung zu einem Hinweis: Browserfenster nach vorne und Popup mit dem Hinweis öffnen

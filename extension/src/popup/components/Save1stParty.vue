@@ -41,8 +41,37 @@
                     </div>
                 </div>
                 <FieldEditor
-                    v-for="f of saveState.newEntry.fields" :key="f.uuid" :field="f" :removed="pendingRemoval.includes(f.uuid)"
+                    v-for="f of topFields" :key="f.uuid" :field="f" :removed="pendingRemoval.includes(f.uuid)"
                     @field-value-changed="fieldValueChanged" @field-deleted="fieldDeleted" />
+                <!-- Hauptadresse (KeePass "URL") und weitere Adressen (KP2A_URL_n), wie Bitwarden "Website (URI)" und
+                     KeePassXC "Zusätzliche URLs"; beim neuen Eintrag die Adresse des Tabs -->
+                <v-text-field
+                    :label="$i18n('ferry_website')" :model-value="website" type="url" spellcheck="false" hide-details class="mt-2"
+                    @update:model-value="setUrl(0, $event)" />
+                <v-text-field
+                    v-for="(u, i) of extraUrls" :key="i" :label="$i18n('ferry_website_more_label')" :model-value="u"
+                    type="url" spellcheck="false" hide-details class="mt-2" @update:model-value="setUrl(i + 1, $event)">
+                    <template #append-inner>
+                        <button type="button" class="ferry-ib" :aria-label="$i18n('ferry_website_remove')" @click="removeUrl(i + 1)">
+                            <tabler-x class="ferry-ico" />
+                            <v-tooltip location="bottom" activator="parent">{{ $i18n("ferry_website_remove") }}</v-tooltip>
+                        </button>
+                    </template>
+                </v-text-field>
+                <!-- Ein Knopf: neue Adresse, vorbelegt mit der Seite im Tab (falls noch nicht im Eintrag), sonst leer -->
+                <div v-if="website || canAddPageUrl" class="ferry-url-actions">
+                    <button type="button" class="ferry-entry-action" @click="addPage">
+                        <tabler-link-plus class="ferry-ico" />
+                        {{ $i18n("ferry_website_add") }}
+                    </button>
+                </div>
+                <!-- Adresse des Tabs hinzugefügt, die nicht zum Eintrag passt: Warnhinweis wie beim Speichern -->
+                <div v-if="pageUrlAdded" class="ferry-note warn ferry-edit-warn">
+                    <tabler-alert-triangle class="ferry-ico" />
+                    <div class="ferry-note-text">
+                        <p>{{ $i18n("ferry_add_url_hint") }}</p>
+                    </div>
+                </div>
             </div>
             <!-- Option "Ablaufdaten prüfen": neues Ablaufdatum (KeePass "Gültig bis") gleich beim Speichern -->
             <div v-if="showExpiryChoice" class="ferry-group">
@@ -67,7 +96,13 @@
             <EntryAddition
                 v-if="editingExisting" ref="addition"
                 :uuid="saveState.newEntry.uuid" :db-file-name="saveState.newEntry.database.fileName"
-                :title="saveState.newEntry.title" :not-created-yet="!!createOnSave" @changed="additionsChanged = $event" />
+                :title="saveState.newEntry.title" :not-created-yet="!!createOnSave" :page-fields="pageFields"
+                :removed-page-fields="pendingRemoval" @changed="additionsChanged = $event" @editing="additionEditing = $event"
+                @page-field-changed="fieldValueChanged" @page-field-toggled="fieldDeleted({ uuid: $event })"
+                @page-field-linked="fieldLinked"
+                @stored-field-renamed="storedFieldRenamed"
+                @page-field-discarded="pageFieldDiscarded"
+                @stored-field-toggled="storedFieldToggled" />
         </div>
         <!-- Eintrag löschen: nur in den Papierkorb von KeePass. Die Rückfrage steht als Kasten an der Stelle der
              Aktionsleiste, also immer unten sichtbar (das Popup ist höchstens 600 px hoch) -->
@@ -101,16 +136,16 @@
             <v-btn variant="text" @click="cancel">
                 {{ $i18n("cancel") }}
             </v-btn>
-            <v-btn v-if="!loading && !editingExisting && !skipWhere" color="primary" variant="flat" @click="nextClicked">
+            <v-btn v-if="!loading && !editingExisting && !skipWhere" color="primary" variant="flat" :disabled="additionEditing" @click="nextClicked">
                 {{ $i18n("next") }}
             </v-btn>
-            <v-btn v-if="!loading && !editingExisting && skipWhere" color="primary" variant="flat" @click="saveEntry">
+            <v-btn v-if="!loading && !editingExisting && skipWhere" color="primary" variant="flat" :disabled="additionEditing" @click="saveEntry">
                 {{ $i18n("save") }}
             </v-btn>
             <v-btn v-if="loading && !editingExisting" loading color="primary" variant="flat"> ......... </v-btn>
             <v-btn
                 v-if="editingExisting"
-                :disabled="!hasChanges || (showURLMismatchWarning && !differentSiteConfirmation)"
+                :disabled="!hasChanges || additionEditing || (showURLMismatchWarning && !differentSiteConfirmation)"
                 :loading="saving" color="primary" variant="flat" @click="saveAll">
                 {{ $i18n("save") }}
             </v-btn>
@@ -126,6 +161,7 @@ import { Entry } from "../../common/model/Entry";
 import FieldEditor from "./FieldEditor.vue";
 import EntryAddition from "./EntryAddition.vue";
 import { Field } from "../../common/model/Field";
+import { sameFieldTarget } from "../../common/fieldLocators";
 import { AddonMessage } from "../../common/AddonMessage";
 import { FerryURL } from "../../common/FerryURL";
 import { TemporaryIDString, GroupSummary } from "../../common/model/GroupSummary";
@@ -140,6 +176,11 @@ import { FerryLog } from "~/common/Logger";
 import GroupSelectorTree from "./GroupSelectorTree.vue";
 import { EXPIRY_PRESETS, ExpiryChoice, addPreset, defaultExpiryChoice, formatExpiryDate, newExpiryTime } from "../../common/expiry";
 import { GroupListItem } from "./TreeItem.vue";
+
+// Benutzername und Passwort des Eintrags (Namen wie vom Plugin bzw. withStandardFields)
+function isStandardField(f: Field): boolean {
+    return f.name === "KeePass username" || f.name === "KeePass password";
+}
 
 export default {
     components: {
@@ -168,13 +209,18 @@ export default {
         primaryFound: false,
         titleFocussed: true,
         additionsChanged: false,
+        // Formular eines Felds offen: erst "Übernehmen", dann "Speichern" (wie bei allen Feldern)
+        additionEditing: false,
         saving: false,
         // Zum Entfernen vorgemerkte Felder (uuid); entfernt wird erst beim Speichern
         pendingRemoval: [] as string[],
+        // Je verknüpftem Feld von der Seite: durch die Verknüpfung entfernte alte Zuordnungen (uuids), zum Zurücknehmen
+        linkReplaced: {} as Record<string, string[]>,
         // Nur bei createOnSave: Zielgruppe des neuen Eintrags
         targetGroup: null as { uuid: string; dbFileName: string; label: string },
         groupPickerOpen: false,
         originalFieldCount: 0,
+        originalUrls: "",
         // Eintrag löschen (Plugin mit KEEPASSFERRY_ENTRY_RECYCLE): Rückfrage offen, läuft, Meldung bei Misserfolg
         deleteSupported: false,
         confirmDelete: false,
@@ -182,7 +228,9 @@ export default {
         deleteMessage: null as string,
         // "Gültig bis": Plugin liefert/übernimmt Ablaufdaten (KEEPASSFERRY_EXPIRY), gewählter Zeitraum
         expirySupported: false,
-        expiryChoice: null as ExpiryChoice
+        expiryChoice: null as ExpiryChoice,
+        // Adresse des aktiven Tabs (nur Webseiten, Schema/Host/Port), für "Seite hinzufügen"
+        pageUrl: null as string
     }),
     computed: {
         ...mapState(useStore, ["saveState", "KeePassDatabases", "ActiveKeePassDatabaseIndex"]),
@@ -192,6 +240,22 @@ export default {
                 this.saveState.newEntry.title
             );
         },
+        // Oben stehen bei einem vorhandenen Eintrag nur Benutzername und Passwort; alle anderen Felder stehen unten unter
+        // "Im Eintrag" (gespeicherter Wert, dort bearbeiten). Ein neuer Eintrag hat diese Liste nicht bzw. legt sie erst
+        // beim Speichern an (createOnSave): dort wie bisher alle Felder oben
+        fieldsBelow: function (): boolean {
+            return !!this.editingExisting && !this.createOnSave;
+        },
+        topFields: function (): Field[] {
+            const fields = (this.saveState as SaveState).newEntry.fields as Field[];
+            // Alte Formularfelder ohne eigenes Stringfeld (aus Kee) gibt es unten nicht: die bleiben oben
+            return this.fieldsBelow ? fields.filter(f => isStandardField(f) || (!f.inString && !f.fromPage)) : fields;
+        },
+        // Von der Seite übernommene, noch nicht gespeicherte Felder: stehen unten als neu bzw. geändert
+        pageFields: function (): Field[] {
+            if (!this.fieldsBelow) return [];
+            return ((this.saveState as SaveState).newEntry.fields as Field[]).filter(f => f.fromPage && !isStandardField(f));
+        },
         // Titel, Benutzername, Passwort o. Ä. geändert oder ein Feld entfernt
         entryChanged: function () {
             const e = (this.saveState as SaveState).newEntry;
@@ -199,9 +263,27 @@ export default {
                 this.pendingRemoval.length > 0 ||
                 this.saveState.titleResetValue !== e.title ||
                 e.fields.length !== this.originalFieldCount ||
+                JSON.stringify(e.URLs ?? []) !== this.originalUrls ||
                 e.fields.some(f => f.resetValue !== undefined && f.resetValue !== f.value) ||
                 !!e.newExpiryTime
             );
+        },
+        website: function (): string {
+            return (this.saveState as SaveState).newEntry.URLs?.[0] ?? "";
+        },
+        extraUrls: function (): string[] {
+            return ((this.saveState as SaveState).newEntry.URLs ?? []).slice(1);
+        },
+        // Seite im Tab vorbelegen: nur eine Webseite, die noch nicht im Eintrag steht
+        canAddPageUrl: function (): boolean {
+            return !!this.pageUrl && !((this.saveState as SaveState).newEntry.URLs ?? []).includes(this.pageUrl);
+        },
+        // Hinzugefügte Adresse des Tabs gehört zu keiner der ursprünglichen Adressen (andere Website)
+        pageUrlAdded: function (): boolean {
+            if (!this.pageUrl || !((this.saveState as SaveState).newEntry.URLs ?? []).includes(this.pageUrl)) return false;
+            const domain = (u: string) => FerryURL.fromString(u ?? "")?.domainOrIPAddress;
+            const original = (JSON.parse(this.originalUrls || "[]") as string[]).map(domain);
+            return !original.includes(domain(this.pageUrl));
         },
         showExpiryChoice: function () {
             return this.expirySupported && !this.createOnSave && !!this.expiryChoice;
@@ -276,7 +358,16 @@ export default {
         }
     },
     async mounted() {
-        this.originalFieldCount = (this.saveState as SaveState).newEntry.fields.length;
+        this.originalFieldCount = this.storedFieldCount();
+        this.originalUrls = JSON.stringify((this.saveState as SaveState).newEntry.URLs ?? []);
+        chrome.tabs.query({ active: true, currentWindow: true }).then(
+            tabs => {
+                const url = tabs?.[0]?.url ?? "";
+                // Nur Schema, Host und Port, nicht die einzelne Unterseite
+                if (/^https?:/.test(url)) this.pageUrl = new URL(url).origin + "/";
+            },
+            () => undefined
+        );
         chrome.runtime
             .sendMessage({ keepassferry: "connectionStatus" })
             .then(s => {
@@ -365,7 +456,9 @@ export default {
             Port.postMessage({ action: Action.CreateEntry } as AddonMessage);
             window.close();
         },
-        // Ein Speichern für alles: erst Hinzugefügtes/Entferntes (direkt im Plugin), dann geänderte Eintragsfelder
+        // Ein Speichern für alles: erst Hinzugefügtes/Entferntes (direkt im Plugin), dann geänderte Eintragsfelder.
+        // Danach zurück zur Liste wie bei "Abbrechen" (sie lädt nach dem Speichern neu), statt das Popup zu schließen.
+        // UpdateEntry liest der Hintergrund sofort beim Empfang, vor dem Zurücksetzen des Fensters (gleicher Port)
         saveAll: async function () {
             this.saving = true;
             const additions = this.$refs.addition as any;
@@ -377,24 +470,18 @@ export default {
                 this.saving = false;
                 if (!ok) return;
                 this.$emit("saved-additions-only");
-                await this.$nextTick();
-                window.close();
                 return;
             }
             const ok = additions ? await additions.commit() : true;
+            // Geänderte Adressen ändern, welche Einträge zur Seite passen: die Liste lädt danach neu
+            const urlsChanged = JSON.stringify((this.saveState as SaveState).newEntry.URLs ?? []) !== this.originalUrls;
             if (this.entryChanged) {
                 this.applyPendingRemovals();
-                Port.postMessage({ action: Action.UpdateEntry } as AddonMessage);
+                Port.postMessage({ action: Action.UpdateEntry, editorResetsState: true } as AddonMessage);
             }
             this.saving = false;
             if (!ok) return;
-            // Nur Zusätze gespeichert: kein UpdateEntry, das den Bearbeiten-Zustand beendet, also hier verwerfen
-            // (sonst öffnet das Popup beim nächsten Mal wieder "Bearbeiten" ohne Änderungen)
-            if (!this.entryChanged) {
-                this.$emit("saved-additions-only");
-                await this.$nextTick();
-            }
-            window.close();
+            this.$emit("saved-additions-only", urlsChanged);
         },
         // In den Papierkorb von KeePass (nie endgültig); danach wie Abbrechen: Bearbeiten beenden, Popup schließen
         deleteEntry: async function () {
@@ -451,6 +538,36 @@ export default {
             });
             this.updateSaveState(updatedSaveState);
         },
+        // Adressliste ersetzen; Position 0 ist die Hauptadresse (leer: Eintrag ohne Hauptadresse)
+        setUrls: function (urls: string[]) {
+            const updatedSaveState = Object.assign({}, JSON.parse(JSON.stringify(this.saveState))) as SaveState;
+            updatedSaveState.newEntry = new Entry({ ...updatedSaveState.newEntry, URLs: urls });
+            this.updateSaveState(updatedSaveState);
+        },
+        setUrl: function (index: number, value: string) {
+            const urls = [...((this.saveState as SaveState).newEntry.URLs ?? [])];
+            while (urls.length < index) urls.push("");
+            urls[index] = (value ?? "").trim();
+            this.setUrls(urls);
+        },
+        addPage: function () {
+            this.addUrl(this.canAddPageUrl ? this.pageUrl : "");
+        },
+        // Ohne Hauptadresse wird die hinzugefügte Seite die Hauptadresse
+        addUrl: function (value: string) {
+            const urls = [...((this.saveState as SaveState).newEntry.URLs ?? [])];
+            if (value && !urls[0]) this.setUrls([value, ...urls.slice(1)]);
+            else this.setUrls([...(urls.length ? urls : [""]), value]);
+        },
+        removeUrl: function (index: number) {
+            this.setUrls(((this.saveState as SaveState).newEntry.URLs ?? []).filter((_, i) => i !== index));
+        },
+        // Leer gebliebene weitere Adressen nicht speichern
+        dropEmptyUrls: function () {
+            const urls = (this.saveState as SaveState).newEntry.URLs ?? [];
+            const kept = urls.filter((u, i) => i === 0 || !!u);
+            if (kept.length !== urls.length) this.setUrls(kept);
+        },
         resetTitle: function () {
             this.setTitle(JSON.parse(JSON.stringify(this.saveState.titleResetValue)));
         },
@@ -462,7 +579,8 @@ export default {
             ];
             const newField = new Field({
                 ...originalField,
-                value: change.value
+                value: change.value,
+                ...(change.name ? { name: change.name } : {})
             });
             //TODO:5: faster deep clone
             const newFields = JSON.parse(
@@ -475,13 +593,87 @@ export default {
             });
             this.updateSaveState(updatedSaveState);
         },
+        // Von der Seite übernommenes Feld mit einem vorhandenen Stringfeld verknüpfen (leer = neues Stringfeld). War das
+        // Stringfeld schon einem Feld der Seite zugeordnet (z. B. unter alter id), wird diese Zuordnung entfernt
+        // (umgehängt); wählt man wieder ein anderes, kommt sie zurück
+        fieldLinked: function (change: { uuid: string; stringName: string; oldId?: string; oldName?: string }) {
+            const updated = JSON.parse(JSON.stringify(this.saveState)) as SaveState;
+            const all = updated.newEntry.fields as Field[];
+            const stored = all.filter(f => !f.fromPage && !isStandardField(f));
+            const before = this.linkReplaced[change.uuid] ?? [];
+            const replaced = !change.stringName
+                ? []
+                : stored
+                      .filter(f => f.name === change.stringName
+                          || (!!change.oldId && f.locators[0]?.id === change.oldId)
+                          || (!change.oldId && !!change.oldName && f.locators[0]?.name === change.oldName))
+                      .map(f => f.uuid);
+            this.pendingRemoval = [
+                ...this.pendingRemoval.filter((u: string) => !before.includes(u)),
+                ...replaced.filter(u => !this.pendingRemoval.includes(u) || before.includes(u))
+            ];
+            this.linkReplaced = { ...this.linkReplaced, [change.uuid]: replaced };
+            const fields = all.map(f =>
+                // Verknüpft: zunächst bleibt der Wert aus KeePass (leerer Wert), der der Seite wird gemerkt; gelöst: wieder der der Seite
+                f.uuid === change.uuid
+                    ? new Field({
+                        ...f,
+                        stringName: change.stringName || undefined,
+                        offeredValue: f.offeredValue ?? f.value,
+                        value: change.stringName ? "" : (f.offeredValue ?? f.value)
+                    })
+                    : f
+            );
+            updated.newEntry = new Entry({ ...updated.newEntry, fields });
+            this.updateSaveState(updated);
+        },
+        // Stringfeld in KeePass umbenannt: Felder dieses Fensters, die es nutzen, zeigen auf den neuen Namen (das folgende
+        // Aktualisieren des Eintrags legt sonst ein Feld mit dem alten Namen an)
+        storedFieldRenamed: function (change: { from: string; to: string }) {
+            const updated = JSON.parse(JSON.stringify(this.saveState)) as SaveState;
+            const fields = (updated.newEntry.fields as Field[]).map(f => {
+                if (f.fromPage && f.stringName === change.from) return new Field({ ...f, stringName: change.to });
+                if (!f.fromPage && !isStandardField(f) && f.name === change.from) return new Field({ ...f, name: change.to });
+                return f;
+            });
+            updated.newEntry = new Entry({ ...updated.newEntry, fields });
+            this.updateSaveState(updated);
+        },
+        // Hinzufügen eines Felds der Seite zurücknehmen: neues Feld fällt weg, ein bekanntes bekommt seinen alten Wert;
+        // eine durch Verknüpfen ersetzte Zuordnung kommt zurück
+        // Felder des Eintrags in KeePass: ein gerade von der Seite hinzugefügtes zählt nicht (X nimmt es wieder heraus)
+        storedFieldCount: function (): number {
+            const fields = (this.saveState as SaveState).newEntry.fields as Field[];
+            return this.editingExisting ? fields.filter(f => !f.addedFromPage).length : fields.length;
+        },
+        pageFieldDiscarded: function (uuid: string) {
+            this.fieldLinked({ uuid, stringName: "" });
+            const updated = JSON.parse(JSON.stringify(this.saveState)) as SaveState;
+            const fields = (updated.newEntry.fields as Field[])
+                .filter(f => f.uuid !== uuid || !f.addedFromPage)
+                .map(f => (f.uuid === uuid ? new Field({ ...f, value: f.resetValue, fromPage: false, offeredValue: undefined }) : f));
+            updated.newEntry = new Entry({ ...updated.newEntry, fields });
+            this.pendingRemoval = this.pendingRemoval.filter((u: string) => u !== uuid);
+            this.updateSaveState(updated);
+        },
         fieldDeleted: function (field: Partial<Field>) {
             this.pendingRemoval = this.pendingRemoval.includes(field.uuid)
                 ? this.pendingRemoval.filter((u: string) => u !== field.uuid)
                 : [...this.pendingRemoval, field.uuid];
         },
+        // Unten ein gespeichertes Feld entfernt (oder zurückgenommen): seine Zuordnung zu einem Feld der Seite ebenso
+        storedFieldToggled: function (change: { name: string; removed: boolean; linkedId?: string; linkedName?: string }) {
+            const linked = { id: change.linkedId ?? "", name: change.linkedName ?? "" };
+            const uuids = ((this.saveState as SaveState).newEntry.fields as Field[])
+                .filter(f => !f.fromPage && !isStandardField(f)
+                    && (f.name === change.name || (f.inString && sameFieldTarget(f.locators[0], linked))))
+                .map(f => f.uuid);
+            const others = this.pendingRemoval.filter((u: string) => !uuids.includes(u));
+            this.pendingRemoval = change.removed ? [...others, ...uuids] : others;
+        },
         // Vorgemerkte Felder jetzt wirklich entfernen (vor Anlegen/Aktualisieren des Eintrags)
         applyPendingRemovals: function () {
+            this.dropEmptyUrls();
             for (const uuid of this.pendingRemoval) this.removeFieldFromActiveEntry(uuid);
             this.pendingRemoval = [];
         },
@@ -603,6 +795,12 @@ export default {
     position: sticky;
     bottom: 0;
     z-index: 3;
+}
+.ferry-url-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-top: 6px;
 }
 .ferry-edit-warn {
     margin: 8px 0 0;

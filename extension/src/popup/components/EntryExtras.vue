@@ -16,10 +16,17 @@
                 <tabler-text-caption v-else class="ferry-ico" />
             </span>
             <span class="ferry-extra-open" role="button" tabindex="0" @click="showField(f)" @keyup.enter.stop="showField(f)">
-                <span class="ferry-extra-name">{{ f.name }}</span>
-                <span class="ferry-extra-value" :class="{ secret: f.isProtected }">{{ f.isProtected ? "••••••••" : f.value }}</span>
-                <v-tooltip location="top" activator="parent">{{ $i18n("ferry_attachment_show") }}</v-tooltip>
+                <span class="ferry-extra-name">{{ f.computedValue != null ? f.name + " · " + $i18n("ferry_value_computed") : f.name }}</span>
+                <span class="ferry-extra-value" :class="{ secret: f.isProtected }">{{ f.isProtected ? "••••••••" : f.computedValue ?? f.value }}</span>
+                <v-tooltip location="top" activator="parent">
+                    {{ f.computedValue != null ? $i18n("ferry_value_computed_hint", [f.value]) : $i18n("ferry_attachment_show") }}
+                </v-tooltip>
             </span>
+            <button v-if="onPage.includes(f.name)" type="button" class="ferry-ib" :class="{ ok: filled === f.name }" :aria-label="$i18n('ferry_fill_into_page')" @click="fillField(f)">
+                <tabler-check v-if="filled === f.name" class="ferry-ico" />
+                <tabler-arrow-bar-to-down v-else class="ferry-ico" />
+                <v-tooltip location="start" activator="parent">{{ $i18n("ferry_fill_into_page") }}</v-tooltip>
+            </button>
             <button type="button" class="ferry-ib" :class="{ ok: copied === f.name }" :aria-label="$i18n('copy_value_to_clipboard')" @click="copyField(f)">
                 <tabler-check v-if="copied === f.name" class="ferry-ico" />
                 <tabler-copy v-else class="ferry-ico" />
@@ -39,15 +46,18 @@
     <ExtraPreview
         :open="preview.open" :title="preview.title" :blob="preview.blob" :text="preview.text" :file-name="preview.title"
         :external="preview.external" :editable="!!preview.editKey" @close="closePreview" @edit="editFromPreview"
-        @open-external="preview.blob ? openExternal(preview.title) : openNotesExternal()" />
+        @open-external="openExternal(preview.title)" />
 </template>
 
 <script lang="ts">
 import ExtraPreview from "./ExtraPreview.vue";
+import { mapState } from "pinia";
+import useStore from "../../store";
 import { copyStringToClipboard } from "../../common/copyStringToClipboard";
 import {
-    canOpenExternally, formatSize, isImageName, loadAttachment, loadFieldValue, openAttachmentExternally, openNotesExternally, saveBlob
+    canOpenExternally, formatSize, isImageName, loadAttachment, loadFieldValue, openAttachmentExternally, saveBlob
 } from "../extras";
+import { fillCustomField, pageHasTargets } from "../pageFields";
 
 // Aufgeklappter Eintrag: Notiz, eigene Felder (z. B. Wiederherstellungscodes) und Anhänge des Eintrags.
 // Geschützte Werte und Anhänge werden erst auf Klick aus KeePass geholt.
@@ -57,32 +67,48 @@ export default {
     emits: ["edit-extra"],
     data: () => ({
         notes: "",
-        fields: [] as { name: string; isProtected: boolean; value: string }[],
+        fields: [] as { name: string; isProtected: boolean; value: string; computedValue?: string; fieldId?: string; fieldName?: string }[],
+        // Felder, deren zugeordnetes Feld die Seite gerade sichtbar hat: dort "In die Seite eintragen" (#64)
+        onPage: [] as string[],
+        filled: null as string,
         attachments: [] as { name: string; size: number }[],
         copied: null as string,
         error: null as string,
-        // external: Knopf "Mit Standardprogramm öffnen" in der Vorschau (Notizen, Bilder)
+        // external: Knopf "Mit Standardprogramm öffnen" in der Vorschau (gespeicherte Bilder)
         // editKey: Zusatz, zu dem der Stift im Bearbeiten-Fenster springt ("notes", "f:<Feldname>", "a:<Anhang>")
         preview: { open: false, title: "", blob: null as Blob, text: null as string, external: false, editKey: null as string }
     }),
     computed: {
+        ...mapState(useStore, ["KeePassDatabases"]),
         notesPreview: function (): string {
             const first = (this.notes ?? "").split(/\r?\n/).find(l => l.trim()) ?? "";
             return first.length > 80 ? first.slice(0, 80) + " …" : first;
         }
     },
-    mounted: async function () {
-        try {
-            const r = await chrome.runtime.sendMessage({ keepassferry: "getEntryExtras", uuid: this.uuid, dbFileName: this.dbFileName });
-            this.notes = (r?.notes ?? "").trim();
-            // Stringfelder, auf die ein Formularfeld verweist, stehen schon oben bei den Feldern zum Ausfüllen
-            this.fields = (r?.fields ?? []).filter((f: { linked?: boolean }) => !f.linked);
-            this.attachments = r?.attachments ?? [];
-        } catch (e) {
-            // ohne Zusatzbereich
+    // Nach dem Speichern eines Eintrags lädt die Erweiterung die Datenbanken neu: dann auch diese Liste
+    watch: {
+        KeePassDatabases: function () {
+            this.load();
         }
     },
+    mounted: function () {
+        this.load();
+    },
     methods: {
+        load: async function () {
+            try {
+                const r = await chrome.runtime.sendMessage({ keepassferry: "getEntryExtras", uuid: this.uuid, dbFileName: this.dbFileName });
+                this.notes = (r?.notes ?? "").trim();
+                // Alle Felder unter "Erweitert", auch die einem Feld der Seite zugeordneten (oben stehen nur Benutzername/Passwort)
+                this.fields = r?.fields ?? [];
+                this.attachments = r?.attachments ?? [];
+                const linked = this.fields.filter(f => f.fieldId || f.fieldName);
+                const found = await pageHasTargets(linked.map(f => ({ id: f.fieldId, name: f.fieldName })));
+                this.onPage = linked.filter((_, i) => found[i]).map(f => f.name);
+            } catch (e) {
+                // ohne Zusatzbereich
+            }
+        },
         isImage: isImageName,
         canOpenExternally,
         size: formatSize,
@@ -91,8 +117,18 @@ export default {
             this.copied = key;
             setTimeout(() => (this.copied = null), 1500);
         },
+        fillField: async function (f: { name: string; fieldId?: string; fieldName?: string }) {
+            this.error = null;
+            if (!(await fillCustomField(this.uuid, this.dbFileName, f.name, { id: f.fieldId, name: f.fieldName }))) {
+                this.error = this.$i18n("ferry_extras_load_failed");
+                return;
+            }
+            this.filled = f.name;
+            setTimeout(() => (this.filled = null), 1500);
+        },
         copyField: async function (f: { name: string; isProtected: boolean; value: string }) {
-            const value = f.isProtected ? await loadFieldValue(this.uuid, this.dbFileName, f.name) : f.value;
+            // Kopieren: immer der aufgelöste Wert, auch bei Platzhaltern (#66)
+            const value = await loadFieldValue(this.uuid, this.dbFileName, f.name, true);
             if (value === null || value === undefined) {
                 this.error = this.$i18n("ferry_extras_load_failed");
                 return;
@@ -108,14 +144,6 @@ export default {
             }
             this.preview.open = false;
         },
-        openNotesExternal: async function () {
-            this.error = null;
-            if (!(await openNotesExternally(this.uuid, this.dbFileName, this.title))) {
-                this.error = this.$i18n("ferry_extras_load_failed");
-                return;
-            }
-            this.preview.open = false;
-        },
         // Beim Schließen auch den (evtl. geschützten) Text vergessen
         closePreview: function () {
             this.preview = { open: false, title: "", blob: null, text: null, external: false, editKey: null };
@@ -126,12 +154,12 @@ export default {
             this.$emit("edit-extra", key);
         },
         showNotes: function () {
-            this.preview = { open: true, title: this.$i18n("ferry_extras_notes"), blob: null, text: this.notes, external: true, editKey: "notes" };
+            this.preview = { open: true, title: this.$i18n("ferry_extras_notes"), blob: null, text: this.notes, external: false, editKey: "notes" };
         },
         // Geschützte Werte (z. B. Wiederherstellungscodes) erst jetzt aus KeePass holen
         showField: async function (f: { name: string; isProtected: boolean; value: string }) {
             this.error = null;
-            const value = f.isProtected ? await loadFieldValue(this.uuid, this.dbFileName, f.name) : f.value ?? "";
+            const value = f.isProtected ? await loadFieldValue(this.uuid, this.dbFileName, f.name, false) : f.value ?? "";
             if (value === null || value === undefined) {
                 this.error = this.$i18n("ferry_extras_load_failed");
                 return;
@@ -153,7 +181,7 @@ export default {
                 this.error = this.$i18n("ferry_extras_load_failed");
                 return;
             }
-            if (isImageName(a.name)) this.preview = { open: true, title: a.name, blob, text: null, external: true, editKey: "a:" + a.name };
+            if (isImageName(a.name)) this.preview = { open: true, title: a.name, blob, text: null, external: true, editKey: null };
             else saveBlob(blob, a.name);
         }
     }
@@ -203,6 +231,6 @@ export default {
     letter-spacing: 0.08em;
 }
 .ferry-extras-error {
-    padding-left: 44px;
+    padding-left: var(--ferry-row-indent, 44px);
 }
 </style>

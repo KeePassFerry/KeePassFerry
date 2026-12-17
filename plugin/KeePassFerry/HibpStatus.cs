@@ -37,6 +37,17 @@ namespace KeePassFerry
         internal static string ColumnName { get { return Config(ConfigColumnName, DefaultColumnName); } }
         internal static string InsecureText { get { return Config(ConfigInsecureText, DefaultInsecureText); } }
         internal static string SecureText { get { return Config(ConfigSecureText, DefaultSecureText); } }
+        // Eintrag von der Prüfung ausgenommen (in HIBP Offline Check über das Kontextmenü, in KeePassFerry im Popup bzw.
+        // im Reiter KeePassFerry des Eintrags); wird nie überschrieben
+        internal static string ExcludedText { get { return Config(ConfigExcludedText, DefaultExcludedText); } }
+        private const string ConfigExcludedText = "HIBPOfflineCheck.ExcludedText";
+        private const string DefaultExcludedText = "Excluded";
+
+        internal static bool IsExcluded(PwEntry entry)
+        {
+            string excluded = ExcludedText;
+            return !string.IsNullOrEmpty(excluded) && entry.Strings.ReadSafe(ColumnName).Trim() == excluded;
+        }
 
         // Wie HIBP Offline Check: Anzahl nur, wenn dort eingeschaltet; ohne dessen Einstellung mit Anzahl
         internal static string LeakedText(int count)

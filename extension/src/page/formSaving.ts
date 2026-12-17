@@ -131,13 +131,10 @@ export class FormSaving {
             }
 
             if (twoPasswordsMatchIndex == -1) {
-                // either mis-typed password change form, single password change box form or multi-password login/signup, assuming latter.
+                // Mehrere verschiedene Passwörter (z. B. Passwort und Antwort auf die Sicherheitsfrage, oder altes und
+                // neues Passwort): nur eines übernehmen, wie KeePassXC
                 this.Logger.debug("multiple passwords found (with no identical values)");
-
-                for (let i = 0; i < passwords.length; i++) passwordFields.push(passwords[i]);
-
-                //TODO:5: try to distinguish between multi-password login/signup and typo. maybe: if username exists and matches existing password it is a typo, else multi-password
-                //return;
+                passwordFields.push(pickPasswordField(passwords, this.matchResult?.lastFilledPasswords ?? []));
             } // it's probably a password change form, but may be a sign-up form
             else {
                 // we need to ignore any fields that were presented to the
@@ -180,7 +177,7 @@ export class FormSaving {
 
         // Nur Benutzername und Passwort: Adresse, Häkchen und Ähnliches einer Registrierung gehören nicht in den Eintrag.
         // Ein weiteres Feld (z. B. PIN) fügt der Nutzer bei Bedarf selbst hinzu (Kontextmenü, selectionSave.ts)
-        const username = pickUsernameField(otherFields, usernameIndex);
+        const username = pickUsernameField(otherFields, usernameIndex, nonEmptyPasswordFields.map(f => f.field.value));
         const fields = [...(username ? [username.field] : []), ...nonEmptyPasswordFields.map(f => f.field)];
         // Ohne von uns eingetragenen Benutzernamen (z. B. zweiter Schritt einer mehrstufigen Anmeldung) entscheidet der
         // Hintergrund mit dem Benutzernamen der Vorseite, ob das Konto schon in KeePass ist
@@ -227,12 +224,20 @@ export class FormSaving {
 
 // Benutzerfeld eines abgeschickten Formulars. Die Erkennung nimmt ohne weitere Angaben das letzte Textfeld vor dem
 // Passwort; in einer Registrierung kann das z. B. der Ort sein, dann hat ein E-Mail- oder Anmeldefeld Vorrang
-export function pickUsernameField(others: MatchedField[], detectedIndex: number): MatchedField {
-    const usable = others.filter(f => f.field.type === "text" && f.field.value);
+// Ein Feld mit dem abgeschickten Passwort als Wert ist nie der Benutzername
+export function pickUsernameField(others: MatchedField[], detectedIndex: number, passwords: string[] = []): MatchedField {
+    const usable = others.filter(f => f.field.type === "text" && f.field.value && !passwords.includes(f.field.value));
     const detected = usable.includes(others[detectedIndex]) ? others[detectedIndex] : null;
     const isLogin = (f: MatchedField) => looksLikeLoginField(f.DOMelement as HTMLInputElement);
     if (detected && isLogin(detected)) return detected;
     return usable.find(f => (f.DOMelement as HTMLInputElement).type === "email") ?? usable.find(isLogin) ?? detected ?? usable[0] ?? null;
+}
+
+// Von mehreren verschiedenen Passwörtern das erste, das KeePassFerry nicht selbst eingetragen hat (Passwort ändern:
+// das neue statt des alten); sonst das erste (Registrierung: das Passwort vor Sicherheitsantwort o. Ä.)
+export function pickPasswordField(passwords: MatchedField[], lastFilled: FilledField[]): MatchedField {
+    const filledValues = lastFilled.map(f => f.value).filter(v => !!v);
+    return passwords.find(p => !filledValues.includes(p.field.value)) ?? passwords[0];
 }
 
 // Titel für einen neuen Eintrag: der Name, den die Website selbst angibt (og:site_name, application-name),

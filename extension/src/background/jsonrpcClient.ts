@@ -14,6 +14,7 @@ import { ferry } from "./KF";
 import { FerryURL } from "../common/FerryURL";
 import { hostInDomains, relatedDomains } from "../common/relatedDomains";
 import { FIND_WITHOUT_SECRETS_FEATURE, omitSecrets } from "../common/secrets";
+import { UNLOCK_STATUS_FEATURE } from "../common/FeatureFlags";
 
 /*
 jsonrpcClient provides a JSON-RPC client and method proxies for
@@ -249,10 +250,11 @@ export class jsonrpcClient {
         return responses?.[0]?.resultWrapper?.result ?? null;
     }
 
-    async getEntryFieldValue(uuid: string, dbFileName: string, name: string): Promise<string> {
+    // resolved: zum Ausfüllen und Kopieren mit aufgelösten Platzhaltern, sonst der gespeicherte Wert zum Bearbeiten (#66)
+    async getEntryFieldValue(uuid: string, dbFileName: string, name: string, resolved: boolean): Promise<string> {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return null;
-        const responses = await this.pluginClient.request([sessionManager], "GetEntryFieldValue", [uuid, dbFileName, name]);
+        const responses = await this.pluginClient.request([sessionManager], "GetEntryFieldValue", [uuid, dbFileName, name, resolved]);
         return responses?.[0]?.resultWrapper?.result ?? null;
     }
 
@@ -266,25 +268,35 @@ export class jsonrpcClient {
         return !!responses?.[0]?.resultWrapper?.result;
     }
 
-    // Notizen als Textdatei im Standard-Editor öffnen (fileName ohne Endung, übersetzt)
-    async openEntryNotesExternally(uuid: string, dbFileName: string, fileName: string): Promise<boolean> {
-        const sessionManager = this.sessionManagerForFilename(dbFileName);
-        if (!sessionManager) return false;
-        this.pluginClient.allowKeePassForeground();
-        const responses = await this.pluginClient.request([sessionManager], "OpenEntryNotesExternally", [uuid, dbFileName, fileName]);
-        return !!responses?.[0]?.resultWrapper?.result;
-    }
-
     // Eigene Felder (geschützte ohne Wert), Notizen und Anhänge eines Eintrags
     async getEntryExtras(uuid: string, dbFileName: string): Promise<{
-        fields: { name: string; isProtected: boolean; value: string }[];
+        fields: { name: string; isProtected: boolean; value: string; linked?: boolean; fieldId?: string; fieldName?: string }[];
         attachments: { name: string; size: number }[];
         notes?: string;
+        hasOtp?: boolean;
+        passkey?: string;
+        historyKept?: boolean;
     }> {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return null;
         const responses = await this.pluginClient.request([sessionManager], "GetEntryExtras", [uuid, dbFileName]);
         return responses?.[0]?.resultWrapper?.result ?? null;
+    }
+
+    // Zwei-Faktor-Schlüssel als otpauth-Link, nur zum Ersetzen im Bearbeiten-Fenster; null ohne Schlüssel
+    async getEntryOtpUri(uuid: string, dbFileName: string): Promise<string> {
+        const sessionManager = this.sessionManagerForFilename(dbFileName);
+        if (!sessionManager) return null;
+        const responses = await this.pluginClient.request([sessionManager], "GetEntryOtpUri", [uuid, dbFileName]);
+        return responses?.[0]?.resultWrapper?.result ?? null;
+    }
+
+    // Vorhandenes eigenes Feld umbenennen; Formularfelder mit "Wert aus" zeigen danach auf den neuen Namen
+    async renameEntryField(uuid: string, dbFileName: string, name: string, newName: string): Promise<boolean> {
+        const sessionManager = this.sessionManagerForFilename(dbFileName);
+        if (!sessionManager) return false;
+        const responses = await this.pluginClient.request([sessionManager], "RenameEntryField", [uuid, dbFileName, name, newName]);
+        return !!responses?.[0]?.resultWrapper?.result;
     }
 
     // Schutz eines vorhandenen eigenen Felds umschalten (Plugin mit KEEPASSFERRY_FIELD_PROTECTION)
@@ -339,7 +351,7 @@ export class jsonrpcClient {
     }
 
     // Merkmale für die Tipps: { winHello, anyOtp, hibpCheck } (keine Inhalte)
-    async getFerryTips(): Promise<{ winHello: boolean; anyOtp: boolean; anyPasskey?: boolean; hibpCheck: boolean; hibpUndecided?: string[] }> {
+    async getFerryTips(): Promise<{ winHello: boolean; keeLiveSync?: boolean; anyOtp: boolean; anyPasskey?: boolean; hibpCheck: boolean; hibpUndecided?: string[] }> {
         const sessionManager = this.pluginClient.getPrimarySessionManager();
         if (!sessionManager) return null;
         const responses = await this.pluginClient.request([sessionManager], "GetFerryTips", []);
@@ -347,6 +359,14 @@ export class jsonrpcClient {
     }
 
     // Eintrag in den Papierkorb verschieben (nie endgültig): "recycled", "disabled", "inrecyclebin", "notfound", "error"
+    // Eintrag von der Datenleck-Prüfung ausnehmen bzw. wieder prüfen: "ok", "notfound", "disabled"
+    async setHibpExcluded(uuid: string, dbFileName: string, excluded: boolean): Promise<string> {
+        const sessionManager = this.sessionManagerForFilename(dbFileName);
+        if (!sessionManager) return "notfound";
+        const responses = await this.pluginClient.request([sessionManager], "SetHibpExcluded", [uuid, dbFileName, excluded]);
+        return responses?.[0]?.resultWrapper?.result ?? "notfound";
+    }
+
     async moveEntryToRecycleBin(uuid: string, dbFileName: string): Promise<string> {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return "error";
@@ -370,14 +390,6 @@ export class jsonrpcClient {
         return responses?.[0]?.resultWrapper?.result ?? null;
     }
 
-    // Adresse einer Seite als weitere URL zum Eintrag hinzufügen (Plugin ab 1.0.44, #61)
-    async addEntryUrl(uuid: string, dbFileName: string, url: string): Promise<boolean> {
-        const sessionManager = this.sessionManagerForFilename(dbFileName);
-        if (!sessionManager) return false;
-        const responses = await this.pluginClient.request([sessionManager], "AddEntryUrl", [uuid, dbFileName, url]);
-        return responses?.[0]?.resultWrapper?.result === true;
-    }
-
     // Wert eines vorhandenen eigenen Felds ändern oder die Notizen ersetzen (Plugin ab 1.0.7)
     async updateEntryText(uuid: string, dbFileName: string, name: string, value: string, toNotes: boolean): Promise<boolean> {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
@@ -392,6 +404,40 @@ export class jsonrpcClient {
         if (!sessionManager) return "locked";
         const responses = await this.pluginClient.request([sessionManager], "GetWorkspaceState", []);
         return responses?.[0]?.resultWrapper?.result ?? "locked";
+    }
+
+    // Alle Datenbanken sperren; "started", wenn KeePass es ausführt
+    async lockWorkspace(): Promise<string> {
+        const sessionManager = this.pluginClient.getPrimarySessionManager();
+        if (!sessionManager) return "notConnected";
+        this.pluginClient.allowKeePassForeground();
+        const responses = await this.pluginClient.request([sessionManager], "LockWorkspace", []);
+        return responses?.[0]?.resultWrapper?.result;
+    }
+
+    // Bestimmte gesperrte Datenbank entsperren (Liste im Popup)
+    async unlockDatabase(fileName: string): Promise<string> {
+        const sessionManager = this.pluginClient.getPrimarySessionManager();
+        if (!sessionManager) return "notConnected";
+        this.pluginClient.allowKeePassForeground();
+        const responses = await this.pluginClient.request([sessionManager], "UnlockDatabase", [fileName]);
+        return responses?.[0]?.resultWrapper?.result;
+    }
+
+    // Gesperrte Datenbanken (Tabs in KeePass); null: älteres Plugin, auch ohne LockWorkspace
+    async getLockedDatabases(): Promise<{ fileName: string; name: string }[]> {
+        const sessionManager = this.pluginClient.getPrimarySessionManager();
+        if (!sessionManager) return null;
+        const responses = await this.pluginClient.request([sessionManager], "GetLockedDatabases", []);
+        return responses?.[0]?.resultWrapper?.result ?? null;
+    }
+
+    // Öffnet KeeLiveSync noch Datenbanken? "unknown" ohne KeeLiveSync oder mit älterem Plugin
+    async getUnlockStatus(): Promise<"opening" | "done" | "unknown"> {
+        const sessionManager = this.pluginClient.getPrimarySessionManager();
+        if (!sessionManager || !(this.pluginClient.nativeSessionManager.features() ?? []).includes(UNLOCK_STATUS_FEATURE)) return "unknown";
+        const responses = await this.pluginClient.request([sessionManager], "GetUnlockStatus", []);
+        return responses?.[0]?.resultWrapper?.result ?? "unknown";
     }
 
     // Gesperrte Datenbank im Hintergrund entsperren lassen (Schlüsselabfrage/Windows Hello, ohne KeePass-Fenster)

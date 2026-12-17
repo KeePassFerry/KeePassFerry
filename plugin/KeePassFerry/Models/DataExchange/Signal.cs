@@ -28,6 +28,10 @@ namespace KeePassFerry.Models.DataExchange
         /// <summary>
         /// Von RequestUnlock angestoßene Schlüsselabfrage geschlossen, Datenbank weiter gesperrt
         /// </summary>
-        UNLOCK_CANCELLED = 13
+        UNLOCK_CANCELLED = 13,
+        /// <summary>
+        /// KeeLiveSync hat alle Datenbanken geöffnet (nach GetUnlockStatus "opening")
+        /// </summary>
+        ALL_DATABASES_OPENED = 14
     }
 }

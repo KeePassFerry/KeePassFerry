@@ -112,6 +112,7 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="BrowserAccess.cs" />
     <Compile Include="DatabaseConfig.cs" />
     <Compile Include="DpiFix.cs" />
     <Compile Include="Extensions.cs" />
@@ -182,7 +183,9 @@
     <Compile Include="FerryText.cs" />
     <Compile Include="FerryText.Chinese.cs" />
     <Compile Include="FerryForeground.cs" />
+    <Compile Include="KeeLiveSyncStatus.cs" />
     <Compile Include="FerryUpdater.cs" />
+    <Compile Include="PrereleaseExtension.cs" />
     <Compile Include="HibpStatus.cs" />
     <Compile Include="HibpChecker.cs" />
     <Compile Include="Forms\FormScaling.cs" />
@@ -191,7 +194,6 @@
     <Compile Include="MatchAccuracyMethod.cs" />
     <Compile Include="Models\DataExchange\ApplicationMetadata.cs" />
     <Compile Include="Models\DataExchange\AuthenticationResult.cs" />
-    <Compile Include="Models\DataExchange\Configuration.cs" />
     <Compile Include="Models\DataExchange\Database.cs" />
     <Compile Include="Models\DataExchange\Utilities.cs" />
     <Compile Include="Models\DataExchange\Entry.cs" />

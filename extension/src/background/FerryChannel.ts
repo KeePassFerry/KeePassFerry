@@ -13,6 +13,8 @@ plugin/KeePassFerry/SecureChannel.cs). Nur WebCrypto, keine weiteren Abhängigke
 - Nachrichten mit Zähler je Richtung, streng fortlaufend
 */
 
+import { isOtherChannel } from "../common/FeatureFlags";
+
 export interface FerryChannelStore {
     getClientId(): Promise<string>;
     // Dauerhaftes Signatur-Schlüsselpaar der Erweiterung (wird beim ersten Aufruf erzeugt)
@@ -198,6 +200,8 @@ export class FerryChannelClient {
         if (frame.v !== 1) throw new Error("Unsupported protocol version");
         const serverId = String(frame.serverId ?? "");
         if (!/^[A-Za-z0-9-]{8,64}$/.test(serverId)) throw new Error("Invalid server id");
+        // Andere Erweiterung zuständig (Vorabversion ↔ normale): vor jeder Kopplung abbrechen
+        if (isOtherChannel(Array.isArray(frame.features) ? frame.features : [])) throw new Error("OTHER_CHANNEL");
         const serverPub = unb64(frame.serverPub, 65);
         const serverEph = unb64(frame.eph, 65);
         const serverNonce = unb64(frame.nonce, 16);

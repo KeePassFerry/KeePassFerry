@@ -125,6 +125,98 @@ Eine Fläche, Zeilen mit feinen Trennlinien, Symbole einheitlich 18 px (Tabler),
 .v-field__overlay {
     opacity: 0 !important;
 }
+/* Schrift überall wie in Listen und Feldzeilen: Segoe UI, Werte 13,5 px, Beschriftungen 12 px (Vuetify: Roboto bzw.
+   16 px). Gilt auch für Tooltips, Menüs und Auswahllisten, die Vuetify außerhalb von .v-application anhängt.
+   Das Suchfeld oben behält seine 14 px (SearchInput.vue). Höhen und Abstände bleiben Vuetifys "comfortable". */
+body,
+.v-overlay-container {
+    font-family: var(--ferry-font);
+}
+.v-input:not(.search) .v-field,
+.v-input:not(.search) .v-field__input,
+.v-input:not(.search) .v-field input,
+.v-input:not(.search) .v-field textarea,
+.v-select__selection-text {
+    font-family: var(--ferry-font);
+    font-size: 13.5px;
+    letter-spacing: 0;
+}
+.v-input:not(.search) .v-field-label {
+    font-family: var(--ferry-font);
+    font-size: 13.5px;
+    letter-spacing: 0;
+}
+.v-input:not(.search) .v-field-label--floating {
+    font-size: 12px;
+    color: var(--ferry-muted);
+}
+.v-messages {
+    font-size: 12px;
+    letter-spacing: 0;
+}
+/* Kästchen (v-checkbox): Beschriftung wie Feldwerte. Vuetify macht das Kästchen 1,5-mal so groß wie die Schrift
+   drumherum, in Liste und Bearbeiten-Fenster also verschieden groß: deshalb überall fest 22 px, mittig */
+.v-selection-control .v-label {
+    font-family: var(--ferry-font);
+    font-size: 13.5px;
+    letter-spacing: 0;
+    opacity: 1;
+    /* Segoe UI sitzt in der Zeile etwas tief: nachgemessen 1 px, dann steht der Text mittig zum Kästchen */
+    position: relative;
+    top: -1px;
+}
+.v-selection-control {
+    align-items: center;
+}
+.v-selection-control__input > .v-icon {
+    font-size: 22px;
+}
+/* Tooltips: klein und ruhig wie die Unterzeilen */
+.v-tooltip > .v-overlay__content {
+    font-family: var(--ferry-font);
+    font-size: 12px;
+    letter-spacing: 0;
+    padding: 5px 8px;
+    border-radius: 6px;
+}
+/* Hinweiskästen (v-alert): Schrift wie .ferry-note */
+.v-alert {
+    font-family: var(--ferry-font);
+    font-size: 13px;
+    letter-spacing: 0;
+}
+/* Knöpfe in derselben Schrift */
+.v-btn {
+    font-family: var(--ferry-font);
+}
+/* Auswahllisten (v-select): Einträge wie die Zeilen im Popup – 13,5 px, kompakt, abgerundet, gewählter Eintrag
+   in Primärfarbe statt grauem Balken */
+.v-select__content .v-list {
+    padding: 4px;
+    border-radius: 10px !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18) !important;
+}
+.v-select__content .v-list-item {
+    min-height: 34px !important;
+    padding: 0 10px !important;
+    border-radius: 7px;
+}
+.v-select__content .v-list-item-title {
+    font-family: var(--ferry-font);
+    font-size: 13.5px;
+    letter-spacing: 0;
+}
+.v-select__content .v-list-item__overlay {
+    opacity: 0 !important;
+}
+.v-select__content .v-list-item:hover {
+    background: var(--ferry-hover);
+}
+.v-select__content .v-list-item--active {
+    background: var(--ferry-tint);
+    color: rgb(var(--v-theme-primary));
+    font-weight: 600;
+}
 
 /* Hinweiszeile (z. B. "Gespeichert") */
 .ferry-note {

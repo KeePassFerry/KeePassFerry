@@ -44,9 +44,10 @@ the **first 5 characters** of it; the service answers with all known checksums t
 comparison happens on your computer. The password itself, the full checksum, usernames and addresses are never sent.
 The result (found or not) is stored in the entry in your KeePass database.
 
-**KeePass plugin: updates.** If KeePass's own update check is enabled, KeePass reads `version.txt` from GitHub to
-show whether a newer plugin version exists. The plugin downloads a new version from the GitHub release only when
-you start an update yourself (*Update now* or *Check for updates*). These requests contain no personal data beyond
+**KeePass plugin: updates.** At startup and once a day the plugin reads `version.txt` from GitHub to find out
+whether a newer version exists; you can turn this off in the KeePassFerry options (*Updates*). If KeePass's own
+update check is enabled, KeePass reads the same file. The plugin downloads a new version from the GitHub release
+only when you start an update yourself (*Update now*, *Update to version …* or *Check now*). These requests contain no personal data beyond
 what any web request contains (IP address, program name).
 
 Questions: please open an issue at <https://github.com/KeePassFerry/KeePassFerry/issues>.
@@ -79,9 +80,10 @@ Computer** verbindet. Es gibt keine Server; es werden keine Daten an die Entwick
   **erste 5 Zeichen** gesendet; der Dienst antwortet mit allen bekannten Prüfsummen, die so beginnen, verglichen wird
   auf deinem Computer. Das Passwort selbst, die vollständige Prüfsumme, Benutzernamen und Adressen werden nie gesendet.
   Das Ergebnis (gefunden oder nicht) steht im Eintrag in deiner KeePass-Datenbank.
-- **KeePass-Plugin, Updates:** Ist die Update-Prüfung von KeePass eingeschaltet, liest KeePass `version.txt` von
-  GitHub, um eine neuere Plugin-Version anzuzeigen. Eine neue Version lädt das Plugin nur, wenn du das Update selbst
-  startest („Jetzt aktualisieren“ oder „Nach Updates suchen“). Dabei werden keine persönlichen Daten übertragen,
+- **KeePass-Plugin, Updates:** Beim Start und einmal täglich liest das Plugin `version.txt` von GitHub, um zu
+  erfahren, ob es eine neuere Version gibt; abschaltbar in den KeePassFerry-Optionen („Updates“). Ist die
+  Update-Prüfung von KeePass eingeschaltet, liest KeePass dieselbe Datei. Eine neue Version lädt das Plugin nur, wenn
+  du das Update selbst startest („Jetzt aktualisieren“, „Auf Version … aktualisieren“ oder „Jetzt suchen“). Dabei werden keine persönlichen Daten übertragen,
   außer dem, was jede Webanfrage enthält (IP-Adresse, Programmkennung).
 
 Fragen bitte als Issue: <https://github.com/KeePassFerry/KeePassFerry/issues>.

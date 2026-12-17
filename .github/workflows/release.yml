@@ -28,8 +28,12 @@ jobs:
           $hostV = ([xml](Get-Content host/KeePassFerryHost/KeePassFerryHost.csproj -Raw)).Project.PropertyGroup.Version
           "package.json=$pkg AssemblyInfo=$asm Host=$hostV"
           if ($pkg -ne $asm -or $pkg -ne $hostV) { throw "Versionen stimmen nicht überein" }
-          # Update-Prüfung von KeePass liest version.txt aus main
-          if (-not (Select-String version.txt -Pattern "^KeePassFerry:$([regex]::Escape($pkg))$" -Quiet)) { throw "version.txt nennt nicht $pkg" }
+          # Update-Prüfung von KeePass liest version.txt aus main; Vorabversion: nur version-prerelease.txt nennt sie
+          $line = "^KeePassFerry:$([regex]::Escape($pkg))$"
+          $stable = Select-String version.txt -Pattern $line -Quiet
+          $pre = (Test-Path version-prerelease.txt) -and (Select-String version-prerelease.txt -Pattern $line -Quiet)
+          if (-not $stable -and -not $pre) { throw "Weder version.txt noch version-prerelease.txt nennt $pkg" }
+          "PRERELEASE=$(if ($stable) { 'false' } else { 'true' })" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           if ("${{ github.ref_type }}" -eq "tag") {
             $tag = "${{ github.ref_name }}".TrimStart("v")
             if ($tag -ne $pkg) { throw "Tag v$tag passt nicht zur Version $pkg" }
@@ -115,6 +119,24 @@ jobs:
           New-Item -ItemType Directory -Force "$out/store" | Out-Null
           Compress-Archive -Path "$ext/*" -DestinationPath "$out/store/KeePassFerry-Store-$env:VERSION.zip"
 
+      # Store-Paket für den versteckten Eintrag "KeePassFerry Prerelease" (Chrome/Edge), bei jedem Release: Wird eine
+      # Vorabversion freigegeben, ist alles schon gebaut und signiert
+      - name: Prerelease-Paket
+        shell: pwsh
+        run: |
+          Push-Location extension
+          npm run build-chrome:prerelease
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Pop-Location
+          $pre = "release/prerelease"
+          Copy-Item extension/extension $pre -Recurse
+          Get-ChildItem $pre -Recurse -Filter *.map | Remove-Item
+          $manifest = Get-Content "$pre/manifest.json" -Raw | ConvertFrom-Json
+          if ($manifest.name -ne "__MSG_extNamePrerelease__") { throw "Prerelease-Build ohne eigenen Namen" }
+          $manifest.PSObject.Properties.Remove("key")
+          $manifest | ConvertTo-Json -Depth 20 | Set-Content "$pre/manifest.json" -Encoding utf8NoBOM
+          Compress-Archive -Path "$pre/*" -DestinationPath "release/store/KeePassFerry-Prerelease-Store-$env:VERSION.zip"
+
       # Eigener Build für Firefox (Gecko-ID, Event-Page statt Service Worker); nur für addons.mozilla.org,
       # denn Firefox installiert nur von Mozilla signierte Add-ons dauerhaft
       - name: Firefox-Paket
@@ -139,29 +161,59 @@ jobs:
           $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
           & $iscc "/DAppVersion=$env:VERSION" "/DSourceDir=..\release\KeePassFerry" installer\KeePassFerry.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if (-not (Test-Path "release/KeePassFerry-Setup-$env:VERSION.exe")) { throw "Setup nicht gebaut" }
-          # Fester Name für den Link .../releases/latest/download/KeePassFerry-Setup.exe (Willkommensseite)
-          Copy-Item "release/KeePassFerry-Setup-$env:VERSION.exe" "release/KeePassFerry-Setup.exe"
+          # Nur ein Setup mit festem Namen (Links .../releases/latest/download/KeePassFerry-Setup.exe)
+          if (-not (Test-Path "release/KeePassFerry-Setup.exe")) { throw "Setup nicht gebaut" }
 
       - name: Prüfsummen
         shell: pwsh
         run: |
           $out = "release"
-          Get-ChildItem $out -File | Where-Object { $_.Extension -in ".zip", ".exe" } | ForEach-Object {
+          $lines = @(Get-ChildItem $out -File | Where-Object { $_.Extension -in ".zip", ".exe" } | ForEach-Object {
             "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
-          } | Out-File "$out/SHA256SUMS.txt" -Encoding ascii
+          })
+          # Versionszeile: Prüfsumme des Setups unter dem Namen mit Versionsnummer, ohne eigene Datei im Release.
+          # Mit der Signatur belegt sie, welche Version das Setup ist; das Update im Plugin und der
+          # Einrichtungsassistent lesen die Version daraus
+          $setupHash = (Get-FileHash "$out/KeePassFerry-Setup.exe" -Algorithm SHA256).Hash.ToLower()
+          $lines += "{0}  KeePassFerry-Setup-{1}.exe" -f $setupHash, $env:VERSION
+          $lines | Out-File "$out/SHA256SUMS.txt" -Encoding ascii
           Get-Content "$out/SHA256SUMS.txt"
 
-      - name: Versionshinweise aus CHANGELOG.md
+      # Englischer Teil von CHANGELOG.md bis "# Deutsch", deutscher Teil danach; beide brauchen "## VERSION",
+      # fehlt einer, bricht die Action ab (Aufbau wie bei KeeLiveSync)
+      - name: Versionshinweise aus CHANGELOG.md (englisch und deutsch)
         shell: pwsh
         run: |
-          $lines = Get-Content CHANGELOG.md
-          $start = ($lines | Select-String -Pattern "^## $([regex]::Escape($env:VERSION))\b").LineNumber | Select-Object -First 1
-          if (-not $start) { throw "Kein Abschnitt '## $env:VERSION' in CHANGELOG.md" }
-          $rest = $lines[$start..($lines.Count - 1)]
-          $end = ($rest | Select-String -Pattern "^## ").LineNumber | Select-Object -First 1
-          $notes = if ($end) { $rest[0..($end - 2)] } else { $rest }
+          $all = @(Get-Content CHANGELOG.md -Encoding utf8)
+          $split = ($all | Select-String -Pattern "^# Deutsch\s*$").LineNumber | Select-Object -First 1
+          if (-not $split) { throw "Kein Abschnitt '# Deutsch' in CHANGELOG.md" }
+          function Get-Section([string[]]$lines, [string]$part) {
+            $start = ($lines | Select-String -Pattern "^## $([regex]::Escape($env:VERSION))\b").LineNumber | Select-Object -First 1
+            if (-not $start) { throw "Kein Abschnitt '## $env:VERSION' im $part Teil von CHANGELOG.md" }
+            if ($start -ge $lines.Count) { throw "Abschnitt '## $env:VERSION' im $part Teil ist leer" }
+            $rest = @($lines[$start..($lines.Count - 1)])
+            $end = ($rest | Select-String -Pattern "^## |^---\s*$|^# ").LineNumber | Select-Object -First 1
+            $section = if ($end) { $rest[0..($end - 2)] } else { $rest }
+            $text = ($section -join "`n").Trim("`n")
+            if (-not $text) { throw "Abschnitt '## $env:VERSION' im $part Teil ist leer" }
+            $text
+          }
+          $en = Get-Section $all[0..($split - 2)] "englischen"
+          $de = Get-Section $all[$split..($all.Count - 1)] "deutschen"
+          $notes = @(
+            # Release-Seiten vergeben keine Sprungmarken für Überschriften: eigener Anker, GitHub macht daraus user-content-deutsch
+            "Deutsche Fassung [weiter unten](#user-content-deutsch)."
+            ""
+            $en
+            ""
+            '<a id="deutsch"></a>'
+            ""
+            "## Deutsch"
+            ""
+            $de
+          )
           $notes | Out-File release/NOTES.md -Encoding utf8
+          Get-Content release/NOTES.md
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -178,10 +230,10 @@ jobs:
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3
         with:
           draft: true
+          prerelease: ${{ env.PRERELEASE == 'true' }}
           name: KeePassFerry ${{ env.VERSION }}
           body_path: release/NOTES.md
           files: |
-            release/KeePassFerry-Setup-${{ env.VERSION }}.exe
             release/KeePassFerry-Setup.exe
             release/KeePassFerry-Plugin-${{ env.VERSION }}.zip
             release/KeePassFerry-Extension-${{ env.VERSION }}.zip

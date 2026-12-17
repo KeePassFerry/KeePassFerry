@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { LoginCandidate, matchSubmittedLogin, submittedCredentials, supersedesSubmission, usernameMatches } from "../common/submittedLogin";
+import { LoginCandidate, matchSubmittedLogin, submittedCredentials, usernameMatches } from "../common/submittedLogin";
+import { supersedesSubmission } from "../common/submissionSite";
 
 const entry = (uuid: string, username: string, password: string, dbFileName = "a.kdbx"): LoginCandidate => ({
     uuid,
@@ -111,5 +112,27 @@ describe("Mehrstufige Anmeldung", () => {
         const vorhanden = entry("1", "max@example.com", "geheim");
         expect(matchSubmittedLogin(form("erika", "geheim"), [vorhanden])).toEqual({ kind: "new" });
         expect(matchSubmittedLogin(form("max", "geheim"), [vorhanden])).toEqual({ kind: "known" });
+    });
+});
+
+// #66: Passwort mit Platzhalter (z. B. "geheim{TIMEOTP}") wird beim Ausfüllen berechnet und ändert sich von selbst
+describe("matchSubmittedLogin mit berechnetem Passwort", () => {
+    const vpn: LoginCandidate = { ...entry("v", "max@example.com", "geheim111111"), passwordComputed: true };
+
+    it("bietet kein Aktualisieren an, auch wenn der Code inzwischen ein anderer ist", () => {
+        expect(matchSubmittedLogin(form("max@example.com", "geheim222222"), [vpn])).toEqual({ kind: "known" });
+    });
+
+    it("ohne Benutzernamen im Formular zählt der ausgefüllte berechnete Eintrag als bekannt", () => {
+        expect(matchSubmittedLogin(form(null, "geheim222222"), [vpn], { uuid: "v", dbFileName: "a.kdbx" })).toEqual({ kind: "known" });
+    });
+
+    it("ein anderer Benutzer bleibt ein neues Konto", () => {
+        expect(matchSubmittedLogin(form("erika@example.com", "geheim222222"), [vpn])).toEqual({ kind: "new" });
+    });
+
+    it("Gegenprobe: ohne Kennzeichen wäre es eine Passwortänderung", () => {
+        const plain = entry("p", "max@example.com", "geheim111111");
+        expect(matchSubmittedLogin(form("max@example.com", "geheim222222"), [plain])).toEqual({ kind: "passwordChanged", entry: plain });
     });
 });

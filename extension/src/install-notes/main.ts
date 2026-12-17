@@ -1,3 +1,4 @@
+import "../common/psl";
 import { FerryLog } from "../common/Logger";
 import { configManager } from "../common/ConfigManager";
 import useStore, { FerryStore } from "../store";

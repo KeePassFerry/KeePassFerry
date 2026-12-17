@@ -40,6 +40,9 @@ export interface AddonMessage {
     fieldHintsResult?: { ids: string[]; names: string[] };
     entries?: Entry[];
     action?: Action;
+    // UpdateEntry aus dem Bearbeiten-Fenster, das danach selbst zur Liste zurückkehrt und seinen Zustand verwirft: der
+    // Hintergrund schreibt den Bearbeiten-Zustand nicht zurück (sonst öffnete ihn der veraltete Stand erneut)
+    editorResetsState?: boolean;
     selectedEntryIndex?: number;
     passwordProfiles?: PasswordProfile[];
     generatedPassword?: string;
@@ -50,6 +53,8 @@ export interface AddonMessage {
     editEntryInPopup?: { uuid: string; DBfilename: string };
     loginsFound?: boolean;
     initialState?: FerryState;
+    // Domain des Frames (Public Suffix List nur im Hintergrund)
+    pageDomain?: { host: string; domain: string };
     resetState?: FerryState;
     mutation?: Mutation;
     url?: string;
@@ -83,6 +88,8 @@ export interface AddonMessage {
     expiryNotice?: { expired: boolean; title: string; text: string };
     // ShowSavedNotice: Titel des gespeicherten Eintrags
     savedEntryTitle?: string;
+    // ShowSavedNotice nach "Speichern": die Zugangsdaten waren schon in KeePass
+    alreadySaved?: boolean;
     // FilledLoginSubmitted: Benutzername der abgeschickten Anmeldung (fehlt bei reinen Passwortseiten)
     submittedUsername?: string;
     unlocked?: boolean;
@@ -92,6 +99,8 @@ export interface AddonMessage {
         otpQrRects?: { x: number; y: number; w: number; h: number }[];
         otpQrImages?: string[];
         viewportWidth?: number;
+        // Codefeld auf der Seite: auch nicht schwarz-weiße Bilder dekodieren, Bildschirmfoto erlaubt
+        thorough?: boolean;
     };
     filledEntry?: { uuid: string; dbFileName: string };
     // Popup: welche Feldarten die Seite hat, und einzelnes Feld aus dem Popup füllen
@@ -100,6 +109,10 @@ export interface AddonMessage {
     contextField?: ContextFieldResult;
     fillKind?: PageFieldKind;
     fillValue?: string;
+    // Eigene Felder des Eintrags (#64): welche davon die Seite sichtbar hat, und eines davon füllen
+    queryTargets?: PageFieldTarget[];
+    targetsFound?: boolean[];
+    fillTarget?: PageFieldTarget;
     // Passwort-Generator per Rechtsklick in ein Eingabefeld geöffnet: "Einsetzen" anbieten bzw. ausführen
     canInsert?: boolean;
     insertGeneratedPassword?: string;
@@ -114,3 +127,8 @@ export interface ContextFieldResult {
 
 export type PageFieldKind = "username" | "password" | "otp";
 export type PageFieldKinds = Record<PageFieldKind, boolean>;
+// Feld der Seite, dem ein eigenes Feld des Eintrags zugeordnet ist (HTML id bzw. name)
+export interface PageFieldTarget {
+    id?: string;
+    name?: string;
+}

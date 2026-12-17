@@ -1,4 +1,5 @@
 import { ferry } from "./KF";
+import { beginPasskeyRequest, dropSubmissionAfterPasskey, endPasskeyRequest } from "./submissions";
 import { configManager } from "../common/ConfigManager";
 import { FerryURL } from "../common/FerryURL";
 import { FerryLog } from "../common/Logger";
@@ -139,8 +140,12 @@ async function ensureUnlocked(tabId: number, url: string): Promise<boolean> {
 }
 
 // Ergebnis jeder Passkey-Anfrage im Diagnoseprotokoll (grund: warum sie an den Browser bzw. Windows weitergeht)
-export async function preparePasskey(sender: chrome.runtime.MessageSender, kind: "create" | "get", payload: any) {
+export async function preparePasskey(port: chrome.runtime.Port, kind: "create" | "get", payload: any) {
+    const sender = port.sender;
+    if (kind === "get") beginPasskeyRequest(port);
     const res: any = await preparePasskeyRequest(sender, kind, payload);
+    // Geht an den Browser bzw. Windows: deren Ergebnis erfährt die Erweiterung nicht
+    if (res.result !== "choose") endPasskeyRequest(port);
     let seite = "";
     try {
         seite = new URL(sender.url ?? "").hostname;
@@ -284,9 +289,11 @@ async function createCandidates(ctx: PasskeyContext, frameUrl: string) {
 }
 
 // Ergebnis des Speicherns bzw. Signierens im Diagnoseprotokoll
-export async function finishPasskey(sender: chrome.runtime.MessageSender, prepareId: string, choice: any) {
+export async function finishPasskey(port: chrome.runtime.Port, prepareId: string, choice: any) {
     const kind = contexts.get(prepareId)?.kind;
-    const res: any = await finishPasskeyRequest(sender, prepareId, choice);
+    const res: any = await finishPasskeyRequest(port.sender, prepareId, choice);
+    if (kind === "get" && res.result === "ok") dropSubmissionAfterPasskey(port);
+    endPasskeyRequest(port);
     diag("hintergrund", "passkey-abschluss", {
         art: kind,
         ergebnis: res.result,
@@ -359,8 +366,9 @@ function rememberEntry(ctx: PasskeyContext, uuid: string, dbFileName: string) {
     };
 }
 
-export function cancelPasskey(prepareId: string) {
+export function cancelPasskey(port: chrome.runtime.Port, prepareId: string) {
     contexts.delete(prepareId);
+    endPasskeyRequest(port);
 }
 
 /*

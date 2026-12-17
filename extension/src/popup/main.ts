@@ -1,3 +1,4 @@
+import "../common/psl";
 import { App as VueApp, createApp, h } from "vue";
 import { createVuetify } from "vuetify";
 import App from "./App.vue";

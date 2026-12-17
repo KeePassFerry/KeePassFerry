@@ -95,12 +95,16 @@ export class EntryDto {
     hasOtp?: boolean;
     passwordLeaked?: boolean;
     passwordLeakCount?: number;
+    // Von der Datenleck-Prüfung ausgenommen ("Excluded" wie HIBP Offline Check)
+    passwordLeakExcluded?: boolean;
     // KeePassFerry-Plugin ab 1.0.15: Ablaufdatum (ISO, UTC) und geschätzter Zeitraum in Tagen
     expiryTime?: string;
     expiryIntervalDays?: number;
     // KeePassFerry-Plugin ab 1.0.44: Benutzername bzw. Passwort stammen per Feldreferenz aus diesem Eintrag (#62)
     userNameFrom?: string;
     passwordFrom?: string;
+    // KeePassFerry-Plugin ab 1.0.46: Passwort wird beim Ausfüllen berechnet (Platzhalter wie {TIMEOTP}, #66)
+    passwordComputed?: boolean;
     // Nur beim Speichern: undefined = unverändert, "never" = kein Ablauf, sonst neues Ablaufdatum
     newExpiryTime?: string;
 }
@@ -120,6 +124,8 @@ export class EntrySummaryDto {
     hasOtp?: boolean;
     passwordLeaked?: boolean;
     passwordLeakCount?: number;
+    // Von der Datenleck-Prüfung ausgenommen ("Excluded" wie HIBP Offline Check)
+    passwordLeakExcluded?: boolean;
     // KeePassFerry-Plugin ab 1.0.15
     expiryTime?: string;
 }
@@ -146,6 +152,12 @@ export class FieldDto {
     protected?: boolean;
     // FindLoginsWithoutSecrets (#56): Wert vorhanden, aber nicht mitgeschickt
     valueOmitted?: boolean;
+    // Gespeicherter Wert, wenn value aus Platzhaltern berechnet ist (#66)
+    storedValue?: string;
+    // Wert liegt in einem eigenen Stringfeld des Eintrags ("Erweitert"): angezeigt unter "Im Eintrag"
+    inString?: boolean;
+    // Speichern: mit diesem vorhandenen Stringfeld des Eintrags verknüpfen (Wert in KeePass bleibt)
+    stringName?: string;
 }
 
 export enum FormFieldTypeDTO {

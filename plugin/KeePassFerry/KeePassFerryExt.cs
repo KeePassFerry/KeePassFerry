@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -36,10 +36,11 @@ namespace KeePassFerry
         // version information
         public static readonly Version PluginVersion = new Version(2, 0, 2);
 
-        // KeePass prüft hier auf neue Plugin-Versionen (Zeile "KeePassFerry:1.2.3", wie der AssemblyTitle)
+        // KeePass prüft hier auf neue Plugin-Versionen (Zeile "KeePassFerry:1.2.3", wie der AssemblyTitle); mit
+        // "Auch Vorabversionen anbieten" in version-prerelease.txt
         public override string UpdateUrl
         {
-            get { return "https://raw.githubusercontent.com/KeePassFerry/KeePassFerry/main/version.txt"; }
+            get { return FerryUpdater.VersionUrl; }
         }
 
         private BackgroundWorker _BackgroundWorker; // used to invoke main thread from other threads
@@ -99,7 +100,8 @@ namespace KeePassFerry
 
                 // KeePass-Update-Prüfung: version.txt ist mit dem Release-Schlüssel signiert (signing/sign-version.ps1);
                 // unsignierte oder veränderte Dateien zeigt KeePass als Fehler statt einer falschen Version
-                UpdateCheckEx.SetFileSigKey(UpdateUrl, FerryReleaseKey.PublicKeyXml);
+                UpdateCheckEx.SetFileSigKey(FerryUpdater.StableVersionUrl, FerryReleaseKey.PublicKeyXml);
+                UpdateCheckEx.SetFileSigKey(FerryUpdater.PrereleaseVersionUrl, FerryReleaseKey.PublicKeyXml);
 
                 _BackgroundWorker = new BackgroundWorker();
                 _BackgroundWorker.WorkerReportsProgress = true;
@@ -153,6 +155,8 @@ namespace KeePassFerry
                 Hibp = new HibpChecker(host);
                 // Seit 1.0.17 ohne Sicherung erzeugter Passwörter: alte Einstellung entfernen
                 host.CustomConfig.SetString("KeePassFerry.BackupGeneratedPasswords", null);
+                // Seit 1.0.48 speichert KeePassFerry immer
+                host.CustomConfig.SetString("KeePassFerry.AutoSave", null);
                 try
                 {
                     _RPCServer = new NativePipeServer(RPCService, this);
@@ -201,6 +205,7 @@ Technical detail: {0}", ex.Message));
             }
             if (logger != null) logger.WriteLine("KeePassFerry startup succeeded.");
             ShowUpdateResultSoon();
+            StartUpdateCheck();
             return true; // Initialization successful
         }
 
@@ -254,9 +259,9 @@ Technical detail: {0}", ex.Message));
                     };
                     icon.BalloonTipClicked += clicked;
                     icon.ShowBalloonTip(15000, "KeePassFerry", ok
-                        ? FerryText.F("Erfolgreich aktualisiert: Version {0} → {1}. Klicken Sie hier für die Änderungen.",
+                        ? FerryText.F("Erfolgreich aktualisiert: Version {0} → {1}. Klicke hier für die Änderungen.",
                             "Updated successfully: version {0} → {1}. Click here for the changes.", from, now)
-                        : FerryText.F("Das Update wurde nicht abgeschlossen; installiert ist weiterhin Version {0}. Klicken Sie hier für das Setup.",
+                        : FerryText.F("Das Update wurde nicht abgeschlossen; installiert ist weiterhin Version {0}. Klicke hier für das Setup.",
                             "The update was not completed; version {0} is still installed. Click here for the setup.", now),
                         ok ? ToolTipIcon.Info : ToolTipIcon.Warning);
                     return;
@@ -279,11 +284,108 @@ Technical detail: {0}", ex.Message));
                 else
                 {
                     MessageService.ShowWarning(FerryText.F(
-                        "Das Update von KeePassFerry wurde nicht abgeschlossen; installiert ist weiterhin Version {0}.\n\nBitte versuchen Sie es erneut über \"KeePassFerry → Nach Updates suchen\" oder laden Sie das Setup von GitHub.",
-                        "The KeePassFerry update was not completed; version {0} is still installed.\n\nPlease try again via \"KeePassFerry → Check for updates\" or download the setup from GitHub.", now));
+                        "Das Update von KeePassFerry wurde nicht abgeschlossen; installiert ist weiterhin Version {0}.\n\nVersuche es erneut über „KeePassFerry → Optionen → Jetzt suchen“ oder lade das Setup von GitHub.",
+                        "The KeePassFerry update was not completed; version {0} is still installed.\n\nPlease try again via \"KeePassFerry → Options → Check now\" or download the setup from GitHub.", now));
                 }
             };
             timer.Start();
+        }
+
+        internal const string CheckForUpdatesConfigKey = "KeePassFerry.CheckForUpdates";
+        // Version, die schon per Benachrichtigung gemeldet wurde (danach nur noch im Menü)
+        private const string UpdateNotifiedConfigKey = "KeePassFerry.UpdateNotified";
+
+        internal bool CheckForUpdates
+        {
+            get { return _host.CustomConfig.GetBool(CheckForUpdatesConfigKey, true); }
+            set { _host.CustomConfig.SetBool(CheckForUpdatesConfigKey, value); }
+        }
+
+        private System.Windows.Forms.Timer _updateTimer;
+        private ToolStripMenuItem _updateMenuItem;
+        private string _availableVersion;
+
+        // Automatische Update-Prüfung wie bei KeeLiveSync: 20 Sekunden nach dem Start, danach einmal täglich
+        private void StartUpdateCheck()
+        {
+            _updateTimer = new System.Windows.Forms.Timer { Interval = 20000 };
+            _updateTimer.Tick += delegate
+            {
+                _updateTimer.Interval = 24 * 60 * 60 * 1000;
+                if (CheckForUpdates) CheckForUpdatesInBackground();
+            };
+            _updateTimer.Start();
+        }
+
+        private void CheckForUpdatesInBackground()
+        {
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string latest = null;
+                try
+                {
+                    latest = FerryUpdater.LatestVersion();
+                }
+                catch (Exception ex)
+                {
+                    FerryUpdater.Log("Automatic update check failed: " + ex.Message);
+                }
+                if (latest == null)
+                {
+                    FerryUpdater.Log("Automatic update check: latest version not available");
+                    return;
+                }
+                if (terminating || !FerryUpdater.IsNewer(latest, FerryUpdater.InstalledVersion)) return;
+                try
+                {
+                    _host.MainWindow.BeginInvoke((MethodInvoker)delegate { OnUpdateAvailable(latest); });
+                }
+                catch (InvalidOperationException)
+                {
+                    // KeePass wird gerade beendet
+                }
+            });
+        }
+
+        // Neue Version: Menüeintrag "Auf Version … aktualisieren" und je Version einmal eine Windows-Benachrichtigung
+        private void OnUpdateAvailable(string latest)
+        {
+            if (terminating) return;
+            _availableVersion = latest;
+            UpdateMenuText();
+            if (_host.CustomConfig.GetString(UpdateNotifiedConfigKey, "") == latest) return;
+            NotifyIcon icon = _host.MainWindow.MainNotifyIcon;
+            if (icon == null || !icon.Visible) return;
+            _host.CustomConfig.SetString(UpdateNotifiedConfigKey, latest);
+            SaveConfigSoon();
+            EventHandler clicked = null;
+            EventHandler closed = null;
+            clicked = delegate
+            {
+                icon.BalloonTipClicked -= clicked;
+                icon.BalloonTipClosed -= closed;
+                OnCheckForUpdates(null, EventArgs.Empty);
+            };
+            closed = delegate
+            {
+                icon.BalloonTipClicked -= clicked;
+                icon.BalloonTipClosed -= closed;
+            };
+            icon.BalloonTipClicked += clicked;
+            icon.BalloonTipClosed += closed;
+            icon.ShowBalloonTip(15000, "KeePassFerry", FerryText.T(
+                "Version " + latest + " ist verfügbar. Klicke hier zum Aktualisieren.",
+                "Version " + latest + " is available. Click here to update."), ToolTipIcon.Info);
+        }
+
+        private void UpdateMenuText()
+        {
+            if (_updateMenuItem == null) return;
+            bool available = _availableVersion != null && FerryUpdater.IsNewer(_availableVersion, FerryUpdater.InstalledVersion);
+            // Nur bei neuer Version sichtbar; von Hand sucht man in den Optionen („Jetzt suchen“)
+            _updateMenuItem.Visible = available;
+            if (available)
+                _updateMenuItem.Text = FerryText.F("Auf Version {0} aktualisieren …", "Update to version {0} …", _availableVersion);
         }
 
         private string GetLocalConfigLocation()
@@ -314,6 +416,11 @@ Technical detail: {0}", ex.Message));
             if (ef != null)
             {
                 ef.Shown += editEntryFormShown;
+                // Eintrag gespeichert (OK): geändertes Passwort gleich auf Datenlecks prüfen, wie HIBP Offline Check
+                ef.FormClosed += delegate
+                {
+                    if (ef.DialogResult == DialogResult.OK && Hibp != null) Hibp.Kick();
+                };
                 return;
             }
 
@@ -500,17 +607,18 @@ Technical detail: {0}", ex.Message));
                 tsmi.Image = Resources.FerryIcon64;
                 ToolStripMenuItem options = new ToolStripMenuItem(FerryText.T("Optionen …", "Options …"));
                 options.Click += OnToolsOptions;
-                ToolStripMenuItem update = new ToolStripMenuItem(FerryText.T("Nach Updates suchen …", "Check for updates …"));
-                update.Click += OnCheckForUpdates;
+                _updateMenuItem = new ToolStripMenuItem();
+                _updateMenuItem.Click += OnCheckForUpdates;
+                UpdateMenuText();
                 tsmi.DropDownItems.Add(options);
-                tsmi.DropDownItems.Add(update);
+                tsmi.DropDownItems.Add(_updateMenuItem);
                 return tsmi;
             }
 
             return null;
         }
 
-        // Menü "Nach Updates suchen": neueste Version zeigen und auf Wunsch per Setup aktualisieren
+        // „Jetzt suchen“ (Optionen) und Menü „Auf Version … aktualisieren“: neueste Version zeigen und auf Wunsch per Setup aktualisieren
         internal void OnCheckForUpdates(object sender, EventArgs e)
         {
             string latest = FerryUpdater.LatestVersion();
@@ -524,6 +632,8 @@ Technical detail: {0}", ex.Message));
             }
             if (!FerryUpdater.IsNewer(latest, installed))
             {
+                _availableVersion = null;
+                UpdateMenuText();
                 MessageBox.Show(FerryText.F("KeePassFerry {0} ist aktuell.", "KeePassFerry {0} is up to date.", installed),
                     "KeePassFerry", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
@@ -542,8 +652,10 @@ Technical detail: {0}", ex.Message));
         {
             terminating = true;
             if (_registrationTimer != null) _registrationTimer.Dispose();
+            if (_updateTimer != null) _updateTimer.Dispose();
             if (Hibp != null) Hibp.Dispose();
             FerryTempFiles.CleanUp();
+            UnlockStatus.Disconnect();
             if (_RPCServer != null)
                 _RPCServer.Stop();
             lock (_lockRPCClientManagers)
@@ -569,6 +681,18 @@ Technical detail: {0}", ex.Message));
 
             if (logger != null)
                 logger.Close();
+        }
+
+        private KeeLiveSyncStatus _unlockStatus;
+
+        /// <summary>Öffnet KeeLiveSync gerade noch Datenbanken? Nur im UI-Thread</summary>
+        internal KeeLiveSyncStatus UnlockStatus
+        {
+            get
+            {
+                return _unlockStatus ?? (_unlockStatus = new KeeLiveSyncStatus(
+                    delegate { SignalAllManagedRPCClients(Signal.ALL_DATABASES_OPENED); }));
+            }
         }
 
         private void OnKPDBSelected(object sender, EventArgs e)
@@ -608,9 +732,13 @@ Technical detail: {0}", ex.Message));
             int accuracyChanges = MatchAccuracySettings.ImportOnce(openedDb);
             if (accuracyChanges > 0 && RPCService != null)
                 RPCService.PluginDiag("plugin genauigkeit übernommen {\"aenderungen\":" + accuracyChanges + "}");
-            if (keeImported)
+            // Einmalig: frühere Freigabe genau einer Gruppe in Sperren je Gruppe/Eintrag umwandeln (gleiche Sichtbarkeit)
+            int migrated = BrowserAccess.MigrateSharedGroup(openedDb);
+            if (migrated >= 0 && RPCService != null)
+                RPCService.PluginDiag("plugin freigabe umgestellt {\"gesperrt\":" + migrated + "}");
+            if (keeImported || migrated >= 0)
             {
-                if (RPCService != null) RPCService.PluginDiag("plugin kee-import " + importSummary);
+                if (keeImported && RPCService != null) RPCService.PluginDiag("plugin kee-import " + importSummary);
                 if (!wasModified)
                     _host.MainWindow.BeginInvoke(new MethodInvoker(delegate
                     {
@@ -622,6 +750,9 @@ Technical detail: {0}", ex.Message));
             // Zwei-Faktor-Formate abgleichen (#55): Änderungen vom Handy sind gleich in KeePass (Strg+T) da; gespeichert
             // wird mit dem nächsten Speichern, das Plugin speichert dafür nicht selbst
             SyncOtpFormats(openedDb, "öffnen", true);
+
+            // Datenleck-Prüfung: alte Stempel einmalig entfernen, Geändertes prüfen (keine Prüfung ohne Anlass)
+            if (Hibp != null) Hibp.OnDatabaseOpened(openedDb);
 
             SignalAllManagedRPCClients(Signal.DATABASE_OPEN);
         }
@@ -662,12 +793,16 @@ Technical detail: {0}", ex.Message));
             // Vor dem Schreiben: in KeePass geänderte Schlüssel (OTP-Generator-Einstellungen, Eintrag bearbeiten) gehen
             // so auch als "otp" an die Apps (#55)
             SyncOtpFormats(e.Database, "speichern", false);
+            // Alte Datenleck-Stempel, die über das Zusammenführen zurückgekommen sind, gar nicht erst schreiben
+            if (Hibp != null) Hibp.OnDatabaseSaving(e.Database);
             SignalAllManagedRPCClients(Signal.DATABASE_SAVING);
         }
 
         private void OnKPDBSaved(object sender, FileSavedEventArgs e)
         {
             EnsureDBIconIsInIconCache();
+            // Datenleck-Prüfung: seit der letzten Prüfung Geändertes (auch nach dem Zusammenführen von außen)
+            if (Hibp != null && e.Success) Hibp.OnDatabaseSaved(e.Database);
             SignalAllManagedRPCClients(Signal.DATABASE_SAVED);
         }
 

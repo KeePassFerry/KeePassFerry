@@ -2,7 +2,8 @@ import { isMasked } from "../common/submittedLogin";
 import { isOtpField, markKpfFilled, setValue } from "./OtpFields";
 import { Field } from "../common/model/Field";
 import { findPasswordField, findUsernameField } from "./loginFields";
-import type { ContextFieldResult, PageFieldKind, PageFieldKinds } from "../common/AddonMessage";
+import { isVisible } from "./visibility";
+import type { ContextFieldResult, PageFieldKind, PageFieldKinds, PageFieldTarget } from "../common/AddonMessage";
 
 /*
 fieldFill.ts: Einzelnes Feld aus dem Popup füllen (Knopf "In die Seite eintragen" neben Kopieren).
@@ -58,6 +59,31 @@ export function describeContextTarget(): ContextFieldResult {
     if (isMasked(el.value)) return { problem: "masked" };
     const field = Field.fromDOM(el, el.type.toLowerCase(), el.value);
     return { field: new Field({ ...field, name: (field.name || el.placeholder || el.id).trim().slice(0, 60) }) };
+}
+
+// Eigenes Feld des Eintrags (#64): sichtbares, beschreibbares Eingabefeld mit dieser id bzw. diesem name.
+// Die id gilt vor dem name, wie beim Ausfüllen eigener Felder
+const TARGET_TAGS = "input, textarea, select";
+export function findTargetField(target: PageFieldTarget): HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement {
+    if (!target?.id && !target?.name) return null;
+    const usable = (el: Element) =>
+        (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) &&
+        !NO_TEXT_TYPES.includes((el as HTMLInputElement).type?.toLowerCase()) &&
+        !el.disabled &&
+        !(el as HTMLInputElement).readOnly &&
+        isVisible(el);
+    const candidates: Element[] = [];
+    if (target.id) candidates.push(document.getElementById(target.id));
+    if (target.name) candidates.push(...Array.from(document.getElementsByName(target.name)));
+    const el = candidates.find(c => c?.matches?.(TARGET_TAGS) && usable(c));
+    return (el as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement) ?? null;
+}
+
+export function fillTargetField(target: PageFieldTarget, value: string): boolean {
+    const el = findTargetField(target);
+    if (!el || value == null) return false;
+    setValue(el, value);
+    return true;
 }
 
 // Benutzername oder Passwort eintragen; true, wenn ein Feld gefüllt wurde

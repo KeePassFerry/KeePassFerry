@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Reflection;
 using System.Text;
@@ -36,11 +36,11 @@ namespace KeePassFerry
         {
             get
             {
-                if (!AllowDevExtension) return StoreChromiumOrigins;
-                var all = new string[StoreChromiumOrigins.Length + 1];
-                StoreChromiumOrigins.CopyTo(all, 0);
-                all[all.Length - 1] = DevChromiumOrigin;
-                return all;
+                // Normale und Prerelease-Einträge der Stores; welche sich verbinden darf, regelt der Kanal (FerryClientConnection)
+                var all = new System.Collections.Generic.List<string>(StoreChromiumOrigins);
+                all.AddRange(PrereleaseExtension.Origins);
+                if (AllowDevExtension) all.Add(DevChromiumOrigin);
+                return all.ToArray();
             }
         }
 

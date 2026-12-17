@@ -1,7 +1,7 @@
 /* eslint-disable camelcase */
 import fs from "fs-extra";
 import type PkgType from "../package.json";
-import { isBeta, isDev, isChrome, port, r } from "../scripts/utils";
+import { isPrerelease, isDev, isChrome, port, r } from "../scripts/utils";
 
 type Manifest = chrome.runtime.Manifest;
 
@@ -17,7 +17,7 @@ export async function getManifest() {
     const manifest: Manifest = {
         manifest_version: 3,
         // Übersetzbar (_locales), damit Browser und Store Name und Beschreibung je Sprache zeigen
-        name: "__MSG_extName__",
+        name: isPrerelease ? "__MSG_extNamePrerelease__" : "__MSG_extName__",
         version: pkg.version,
         description: "__MSG_extDescription__",
         default_locale: "en",
@@ -151,8 +151,8 @@ export async function getManifest() {
         minimum_chrome_version: "123"
     };
 
-    if (isBeta) {
-        manifest.version_name += " beta";
+    if (isPrerelease) {
+        manifest.version_name += " prerelease";
     }
 
     if (isChrome) {

@@ -48,7 +48,9 @@ export function withStandardFields(fields: Field[]): Field[] {
 
 // Vorhandenen Eintrag mit gerade abgeschickten Anmeldedaten derselben Website bearbeiten (Passwort geändert):
 // Felder und Adressen übernehmen, den Titel des Eintrags aber behalten (die Seite heißt meist anders als der Eintrag)
+// Bearbeitet und gespeichert wird der gespeicherte Wert berechneter Felder, nicht der berechnete (#66)
 export function supplementExistingEntry(entry: Entry, saveState: SaveState, urls: string[]) {
     const sd = saveState.submittedData;
-    return supplementEntryState(entry, sd ? { ...saveState, submittedData: { ...sd, title: entry.title } } : saveState, urls);
+    const stored = Entry.withStoredValues(entry);
+    return supplementEntryState(stored, sd ? { ...saveState, submittedData: { ...sd, title: stored.title } } : saveState, urls);
 }

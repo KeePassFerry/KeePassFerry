@@ -4,6 +4,7 @@ import { FerryLog } from "../common/Logger";
 import { ferry } from "./KF";
 import { Entry } from "../common/model/Entry";
 import { startFieldSave, startSelectionSave } from "./selectionSave";
+import { readOtpQrOnRequest } from "./otpSetup";
 import { fieldHasValue } from "../common/secrets";
 
 /*
@@ -24,6 +25,7 @@ const PAGES = ["http://*/*", "https://*/*"];
 const EXTRAS_REFRESH_MS = 10 * 1000;
 const ADD_SELECTION_ID = "kf-add-selection";
 const ADD_FIELD_ID = "kf-add-field";
+const READ_QR_ID = "kf-read-qr";
 
 export class KFCommands {
     private contextMenuUpdateLock = false;
@@ -93,6 +95,9 @@ export class KFCommands {
                 case ADD_FIELD_ID:
                     startFieldSave(tab, info.frameId);
                     break;
+                case READ_QR_ID:
+                    readOtpQrOnRequest(tab, info.mediaType === "image" ? info.srcUrl : undefined);
+                    break;
             }
             const menuAction = this.menuActions.get(id);
             if (menuAction) this.runMenuAction(menuAction, tab?.id ?? ferry.foregroundTabId, info.frameId);
@@ -114,7 +119,7 @@ export class KFCommands {
                 const found: Entry[] = (await ferry.findLogins(null, null, a.uuid, a.dbFileName, null, null)) ?? [];
                 value = Entry.getPasswordField(found.find(e => e.uuid === a.uuid))?.value ?? null;
             }
-            else value = await ferry.rpc.getEntryFieldValue(a.uuid, a.dbFileName, a.name);
+            else value = await ferry.rpc.getEntryFieldValue(a.uuid, a.dbFileName, a.name, true);
         } catch (e) {
             FerryLog.warn("Context menu value failed: " + e);
         }
@@ -287,6 +292,13 @@ export class KFCommands {
                     id: ADD_FIELD_ID,
                     title: $STR("ferry_menu_add_field"),
                     contexts: ["editable", "password"] as any,
+                    documentUrlPatterns: PAGES
+                });
+                // QR-Code einer Zwei-Faktor-Einrichtung von Hand übernehmen (Bild, Canvas oder SVG der Seite)
+                chrome.contextMenus.create({
+                    id: READ_QR_ID,
+                    title: $STR("ferry_menu_read_qr"),
+                    contexts: ["image", "page", "frame"],
                     documentUrlPatterns: PAGES
                 });
             }

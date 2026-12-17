@@ -4,7 +4,7 @@
              mit "Speichern", danach kommt der Schlüssel hinein -->
         <div v-if="editing" class="ferry-shell">
             <main class="ferry-body">
-                <Save1stParty :create-on-save="createOnSave" @cancel-clicked="cancelEditor" @saved-additions-only="resetSaveState" />
+                <Save1stParty :create-on-save="createOnSave" @cancel-clicked="cancelEditor" @saved-additions-only="editorSaved" />
             </main>
         </div>
         <v-main v-else>
@@ -312,6 +312,12 @@ export default {
             updated.additionDraft = null;
             this.updateSaveState(updated);
         },
+        // Gespeichert: Popup schließen wie bisher (das Bearbeiten-Fenster schließt seit der Rückkehr zur Liste nicht
+        // mehr selbst; ohne window.close bliebe ein leeres Fenster stehen)
+        editorSaved: function () {
+            this.resetSaveState();
+            this.$nextTick(() => window.close());
+        },
         // Abbrechen im Bearbeiten-Fenster: zurück zur Auswahl, der gefundene Schlüssel bleibt vorgemerkt
         cancelEditor: function () {
             this.resetSaveState();
@@ -361,7 +367,7 @@ export default {
     display: flex;
     flex-direction: column;
     padding: 16px 16px 14px;
-    font-family: "Segoe UI", system-ui, sans-serif;
+    font-family: var(--ferry-font);
 }
 .otp-done {
     width: 400px;
@@ -369,7 +375,7 @@ export default {
     align-items: center;
     gap: 12px;
     padding: 16px 18px;
-    font-family: "Segoe UI", system-ui, sans-serif;
+    font-family: var(--ferry-font);
 }
 .done-icon {
     flex: none;
@@ -391,7 +397,8 @@ export default {
     height: 36px;
 }
 .ferry-sheet-title {
-    font-size: 16px;
+    /* wie .ferry-pagehead-title */
+    font-size: 14.5px;
     font-weight: 600;
 }
 .subtitle {

@@ -28,10 +28,29 @@ namespace KeePassFerry
             PwDatabase db = SelectDatabase(dbFileName);
             if (db == null) return null;
 
-            PwEntry entry = GetRootPwGroup(db).FindEntry(new PwUuid(MemUtil.HexStringToByteArray(uuid)), true);
+            PwEntry entry = BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)));
             if (entry == null || !Totp.HasTotp(entry)) return null;
 
             return Totp.Compute(entry, db, DateTime.UtcNow);
+        }
+
+        /// <summary>
+        /// Zwei-Faktor-Schlüssel eines Eintrags als otpauth-URI, nur zum Bearbeiten (Stift an der Zeile im
+        /// Bearbeiten-Fenster, wie geschützte Felder auf Abruf): aus "otp" oder aus den KeePass-Feldern TimeOtp-*.
+        /// null ohne Schlüssel.
+        /// </summary>
+        [JsonRpcMethod]
+        public string GetEntryOtpUri(string uuid, string dbFileName)
+        {
+            if (!EnsureDBisOpen()) return null;
+            PwDatabase db;
+            PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
+            if (entry == null) return null;
+            string uri = entry.Strings.ReadSafe(Totp.OtpField).Trim();
+            if (uri.StartsWith("otpauth://", StringComparison.OrdinalIgnoreCase)) return uri;
+            var native = OtpSync.FromNative(entry.Strings);
+            if (native == null) return null;
+            return OtpSync.BuildUri(native, entry.Strings.ReadSafe(PwDefs.TitleField), entry.Strings.ReadSafe(PwDefs.UserNameField));
         }
 
         /// <summary>
@@ -54,7 +73,7 @@ namespace KeePassFerry
             PwDatabase db = SelectDatabase(dbFileName);
             PwEntry entry = (db == null || string.IsNullOrEmpty(uuid))
                 ? null
-                : GetRootPwGroup(db).FindEntry(new PwUuid(MemUtil.HexStringToByteArray(uuid)), true);
+                : BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)));
             if (entry == null)
                 return new SetTotpResult { status = "notfound" };
 
@@ -84,7 +103,7 @@ namespace KeePassFerry
         /// <summary>
         /// Plugin per Setup aktualisieren (Knopf "Jetzt aktualisieren" in der Erweiterung). Prüft nur kurz, ob es eine
         /// neuere Version gibt, und antwortet sofort. Download, Signaturprüfung und Setup-Start laufen danach in KeePass
-        /// (UI-Thread, wie "Nach Updates suchen"), damit dieser Kanal nicht blockiert; Fehler meldet KeePass selbst.
+        /// (UI-Thread, wie „Jetzt suchen“ in den Optionen), damit dieser Kanal nicht blockiert; Fehler meldet KeePass selbst.
         /// Ergebnis: "started", "uptodate" oder "download_failed".
         /// </summary>
         [JsonRpcMethod]
@@ -104,56 +123,6 @@ namespace KeePassFerry
         private const int MaxEntryTextLength = 64 * 1024;
 
         /// <summary>
-        /// Fügt dem Eintrag die Adresse einer Seite als weitere URL hinzu (Popup: Suchtreffer passt nicht zur Seite,
-        /// "Adresse hinzufügen und ausfüllen", #61). Gespeichert wird nur Schema, Host und Port. Der alte Stand wandert in
-        /// die Chronik. true, wenn die Adresse danach im Eintrag steht (auch, wenn sie schon da war).
-        /// </summary>
-        [JsonRpcMethod]
-        public bool AddEntryUrl(string uuid, string dbFileName, string url)
-        {
-            if (!EnsureDBisOpen()) return false;
-            PwDatabase db;
-            PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
-            if (entry == null || IsDatabaseReadOnly(db)) return false;
-            bool changed;
-            if (!AddPageUrl(entry, db, url, out changed)) return false;
-            if (changed) _host.MainWindow.BeginInvoke(new dlgSaveDB(saveDB), db);
-            return true;
-        }
-
-        // Adresse (nur Schema, Host, Port) als Haupt-URL, falls leer, sonst als weitere URL; false bei ungültiger Adresse
-        internal static bool AddPageUrl(PwEntry entry, PwDatabase db, string url, out bool changed)
-        {
-            changed = false;
-            if (string.IsNullOrEmpty(url) || url.Length > 2048) return false;
-            Uri uri;
-            if (!Uri.TryCreate(url, UriKind.Absolute, out uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
-                return false;
-            string origin = uri.GetLeftPart(UriPartial.Authority) + "/";
-
-            string primary = entry.Strings.ReadSafe(PwDefs.UrlField);
-            EntryConfigv2 conf = entry.GetFerryConfigNormalised(MatchAccuracySettings.Default);
-            List<string> additional = Extensions.AllAdditionalUrls(entry.Strings, conf);
-            if (string.Equals(primary, origin, StringComparison.OrdinalIgnoreCase)
-                || additional.Exists(u => string.Equals(u, origin, StringComparison.OrdinalIgnoreCase)))
-                return true;
-
-            entry.CreateBackup(db);
-            if (string.IsNullOrWhiteSpace(primary))
-            {
-                entry.Strings.Set(PwDefs.UrlField, new ProtectedString(db.MemoryProtection.ProtectUrl, origin));
-            }
-            else
-            {
-                additional.Add(origin);
-                Extensions.SetAdditionalUrls(entry.Strings, additional);
-            }
-            entry.Touch(true);
-            changed = true;
-            return true;
-        }
-
-        /// <summary>
         /// Legt ein Textfeld im Eintrag an (z. B. Wiederherstellungscode) oder hängt den Text an die Notizen an.
         /// Vorhandene Felder werden nicht überschrieben: ein belegter Name bekommt eine Nummer ("Name (2)").
         /// Vorher wandert der alte Stand in die Eintragshistorie. Gibt den Feldnamen zurück ("Notes" bei Notizen) oder null.
@@ -167,7 +136,7 @@ namespace KeePassFerry
 
             PwDatabase db = SelectDatabase(dbFileName);
             if (db == null) return null;
-            PwEntry entry = GetRootPwGroup(db).FindEntry(new PwUuid(MemUtil.HexStringToByteArray(uuid)), true);
+            PwEntry entry = BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)));
             if (entry == null) return null;
 
             string name;
@@ -207,23 +176,26 @@ namespace KeePassFerry
             PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
             if (entry == null) return null;
 
-            // Stringfelder, auf die ein Formularfeld verweist: Die Erweiterung zeigt sie schon bei den Feldern zum Ausfüllen
-            var linked = new System.Collections.Generic.HashSet<string>();
-            EntryConfigv2 conf = entry.GetFerryConfigNormalised(MatchAccuracySettings.Default);
-            if (conf != null && conf.Fields != null)
-                foreach (Field f in conf.Fields)
-                    if (f != null && !string.IsNullOrEmpty(f.ValuePath) && f.ValuePath != ".") linked.Add(f.ValuePath);
+            var linked = PageFieldsByString(entry.GetFerryConfigNormalised(MatchAccuracySettings.Default));
 
             var fields = new System.Collections.Generic.List<EntryExtraField>();
             foreach (var kv in entry.Strings)
             {
                 if (IsReservedStringName(kv.Key)) continue;
+                string value = kv.Value.IsProtected ? null : kv.Value.ReadString();
+                Field pageField;
+                string fieldId = null, fieldName = null;
+                if (linked.TryGetValue(kv.Key, out pageField)) FieldTarget(pageField, out fieldId, out fieldName);
                 fields.Add(new EntryExtraField
                 {
                     name = kv.Key,
                     isProtected = kv.Value.IsProtected,
-                    value = kv.Value.IsProtected ? null : kv.Value.ReadString(),
-                    linked = linked.Contains(kv.Key)
+                    value = value,
+                    // Aus Platzhaltern berechnet (#66): angezeigt wird der berechnete Wert, bearbeitet der gespeicherte
+                    computedValue = value != null && References.IsComputed(entry, value, db) ? References.Resolve(entry, value, db) : null,
+                    linked = pageField != null,
+                    fieldId = fieldId,
+                    fieldName = fieldName
                 });
             }
             var attachments = new System.Collections.Generic.List<EntryExtraAttachment>();
@@ -233,7 +205,12 @@ namespace KeePassFerry
             {
                 fields = fields.ToArray(),
                 attachments = attachments.ToArray(),
-                notes = entry.Strings.ReadSafe(PwDefs.NotesField)
+                notes = entry.Strings.ReadSafe(PwDefs.NotesField),
+                hasOtp = HasOtp(entry),
+                passkey = entry.Strings.Exists(FieldCredentialId)
+                    ? (entry.Strings.ReadSafe(FieldPasskeyUsername) + " · " + entry.Strings.ReadSafe(FieldRelyingParty)).Trim(' ', '·')
+                    : null,
+                historyKept = KeepsHistory(db)
             };
         }
 
@@ -289,56 +266,19 @@ namespace KeePassFerry
         }
 
         /// <summary>
-        /// Öffnet die Notizen als Textdatei im Standard-Editor (temporäre Kopie wie bei Anhängen, FerryTempFiles).
-        /// fileName kommt aus der Erweiterung (übersetzt), die Endung ist immer .txt.
+        /// Wert eines eigenen Felds, auch eines geschützten (Auge im Browser); null bei Standard- und internen Feldern.
+        /// resolved: zum Ausfüllen und Kopieren mit aufgelösten Platzhaltern (#66), sonst der gespeicherte Wert zum Bearbeiten
         /// </summary>
         [JsonRpcMethod]
-        public bool OpenEntryNotesExternally(string uuid, string dbFileName, string fileName)
-        {
-            if (!EnsureDBisOpen()) return false;
-            PwDatabase db;
-            PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
-            if (entry == null) return false;
-            string notes = entry.Strings.ReadSafe(PwDefs.NotesField);
-            if (notes.Length == 0) return false;
-
-            // Titel enthalten oft Punkte ("mailferry.de") oder Schrägstriche: nicht als Pfad/Endung deuten
-            string name = (fileName ?? "").Replace('/', '-').Replace('\\', '-').Trim();
-            if (name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)) name = name.Substring(0, name.Length - 4);
-            if (name.Length > 100) name = name.Substring(0, 100).Trim();
-            if (name.Length == 0) name = "Notes";
-            // Mit BOM, damit jeder Editor Umlaute richtig erkennt; Zeilenenden wie unter Windows
-            byte[] data = new System.Text.UTF8Encoding(true).GetPreamble();
-            byte[] text = System.Text.Encoding.UTF8.GetBytes(notes.Replace("\r\n", "\n").Replace("\n", "\r\n"));
-            byte[] all = new byte[data.Length + text.Length];
-            Buffer.BlockCopy(data, 0, all, 0, data.Length);
-            Buffer.BlockCopy(text, 0, all, data.Length, text.Length);
-            try
-            {
-                FerryTempFiles.Open(name + ".txt", all);
-                return true;
-            }
-            catch (Exception)
-            {
-                return false;
-            }
-            finally
-            {
-                MemUtil.ZeroByteArray(text);
-                MemUtil.ZeroByteArray(all);
-            }
-        }
-
-        /// <summary>Wert eines eigenen Felds, auch eines geschützten (Auge im Browser); null bei Standard- und internen Feldern</summary>
-        [JsonRpcMethod]
-        public string GetEntryFieldValue(string uuid, string dbFileName, string name)
+        public string GetEntryFieldValue(string uuid, string dbFileName, string name, bool resolved)
         {
             if (!EnsureDBisOpen() || string.IsNullOrEmpty(name) || IsReservedStringName(name)) return null;
             PwDatabase db;
             PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
             if (entry == null) return null;
             var value = entry.Strings.Get(name);
-            return value == null ? null : value.ReadString();
+            if (value == null) return null;
+            return resolved ? References.Resolve(entry, value.ReadString(), db) : value.ReadString();
         }
 
         /// <summary>
@@ -398,8 +338,63 @@ namespace KeePassFerry
         }
 
         /// <summary>
-        /// Entfernt ein eigenes Textfeld (kind "field"), einen Anhang (kind "attachment") oder leert die Notizen (kind "notes").
-        /// Vorher wandert der alte Stand in die Eintragshistorie. Standard- und interne Felder bleiben unberührt.
+        /// Benennt ein vorhandenes eigenes Feld um; Formularfelder, die ihren Wert daraus holen ("Wert aus"), zeigen auf den
+        /// neuen Namen. Vorher wandert der alte Stand in die Eintragshistorie. Standard- und interne Felder bleiben unberührt,
+        /// ein schon vorhandener Name wird nicht überschrieben.
+        /// </summary>
+        [JsonRpcMethod]
+        public bool RenameEntryField(string uuid, string dbFileName, string name, string newName)
+        {
+            if (!EnsureDBisOpen()) return false;
+            PwDatabase db;
+            PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
+            if (entry == null) return false;
+            if (!RenameString(entry, name, newName, db)) return false;
+            entry.Touch(true);
+            _host.MainWindow.BeginInvoke(new dlgSaveDB(saveDB), db);
+            return true;
+        }
+
+        /// <summary>Entfernt ein eigenes Feld samt der Formularfelder, die ihren Wert daraus holen ("Wert aus").</summary>
+        internal static void RemoveString(PwEntry entry, string name)
+        {
+            entry.Strings.Remove(name);
+            var conf = entry.GetFerryConfigNormalised(MatchAccuracySettings.Default);
+            if (conf == null || conf.Fields == null || !conf.Fields.Any(f => f != null && f.ValuePath == name)) return;
+            conf.Fields = conf.Fields.Where(f => f == null || f.ValuePath != name).ToArray();
+            entry.SetFerryConfig(conf);
+        }
+
+        internal static bool RenameString(PwEntry entry, string name, string newName, PwDatabase db)
+        {
+            newName = (newName ?? "").Trim();
+            if (string.IsNullOrEmpty(name) || newName.Length == 0 || name == newName) return false;
+            if (IsReservedStringName(name) || IsReservedStringName(newName)) return false;
+            ProtectedString old = entry.Strings.Get(name);
+            if (old == null || entry.Strings.GetKeys().Any(k => k.Equals(newName, StringComparison.OrdinalIgnoreCase)
+                && !k.Equals(name, StringComparison.OrdinalIgnoreCase))) return false;
+
+            if (db != null) entry.CreateBackup(db);
+            entry.Strings.Remove(name);
+            entry.Strings.Set(newName, old);
+            var conf = entry.GetFerryConfigNormalised(MatchAccuracySettings.Default);
+            if (conf != null && conf.Fields != null && conf.Fields.Any(f => f != null && f.ValuePath == name))
+            {
+                foreach (Field f in conf.Fields)
+                {
+                    if (f == null || f.ValuePath != name) continue;
+                    f.ValuePath = newName;
+                    if (f.Name == name) f.Name = newName;
+                }
+                entry.SetFerryConfig(conf);
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Entfernt ein eigenes Textfeld (kind "field"), einen Anhang (kind "attachment"), den Zwei-Faktor-Schlüssel (kind "otp")
+        /// oder den Passkey (kind "passkey") oder leert die Notizen (kind "notes"). Vorher wandert der alte Stand in die
+        /// Eintragshistorie; "otp" und "passkey" nur, wenn die Datenbank sie behält (KeepsHistory). Standard- und interne Felder bleiben unberührt.
         /// </summary>
         [JsonRpcMethod]
         public bool RemoveEntryExtra(string uuid, string dbFileName, string kind, string name)
@@ -413,7 +408,7 @@ namespace KeePassFerry
             {
                 if (IsReservedStringName(name) || !entry.Strings.Exists(name)) return false;
                 entry.CreateBackup(db);
-                entry.Strings.Remove(name);
+                RemoveString(entry, name);
             }
             else if (kind == "attachment")
             {
@@ -426,6 +421,19 @@ namespace KeePassFerry
                 if (entry.Strings.ReadSafe(PwDefs.NotesField).Length == 0) return false;
                 entry.CreateBackup(db);
                 entry.Strings.Set(PwDefs.NotesField, new ProtectedString(db.MemoryProtection.ProtectNotes, ""));
+            }
+            else if (kind == "otp" || kind == "passkey")
+            {
+                // Zwei-Faktor-Schlüssel und Passkey lassen sich nicht neu erzeugen: nur mit Eintragshistorie entfernbar
+                if (!KeepsHistory(db)) return false;
+                var names = new System.Collections.Generic.List<string>();
+                foreach (var kv in entry.Strings)
+                    if (kind == "otp" ? IsOtpStringName(kv.Key) : kv.Key.StartsWith("KPEX_PASSKEY_", StringComparison.Ordinal))
+                        names.Add(kv.Key);
+                if (names.Count == 0) return false;
+                entry.CreateBackup(db);
+                foreach (string n in names) entry.Strings.Remove(n);
+                if (kind == "otp") entry.CustomData.Remove(OtpSync.SyncedKey);
             }
             else return false;
 
@@ -471,6 +479,29 @@ namespace KeePassFerry
             hibp.SetEnabledState(enabled);
             if (enabled) _host.MainWindow.BeginInvoke(new Action(hibp.Kick));
             return enabled;
+        }
+
+        /// <summary>
+        /// Eintrag von der Datenleck-Prüfung ausnehmen (true) bzw. wieder prüfen (false); im Feld wie HIBP Offline Check
+        /// ("Excluded"). Eine bewusste Änderung: gespeichert wie andere Änderungen aus dem Browser, Änderungsdatum bleibt.
+        /// Ergebnis: "ok", "notfound" oder "disabled" (Prüfung für diese Datenbank aus)
+        /// </summary>
+        [JsonRpcMethod]
+        public string SetHibpExcluded(string uuid, string dbFileName, bool excluded)
+        {
+            if (!EnsureDBisOpen()) return "notfound";
+            HibpChecker hibp = _keePassRpcPlugin.Hibp;
+            PwDatabase db;
+            PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
+            if (entry == null || IsDatabaseReadOnly(db)) return "notfound";
+            if (hibp == null || !hibp.Enabled || !hibp.IsDatabaseEnabled(db, false)) return "disabled";
+            _host.MainWindow.Invoke(new Action(delegate
+            {
+                hibp.SetExcluded(db, entry, excluded);
+                _host.MainWindow.RefreshEntriesList();
+                saveDB(db);
+            }));
+            return "ok";
         }
 
         /// <summary>Abgelaufene Einträge ausblenden (true) oder nur daran erinnern (false); gespeichert in KeePass</summary>
@@ -559,7 +590,7 @@ namespace KeePassFerry
         }
 
         /// <summary>
-        /// Merkmale für die Tipps der Erweiterung (keine Inhalte): KeePassWinHello geladen, irgendein Eintrag mit
+        /// Merkmale für die Tipps der Erweiterung (keine Inhalte): KeePassWinHello bzw. KeeLiveSync geladen, irgendein Eintrag mit
         /// Einmalcode in den geöffneten Datenbanken, Passwortprüfung eingeschaltet
         /// </summary>
         [JsonRpcMethod]
@@ -567,8 +598,13 @@ namespace KeePassFerry
         {
             var result = new Jayrock.Json.JsonObject();
             bool winHello = false;
+            bool keeLiveSync = false;
             foreach (System.Reflection.Assembly a in AppDomain.CurrentDomain.GetAssemblies())
-                if (a.GetName().Name.IndexOf("WinHello", StringComparison.OrdinalIgnoreCase) >= 0) { winHello = true; break; }
+            {
+                string name = a.GetName().Name;
+                if (name.IndexOf("WinHello", StringComparison.OrdinalIgnoreCase) >= 0) winHello = true;
+                if (string.Equals(name, "KeeLiveSync", StringComparison.OrdinalIgnoreCase)) keeLiveSync = true;
+            }
             bool anyOtp = false;
             bool anyPasskey = false;
             foreach (PwDatabase db in _host.MainWindow.DocumentManager.GetOpenDatabases())
@@ -582,6 +618,7 @@ namespace KeePassFerry
                 if (anyOtp && anyPasskey) break;
             }
             result["winHello"] = winHello;
+            result["keeLiveSync"] = keeLiveSync;
             result["anyOtp"] = anyOtp;
             result["anyPasskey"] = anyPasskey;
             result["hibpCheck"] = GetHibpCheck();
@@ -597,7 +634,7 @@ namespace KeePassFerry
         {
             db = SelectDatabase(dbFileName);
             if (db == null || string.IsNullOrEmpty(uuid)) return null;
-            return GetRootPwGroup(db).FindEntry(new PwUuid(MemUtil.HexStringToByteArray(uuid)), true);
+            return BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)));
         }
 
         // Feldname ohne Steuerzeichen, höchstens 64 Zeichen; Standard- und interne Felder sind tabu
@@ -609,6 +646,30 @@ namespace KeePassFerry
             string name = sb.ToString().Trim();
             if (name.Length > 64) name = name.Substring(0, 64).Trim();
             return name.Length == 0 ? "Notiz" : name;
+        }
+
+        /// <summary>Zwei-Faktor-Felder: otp (KeePassXC), TimeOtp-* und HmacOtp-* (KeePass 2.47+)</summary>
+        internal static bool IsOtpStringName(string name)
+        {
+            return name.Equals(Totp.OtpField, StringComparison.OrdinalIgnoreCase)
+                || name.StartsWith("TimeOtp-", StringComparison.OrdinalIgnoreCase)
+                || name.StartsWith("HmacOtp-", StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static bool HasOtp(PwEntry entry)
+        {
+            foreach (var kv in entry.Strings)
+                if (IsOtpStringName(kv.Key)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Die Datenbank behält alte Stände von Einträgen (Wartung: Chronik-Anzahl bzw. -Größe nicht 0); KeePass löscht
+        /// sonst den gerade angelegten Stand sofort wieder (PwEntry.MaintainBackups)
+        /// </summary>
+        internal static bool KeepsHistory(PwDatabase db)
+        {
+            return db.HistoryMaxItems != 0 && db.HistoryMaxSize != 0;
         }
 
         internal static bool IsReservedStringName(string name)
@@ -634,6 +695,7 @@ namespace KeePassFerry
             if (fields == null) return;
             foreach (Field field in fields)
             {
+                if (LinkToExistingString(entry, field, db)) continue;
                 if (field.ValuePath != "." || string.IsNullOrEmpty(field.Value)) continue;
                 if (field.Type != FieldType.Text && field.Type != FieldType.Password) continue;
 
@@ -648,6 +710,32 @@ namespace KeePassFerry
                 field.ValuePath = name;
                 field.Value = null;
             }
+        }
+
+        /// <summary>
+        /// Feld der Seite, das die Erweiterung mit einem vorhandenen Stringfeld verknüpft ("Wert aus"): ValuePath ist der
+        /// Name, Value der Wert der Seite. Wie bei einem wiedererkannten Feld bekommt das Stringfeld den Wert der Seite (Schutz
+        /// bleibt, Referenz schreibt ins Original); ein leerer Wert ändert nichts. Gibt es das Stringfeld nicht (mehr), wird
+        /// das Feld wie ein neues behandelt.
+        /// </summary>
+        private static bool LinkToExistingString(PwEntry entry, Field field, PwDatabase db)
+        {
+            if (field.Value == null || string.IsNullOrEmpty(field.ValuePath) || field.ValuePath == "." || PwDefs.IsStandardField(field.ValuePath))
+                return false;
+            if (field.Type != FieldType.Text && field.Type != FieldType.Password) return false;
+            string name = field.ValuePath;
+            if (IsReservedStringName(name) || !entry.Strings.Exists(name))
+            {
+                field.ValuePath = ".";
+                return false;
+            }
+            bool protect = entry.Strings.Get(name).IsProtected;
+            if (field.Value.Length > 0 && entry.Strings.ReadSafe(name) != field.Value
+                && !(db != null && References.WriteThrough(entry, name, field.Value, db, protect)))
+                entry.Strings.Set(name, new ProtectedString(protect, field.Value));
+            field.Name = name;
+            field.Value = null;
+            return true;
         }
 
         private static void MoveNewEntryFieldsToStrings(PwEntry entry)
@@ -670,6 +758,20 @@ namespace KeePassFerry
             return null;
         }
 
+        /// <summary>
+        /// Stringfelder unter "Erweitert", denen ein Feld der Seite zugeordnet ist, mit diesem Feld. An dessen Kennung
+        /// (id/name) zeigt die Erweiterung "In die Seite eintragen" (#64).
+        /// </summary>
+        internal static System.Collections.Generic.Dictionary<string, Field> PageFieldsByString(EntryConfigv2 conf)
+        {
+            var linked = new System.Collections.Generic.Dictionary<string, Field>();
+            if (conf == null || conf.Fields == null) return linked;
+            foreach (Field f in conf.Fields)
+                if (f != null && !string.IsNullOrEmpty(f.ValuePath) && f.ValuePath != "." && !linked.ContainsKey(f.ValuePath))
+                    linked.Add(f.ValuePath, f);
+            return linked;
+        }
+
         private static bool SameFieldTarget(Field a, Field b)
         {
             string aId, aName, bId, bName;
@@ -678,7 +780,7 @@ namespace KeePassFerry
             return (!string.IsNullOrEmpty(aId) && aId == bId) || (!string.IsNullOrEmpty(aName) && aName == bName);
         }
 
-        private static void FieldTarget(Field field, out string id, out string name)
+        internal static void FieldTarget(Field field, out string id, out string name)
         {
             id = null;
             name = null;
@@ -734,7 +836,7 @@ namespace KeePassFerry
 
             PwDatabase db = SelectDatabase(dbFileName);
             if (db == null) return null;
-            PwEntry entry = GetRootPwGroup(db).FindEntry(new PwUuid(MemUtil.HexStringToByteArray(uuid)), true);
+            PwEntry entry = BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)));
             if (entry == null) return null;
 
             string name = UniqueAttachmentName(entry, SafeFileName(fileName, extension));
@@ -969,6 +1071,48 @@ namespace KeePassFerry
             return state;
         }
 
+        // Namen der zuletzt offenen Datenbanken (Pfad → Name): in der gesperrten Datei ist der Name verschlüsselt
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _databaseNames =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, string>();
+
+        /// <summary>
+        /// Gesperrte Datenbanken (Tabs) für die Liste im Popup: fileName und name (leer, wenn seit dem Start von
+        /// KeePass noch nicht geöffnet)
+        /// </summary>
+        [JsonRpcMethod]
+        public Jayrock.Json.JsonArray GetLockedDatabases()
+        {
+            var mw = _host.MainWindow;
+            var result = new Jayrock.Json.JsonArray();
+            mw.Invoke((System.Windows.Forms.MethodInvoker)delegate
+            {
+                foreach (KeePass.UI.PwDocument doc in mw.DocumentManager.Documents)
+                {
+                    if (!mw.IsFileLocked(doc)) continue;
+                    string path = doc.LockedIoc.Path;
+                    string name;
+                    if (!_databaseNames.TryGetValue(path, out name)) name = "";
+                    result.Add(new Jayrock.Json.JsonObject { { "fileName", path }, { "name", name } });
+                }
+            });
+            return result;
+        }
+
+        /// <summary>
+        /// "opening" (KeeLiveSync öffnet noch Datenbanken, danach Signal ALL_DATABASES_OPENED), "done" oder
+        /// "unknown" (KeeLiveSync fehlt oder meldet es nicht)
+        /// </summary>
+        [JsonRpcMethod]
+        public string GetUnlockStatus()
+        {
+            string status = "unknown";
+            _host.MainWindow.Invoke((System.Windows.Forms.MethodInvoker)delegate
+            {
+                status = _keePassRpcPlugin.UnlockStatus.Current;
+            });
+            return status;
+        }
+
         /// <summary>
         /// Entsperrt eine gesperrte Datenbank im Hintergrund über KeePass' eigene Entsperr-Routine
         /// (wie "Arbeitsbereich entsperren" im Tray-Menü): Es erscheint nur die Schlüsselabfrage, die z. B.
@@ -978,14 +1122,84 @@ namespace KeePassFerry
         [JsonRpcMethod]
         public string RequestUnlock()
         {
+            return StartUnlock(null);
+        }
+
+        /// <summary>
+        /// Wie RequestUnlock für eine bestimmte gesperrte Datenbank (Liste im Popup)
+        /// </summary>
+        [JsonRpcMethod]
+        public string UnlockDatabase(string fileName)
+        {
+            return string.IsNullOrEmpty(fileName) ? "notLocked" : StartUnlock(fileName);
+        }
+
+        /// <summary>
+        /// Sperrt alle Datenbanken wie "Arbeitsbereich sperren" in KeePass. Ergebnis: "started" oder, wenn ein Fenster von
+        /// KeePass offen ist (z. B. ein Eintrag in Bearbeitung), wie bei RequestUnlock "busy"/"focused". Das Sperren läuft
+        /// danach asynchron, weil KeePass bei ungespeicherten Änderungen nachfragen kann.
+        /// </summary>
+        [JsonRpcMethod]
+        public string LockWorkspace()
+        {
+            var mw = _host.MainWindow;
+            string result = "started";
+            mw.Invoke((System.Windows.Forms.MethodInvoker)delegate
+            {
+                if (_ferryUnlockInProgress || mw.UIIsInteractionBlocked() || !mw.Enabled || KeePass.UI.GlobalWindowManager.WindowCount > 0)
+                {
+                    result = FocusOpenDialog();
+                    return;
+                }
+                // Rückfrage zum Speichern nicht hinter dem Browser
+                bool asks = false;
+                if (!KeePass.Program.Config.Application.FileClosing.AutoSave)
+                    foreach (KeePassLib.PwDatabase db in mw.DocumentManager.GetOpenDatabases())
+                        if (db.Modified) asks = true;
+                mw.BeginInvoke((System.Windows.Forms.MethodInvoker)delegate
+                {
+                    if (asks) mw.EnsureVisibleForegroundWindow(true, true);
+                    mw.LockAllDocuments();
+                });
+            });
+            return result;
+        }
+
+        // Ein KeePass-Dialog ist schon offen (z. B. Schlüsselabfrage beim Start): diesen nach vorne holen
+        private string FocusOpenDialog()
+        {
+            try
+            {
+                System.Windows.Forms.Form top = KeePass.UI.GlobalWindowManager.TopWindow;
+                if (top != null && top.Visible)
+                {
+                    bool fg = FerryForeground.Bring(top);
+                    bool hello = FerryForeground.BringHelloPrompt();
+                    // Für das Diagnoseprotokoll: welches Fenster, ob vorne, ob Hello-Abfrage gefunden
+                    return "focused:" + top.GetType().FullName + ",opacity=" + top.Opacity + ",vorne=" + fg + ",hello=" + hello;
+                }
+                return "busy:" + (top == null ? "keinFenster" : top.GetType().FullName + ",unsichtbar")
+                       + ",inProgress=" + _ferryUnlockInProgress + ",mwEnabled=" + _host.MainWindow.Enabled;
+            }
+            catch (Exception)
+            {
+                return "busy";
+            }
+        }
+
+        // fileName null: aktiver Tab, sonst der erste gesperrte
+        private string StartUnlock(string fileName)
+        {
             var mw = _host.MainWindow;
             string result = "notLocked";
             mw.Invoke((System.Windows.Forms.MethodInvoker)delegate
             {
-                KeePass.UI.PwDocument locked = null;
+                KeePass.UI.PwDocument active = mw.DocumentManager.ActiveDocument;
+                KeePass.UI.PwDocument locked = fileName == null && active != null && mw.IsFileLocked(active) ? active : null;
                 foreach (KeePass.UI.PwDocument doc in mw.DocumentManager.Documents)
                 {
-                    if (mw.IsFileLocked(doc))
+                    if (locked != null) break;
+                    if (mw.IsFileLocked(doc) && (fileName == null || doc.LockedIoc.Path == fileName))
                     {
                         locked = doc;
                         break;
@@ -996,6 +1210,7 @@ namespace KeePassFerry
                 KeePassLib.Serialization.IOConnectionInfo lastFile = null;
                 if (locked == null)
                 {
+                    if (fileName != null) return;
                     bool anyOpen = false;
                     foreach (KeePass.UI.PwDocument doc in mw.DocumentManager.Documents)
                         if (doc.Database.IsOpen) anyOpen = true;
@@ -1005,27 +1220,7 @@ namespace KeePassFerry
                 }
                 if (_ferryUnlockInProgress || mw.UIIsAutoUnlockBlocked() || !mw.Enabled)
                 {
-                    // Ein KeePass-Dialog ist schon offen (z. B. Schlüsselabfrage beim Start): diesen nach vorne holen
-                    result = "busy";
-                    try
-                    {
-                        System.Windows.Forms.Form top = KeePass.UI.GlobalWindowManager.TopWindow;
-                        if (top != null && top.Visible)
-                        {
-                            bool fg = FerryForeground.Bring(top);
-                            bool hello = FerryForeground.BringHelloPrompt();
-                            // Für das Diagnoseprotokoll: welches Fenster, ob vorne, ob Hello-Abfrage gefunden
-                            result = "focused:" + top.GetType().FullName + ",opacity=" + top.Opacity + ",vorne=" + fg + ",hello=" + hello;
-                        }
-                        else
-                        {
-                            result = "busy:" + (top == null ? "keinFenster" : top.GetType().FullName + ",unsichtbar")
-                                     + ",inProgress=" + _ferryUnlockInProgress + ",mwEnabled=" + mw.Enabled;
-                        }
-                    }
-                    catch (Exception)
-                    {
-                    }
+                    result = FocusOpenDialog();
                     return;
                 }
                 _ferryUnlockInProgress = true;
@@ -1060,6 +1255,9 @@ namespace KeePassFerry
                         if (locked == null)
                             foreach (KeePass.UI.PwDocument doc in mw.DocumentManager.Documents)
                                 if (doc.Database.IsOpen) open = true;
+                        // Abgebrochen: zurück zum vorher offenen Tab
+                        if (!open && active != null && active != locked && active.Database.IsOpen)
+                            mw.MakeDocumentActive(active);
                         if (!open)
                             _keePassRpcPlugin.SignalAllManagedRPCClients(KeePassFerry.Models.DataExchange.Signal.UNLOCK_CANCELLED);
                     }
@@ -1074,6 +1272,11 @@ namespace KeePassFerry
         public EntryExtraField[] fields;
         public EntryExtraAttachment[] attachments;
         public string notes;
+        // Zwei-Faktor-Schlüssel vorhanden; Passkey als "Benutzer · Website" (null ohne Passkey)
+        public bool hasOtp;
+        public string passkey;
+        // Chronik an: nur dann lassen sich Zwei-Faktor-Schlüssel und Passkey entfernen
+        public bool historyKept;
     }
 
     public class EntryExtraField
@@ -1081,8 +1284,13 @@ namespace KeePassFerry
         public string name;
         public bool isProtected;
         public string value;
+        // Berechneter Wert, wenn value Platzhalter enthält (#66); null sonst und bei geschützten Feldern
+        public string computedValue;
         // Ein Formularfeld des Eintrags verweist auf dieses Stringfeld
         public bool linked;
+        // Kennung des zugeordneten Feldes der Seite (HTML id bzw. name), null ohne Zuordnung
+        public string fieldId;
+        public string fieldName;
     }
 
     public class EntryExtraAttachment

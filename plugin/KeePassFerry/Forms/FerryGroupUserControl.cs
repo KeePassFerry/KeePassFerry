@@ -2,22 +2,22 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using KeePassLib;
-using KeePassLib.Utility;
 
 namespace KeePassFerry.Forms
 {
     /// <summary>
-    /// Reiter "KeePassFerry" im Gruppendialog: Welche Gruppe der Browser sieht (freigegebene Gruppe, früher Kee "Home group").
-    /// Gespeichert wird sie in der Datenbank (KeePassFerry-Konfiguration, RootUUID).
+    /// Reiter "KeePassFerry" im Gruppendialog: ob der Browser die Einträge dieser Gruppe (samt Untergruppen) angeboten
+    /// bekommt. Eigene Einstellung der Gruppe (<see cref="BrowserAccess"/>); eine gesperrte übergeordnete Gruppe geht vor,
+    /// ohne die Einstellung hier zu ändern. Gespeichert wird mit OK im Gruppendialog.
     /// </summary>
     public sealed class FerryGroupUserControl : UserControl
     {
-        private enum Visibility { Shared, Inside, Outside, RecycleBin }
-
         private readonly KeePassFerryExt _plugin;
         private readonly PwGroup _group;
+        private readonly CheckBox _offer;
         private readonly Label _status;
-        private readonly Button _share;
+        private readonly PwGroup _blocking;
+        private readonly bool _inRecycleBin;
 
         public FerryGroupUserControl(KeePassFerryExt plugin, PwGroup group)
         {
@@ -25,6 +25,11 @@ namespace KeePassFerry.Forms
             _group = group;
             Padding = new Padding(12);
             BackColor = Color.Transparent;
+
+            PwDatabase db = _plugin._host.Database;
+            _blocking = BrowserAccess.BlockingGroup(group.ParentGroup);
+            PwGroup recycleBin = db.RecycleBinEnabled ? db.RootGroup.FindGroup(db.RecycleBinUuid, true) : null;
+            _inRecycleBin = recycleBin != null && group.IsOrIsContainedIn(recycleBin);
 
             var layout = new FlowLayoutPanel
             {
@@ -38,22 +43,23 @@ namespace KeePassFerry.Forms
                 AutoSize = true,
                 Margin = new Padding(0, 0, 0, 12),
                 Text = FerryText.T(
-                    "KeePassFerry zeigt im Browser nur Einträge aus der freigegebenen Gruppe und ihren Untergruppen. Ohne eigene Auswahl ist das die ganze Datenbank.",
-                    "KeePassFerry only offers entries from the shared group and its subgroups in the browser. Unless you choose a group, this is the whole database.")
+                    "Gilt für diese Gruppe sowie alle untergeordneten Gruppen und Einträge.",
+                    "Applies to this group and all its subgroups and entries.")
             };
-            _status = new Label { AutoSize = true, Margin = new Padding(0, 0, 0, 12), Font = new Font(Font, FontStyle.Bold) };
-            _share = new Button
+            _offer = new CheckBox
             {
                 AutoSize = true,
-                Text = IsDatabaseRoot
-                    ? FerryText.T("Ganze Datenbank freigeben", "Share the whole database")
-                    : FerryText.T("Diese Gruppe für den Browser freigeben", "Share this group with the browser")
+                Margin = new Padding(0, 0, 0, 8),
+                Text = FerryText.T("Zugriff durch KeePassFerry zulassen", "Allow access by KeePassFerry"),
+                Checked = !BrowserAccess.IsGroupHiddenItself(group),
+                Enabled = _blocking == null && !_inRecycleBin
             };
-            _share.Click += OnShareClick;
+            _offer.CheckedChanged += delegate { UpdateStatus(); };
+            _status = new Label { AutoSize = true, Margin = new Padding(0, 0, 0, 12), ForeColor = SystemColors.GrayText };
 
             layout.Controls.Add(explanation);
+            layout.Controls.Add(_offer);
             layout.Controls.Add(_status);
-            layout.Controls.Add(_share);
             Controls.Add(layout);
 
             // Zeilenumbruch der Texte an die Breite des Reiters anpassen
@@ -63,65 +69,42 @@ namespace KeePassFerry.Forms
                 explanation.MaximumSize = new Size(width, 0);
                 _status.MaximumSize = new Size(width, 0);
             };
+            HandleCreated += delegate
+            {
+                Form form = FindForm();
+                if (form != null) form.FormClosed += OnDialogClosed;
+            };
             UpdateStatus();
-        }
-
-        private bool IsDatabaseRoot
-        {
-            get { return _group == _plugin._host.Database.RootGroup; }
-        }
-
-        private Visibility CurrentVisibility()
-        {
-            PwDatabase db = _plugin._host.Database;
-            PwGroup shared = _plugin.RPCService.GetRootPwGroup(db);
-            PwUuid recycleBin = db.RecycleBinUuid;
-            if (shared.Uuid.Equals(_group.Uuid)) return Visibility.Shared;
-            if (recycleBin != null && !ReferenceEquals(recycleBin, PwUuid.Zero)
-                && _group.IsOrIsContainedIn(db.RootGroup.FindGroup(recycleBin, true)))
-                return Visibility.RecycleBin;
-            // true auch für die Wurzelgruppe, wenn eine eigene Gruppe freigegeben ist
-            if (_group.IsContainedIn(shared)) return Visibility.Inside;
-            return Visibility.Outside;
         }
 
         private void UpdateStatus()
         {
-            switch (CurrentVisibility())
-            {
-                case Visibility.Shared:
-                    _status.Text = IsDatabaseRoot
-                        ? FerryText.T("Die ganze Datenbank ist für den Browser freigegeben.", "The whole database is shared with the browser.")
-                        : FerryText.T("Diese Gruppe ist für den Browser freigegeben – samt allen Untergruppen und Einträgen.",
-                            "This group is shared with the browser, including all subgroups and entries.");
-                    _share.Enabled = false;
-                    break;
-                case Visibility.Inside:
-                    _status.Text = FerryText.T("Der Browser sieht diese Gruppe (sie liegt in der freigegebenen Gruppe).",
-                        "The browser can see this group (it is inside the shared group).");
-                    _share.Enabled = true;
-                    break;
-                case Visibility.Outside:
-                    _status.Text = FerryText.T("Der Browser sieht diese Gruppe nicht, weil sie außerhalb der freigegebenen Gruppe liegt.",
-                        "The browser cannot see this group because it is outside the shared group.");
-                    _share.Enabled = true;
-                    break;
-                case Visibility.RecycleBin:
-                    _status.Text = FerryText.T("Der Browser sieht diese Gruppe nicht, weil sie im Papierkorb liegt.",
-                        "The browser cannot see this group because it is in the recycle bin.");
-                    _share.Enabled = false;
-                    break;
-            }
+            if (_inRecycleBin)
+                _status.Text = FerryText.T("Einträge im Papierkorb sind für KeePassFerry grundsätzlich nicht zugänglich.",
+                    "Entries in the recycle bin are never accessible to KeePassFerry.");
+            else if (_blocking != null)
+                _status.Text = FerryText.T(
+                    "Zugriff verweigert durch übergeordnete Gruppe „" + _blocking.Name + "“. Die Einstellung dieser Gruppe bleibt erhalten und wird wieder wirksam, sobald der Zugriff für „" + _blocking.Name + "“ zugelassen ist.",
+                    "Access denied by parent group \"" + _blocking.Name + "\". The setting of this group is kept and takes effect again once access is allowed for \"" + _blocking.Name + "\".");
+            else if (_offer.Checked)
+                _status.Text = FerryText.T("Zugriff zugelassen. Untergeordnete Gruppen und Einträge können einzeln ausgeschlossen werden.",
+                    "Access allowed. Subgroups and entries can be excluded individually.");
+            else
+                _status.Text = FerryText.T("Zugriff verweigert für diese Gruppe sowie alle untergeordneten Gruppen und Einträge. Deren eigene Einstellungen bleiben erhalten.",
+                    "Access denied for this group and all its subgroups and entries. Their own settings are kept.");
         }
 
-        private void OnShareClick(object sender, EventArgs e)
+        private void OnDialogClosed(object sender, FormClosedEventArgs e)
         {
+            Form form = (Form)sender;
+            form.FormClosed -= OnDialogClosed;
+            if (form.DialogResult != DialogResult.OK) return;
+            bool hidden = !_offer.Checked;
+            if (hidden == BrowserAccess.IsGroupHiddenItself(_group)) return;
+            BrowserAccess.SetGroupHidden(_group, hidden);
+            _group.Touch(true, false);
             PwDatabase db = _plugin._host.Database;
-            var conf = db.GetFerryConfig();
-            // Oberste Gruppe: Auswahl löschen, dann gilt wieder die ganze Datenbank
-            conf.RootUUID = IsDatabaseRoot ? null : MemUtil.ByteArrayToHexString(_group.Uuid.UuidBytes);
-            db.SetFerryConfig(conf);
-            UpdateStatus();
+            if (db != null && db.IsOpen) db.Modified = true;
             _plugin._host.MainWindow.UpdateUI(false, null, true, null, true, null, true);
         }
     }

@@ -22,6 +22,8 @@ das KeePass-Plugin.
 */
 
 type Source = "uri" | "qr";
+// none: kein gültiger Schlüssel; stored: schon in einem Eintrag; offered: Hinweis gezeigt
+type SetupOutcome = "none" | "stored" | "offered";
 
 interface PendingOtpSetup {
     uri: string;
@@ -99,6 +101,19 @@ function looksTwoTone(data: Uint8ClampedArray): boolean {
     return total > 0 && (dark + light) / total > 0.85 && dark / total > 0.12 && light / total > 0.2;
 }
 
+// Schnelle Vorprüfung auf verkleinertem Bild (transparente Flächen als Weiß, wie der Dekoder sie sieht).
+// Ohne Glättung verkleinern, sonst entstehen an den Modulkanten Graustufen
+function bitmapLooksTwoTone(bitmap: ImageBitmap): boolean {
+    const size = 128;
+    const canvas = new OffscreenCanvas(size, size);
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    context.imageSmoothingEnabled = false;
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, size, size);
+    context.drawImage(bitmap, 0, 0, size, size);
+    return looksTwoTone(context.getImageData(0, 0, size, size).data);
+}
+
 // Screenshot des sichtbaren Tabs, nur die gemeldeten Ausschnitte prüfen; liefert die erste otpauth-TOTP-URI
 async function decodeOtpQrFromVisibleTab(
     windowId: number,
@@ -150,7 +165,8 @@ async function decodeOtpQrFromTab(tabId: number, rects: { x: number; y: number; 
 
 // Von der Seite gelieferte Bilder (Daten-URL oder https-Adresse) dekodieren; liefert die erste otpauth-TOTP-URI.
 // Anmeldedaten (Cookies) nur bei Bildern derselben Herkunft wie die Seite mitschicken
-async function decodeOtpQrFromImages(images: string[], frameUrl: string): Promise<string> {
+// twoToneOnly: nur Bilder dekodieren, die schwarz-weiß wie ein QR-Code sind (Fotos, Vorschaubilder fallen vorher raus)
+async function decodeOtpQrFromImages(images: string[], frameUrl: string, twoToneOnly = false): Promise<string> {
     let pageOrigin: string = null;
     try {
         pageOrigin = new URL(frameUrl).origin;
@@ -169,6 +185,10 @@ async function decodeOtpQrFromImages(images: string[], frameUrl: string): Promis
             const blob = await (await fetch(src, { credentials: sameOrigin ? "include" : "omit" })).blob();
             const bitmap = await createImageBitmap(blob);
             try {
+                if (twoToneOnly && !bitmapLooksTwoTone(bitmap)) {
+                    diag("hintergrund", "qr bild übersprungen", { art: src.startsWith("data:") ? "daten" : "adresse", grund: "nicht schwarz-weiß" });
+                    continue;
+                }
                 const w = Math.min(bitmap.width, 1600);
                 const h = Math.min(bitmap.height, 1600);
                 const canvas = new OffscreenCanvas(w, h);
@@ -198,13 +218,14 @@ export function handleOtpSetupCandidate(
     tabId: number,
     frameUrl: string,
     candidate: Parameters<typeof evaluateCandidate>[2]
-): Promise<void> {
+): Promise<SetupOutcome> {
     // Synchron eintragen, bevor die nächste Nachricht der Seite (Code-Anfrage) bearbeitet wird
     const previous = inFlight.get(tabId) ?? Promise.resolve();
-    const work = previous.then(() => evaluateCandidate(tabId, frameUrl, candidate)).catch(() => undefined);
-    inFlight.set(tabId, work);
-    work.finally(() => {
-        if (inFlight.get(tabId) === work) inFlight.delete(tabId);
+    const work = previous.then(() => evaluateCandidate(tabId, frameUrl, candidate)).catch((): SetupOutcome => "none");
+    const done = work.then(() => undefined);
+    inFlight.set(tabId, done);
+    done.finally(() => {
+        if (inFlight.get(tabId) === done) inFlight.delete(tabId);
     });
     return work;
 }
@@ -293,25 +314,28 @@ async function evaluateCandidate(
         otpQrRects?: { x: number; y: number; w: number; h: number }[];
         otpQrImages?: string[];
         viewportWidth?: number;
+        thorough?: boolean;
+        // Auf Wunsch (Kontextmenü): Hinweis auch für einen schon angebotenen Schlüssel erneut zeigen
+        manual?: boolean;
     }
-) {
+): Promise<SetupOutcome> {
     const domain = FerryURL.fromString(frameUrl)?.domainOrIPAddress;
-    if (!domain) return;
+    if (!domain) return "none";
     await restored;
 
     let uri: string = null;
     let source: Source = null;
     if (candidate.otpUri) {
         uri = candidate.otpUri;
-        source = "uri";
+        source = candidate.manual ? "qr" : "uri";
     } else {
-        if (candidate.otpQrImages?.length) uri = await decodeOtpQrFromImages(candidate.otpQrImages, frameUrl);
+        if (candidate.otpQrImages?.length) uri = await decodeOtpQrFromImages(candidate.otpQrImages, frameUrl, !candidate.thorough);
         if (!uri && candidate.otpQrRects?.length) uri = await decodeOtpQrFromTab(tabId, candidate.otpQrRects, candidate.viewportWidth ?? 0);
         source = "qr";
     }
-    if (!uri) return;
+    if (!uri) return "none";
     const info = parseOtpauth(uri);
-    if (!info) return;
+    if (!info) return "none";
 
     // Schlüssel schon in einem Eintrag: kein Hinweis, Code wird normal eingetragen.
     // Gesperrte oder noch nicht verbundene Datenbank (z. B. kurz nach dem Browserstart): nicht anfragen
@@ -323,20 +347,70 @@ async function evaluateCandidate(
             pending.delete(tabId);
             persistPending();
         }
-        return;
+        return "stored";
     }
 
     const existing = pending.get(tabId);
     if (existing && existing.domain === domain && Date.now() - existing.at < MAX_AGE_MS) {
         // Derselbe Schlüssel erneut gemeldet (die Seite sucht nach Klicks noch einmal): Karte nicht wieder zeigen,
         // sie wurde für diese Seite schon angeboten (danach weiter über das Popup)
-        if (existing.uri === uri || sourceRank[existing.source] > sourceRank[source]) return;
+        if (!candidate.manual && (existing.uri === uri || sourceRank[existing.source] > sourceRank[source])) return "offered";
     }
     const documentId: string = (ferry.tabStates.get(tabId)?.framePorts?.get(0)?.sender as any)?.documentId;
     const entry: PendingOtpSetup = { uri, ...info, url: frameUrl, domain, source, at: Date.now(), unchecked: !open, documentId };
     pending.set(tabId, entry);
     persistPending();
     showNotice(tabId, entry);
+    return "offered";
+}
+
+// QR-Code auf Wunsch (Kontextmenü „QR-Code als Zwei-Faktor-Schlüssel übernehmen“): zuerst das angeklickte Bild,
+// sonst das ganze sichtbare Tab-Bild wie bei Bitwarden (Bildschirmfoto auf Klick). Ergebnis als Hinweis in der Seite,
+// sonst als Systembenachrichtigung
+export async function readOtpQrOnRequest(tab: chrome.tabs.Tab, srcUrl?: string): Promise<void> {
+    if (tab?.id == null || !tab.url) return;
+    let uri: string = null;
+    if (srcUrl) uri = await decodeOtpQrFromImages([srcUrl], tab.url);
+    if (!uri && tab.active) {
+        try {
+            uri = await decodeOtpQrFromWholeTab(tab.windowId);
+        } catch (e) {
+            FerryLog.debug("QR capture failed: " + e);
+        }
+    }
+    diag("hintergrund", "qr auf wunsch geprüft", { bild: !!srcUrl, otpauth: !!uri });
+    if (!uri) {
+        notifyOtpSetup($STR("ferry_qr_none"));
+        return;
+    }
+    const outcome = await handleOtpSetupCandidate(tab.id, tab.url, { otpUri: uri, manual: true });
+    if (outcome === "stored") notifyOtpSetup($STR("ferry_qr_stored"));
+    else if (outcome === "none") notifyOtpSetup($STR("ferry_qr_none"));
+}
+
+function notifyOtpSetup(message: string) {
+    chrome.notifications.create({
+        type: "basic",
+        iconUrl: chrome.runtime.getURL("/assets/images/128.png"),
+        title: "KeePassFerry",
+        message
+    });
+}
+
+// Ganzes sichtbares Tab-Bild nach einem QR-Code durchsuchen; liefert die otpauth-TOTP-URI
+async function decodeOtpQrFromWholeTab(windowId: number): Promise<string> {
+    const dataUrl = await chrome.tabs.captureVisibleTab(windowId, { format: "png" });
+    const bitmap = await createImageBitmap(await (await fetch(dataUrl)).blob());
+    try {
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        context.drawImage(bitmap, 0, 0);
+        const image = context.getImageData(0, 0, bitmap.width, bitmap.height);
+        const result = jsQR(image.data, bitmap.width, bitmap.height, { inversionAttempts: "attemptBoth" });
+        return result?.data && /^otpauth:\/\/totp\//i.test(result.data) ? result.data : null;
+    } finally {
+        bitmap.close();
+    }
 }
 
 function showNotice(tabId: number, setup: PendingOtpSetup) {
