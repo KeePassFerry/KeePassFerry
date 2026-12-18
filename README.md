@@ -121,6 +121,12 @@ Browser extension ──native messaging──▶ KeePassFerryHost.exe ──nam
 
 KeePassFerry does not need Kee or KeePassRPC and can be installed alongside them.
 
+### Release or prerelease
+
+These steps install the **release**, the right choice for everyday use. If you want to try new versions a few days
+earlier, use the **prerelease**: install the extension "KeePassFerry Prerelease" (Edge or Chrome) in addition and select it
+in KeePass. [TESTING.md](TESTING.md) explains this step by step, including the way back.
+
 > **Tip for Microsoft Edge:** New versions usually reach the Chrome Web Store sooner than Edge Add-ons, and the Chrome
 > version also runs in Edge. On `edge://extensions`, turn on *Allow extensions from other stores*, install KeePassFerry
 > from the [Chrome Web Store](https://chromewebstore.google.com/detail/fhciciajogahdkbmeliechblahlhpmga) and turn off the
@@ -148,8 +154,6 @@ For testing a release build of the extension: extract `KeePassFerry-Extension-<v
 enable developer mode and choose "Load unpacked". The unpacked extension has its own ID, which the plugin blocks by
 default: allow it in KeePass under Tools → KeePassFerry → Options … → Addresses and browsers → "Allow the test version
 of the extension". For everyday use, install the extension from the store.
-
-To try a new version a few days before the release, see [`TESTING.md`](TESTING.md) (prereleases).
 
 For manual testing without real accounts, `testsite/` contains a local test website (login, password change,
 multi-step login, two-factor setup and codes): `node testsite/server.mjs`, then open `http://127.0.0.1:8080/`
@@ -288,6 +292,13 @@ Browser-Erweiterung ──Native Messaging──▶ KeePassFerryHost.exe ──N
    Namen und klicke in KeePass nur dann auf **Verbinden**, wenn beide Codes übereinstimmen.
 
 KeePassFerry braucht weder Kee noch KeePassRPC und kann daneben installiert sein.
+
+#### Release oder Vorabversion
+
+Diese Schritte installieren das **Release**, die richtige Wahl für den Alltag. Möchtest du neue Versionen ein paar Tage
+früher ausprobieren, nimm die **Vorabversion**: Du installierst zusätzlich die Erweiterung „KeePassFerry Prerelease“ (Edge
+oder Chrome) und wählst sie in KeePass aus. Die [Anleitung](TESTING.md#deutsch) erklärt das Schritt für Schritt, auch den
+Weg zurück.
 
 > **Tipp für Microsoft Edge:** Neue Versionen erscheinen im Chrome Web Store meist früher als bei Edge Add-ons, und die
 > Chrome-Version läuft auch in Edge. Schalte unter `edge://extensions` *Erweiterungen aus anderen Stores zulassen* ein,

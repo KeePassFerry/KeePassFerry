@@ -211,7 +211,7 @@ namespace KeePassFerry.Forms
             addresses.Buttons(_rename, _unpair);
             addresses.Hint(FerryText.T("Nach dem Aufheben muss sich der Browser neu koppeln und den Prüfcode bestätigen.",
                 "After removing, the browser has to pair again and confirm the verification code."));
-            // Entpackt geladene Erweiterung (Testbuild, TESTING.md) hat in Chrome/Edge eine eigene ID; nur zum Testen
+            // Entpackt geladene Erweiterung hat in Chrome/Edge eine eigene ID; nur zum Testen
             _allowDevExtension = addresses.CheckBox(FerryText.T(
                 "Testversion der Erweiterung zulassen (entpackt geladen, Chrome/Edge)",
                 "Allow the test version of the extension (loaded unpacked, Chrome/Edge)"));
