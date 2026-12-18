@@ -158,11 +158,14 @@ export async function getSelectionSaveForPopup(tabId: number) {
         pending.delete(tabId);
         return { text: "", problem: s.problem, domain: s.domain, pageTitle: s.pageTitle, origin: originOf(s.url), candidates: [] as unknown[], lastFilledUuid: null as string };
     }
+    // Ohne geöffnete Datenbank nicht suchen: das Popup zeigt "KeePass ist gesperrt" und lädt nach dem Entsperren neu
+    const locked = !ferry.store.state.connected || ferry.store.state.KeePassDatabases.length === 0;
+    if (!locked) await ferry.waitBrieflyForAllDatabases();
     // Feldwert nur so lange wie nötig halten: ab hier verwaltet ihn das Bearbeiten-Fenster
-    if (s.field) pending.delete(tabId);
+    if (s.field && !locked) pending.delete(tabId);
     const last = ferry.persistentTabStates.get(tabId)?.lastFilledEntry;
     const lastUuid = last && sameSite(last.domain, s.domain) ? last.uuid : null;
-    const found: Entry[] = (await ferry.rpc.findLogins(s.url, null, null, null, null, null, true)) ?? [];
+    const found: Entry[] = locked ? [] : (await ferry.rpc.findLogins(s.url, null, null, null, null, null, true)) ?? [];
     const ordered = lastUuid ? [...found.filter(e => e.uuid === lastUuid), ...found.filter(e => e.uuid !== lastUuid)] : found;
     const seen = new Set<string>();
     const candidates = [];
@@ -179,7 +182,7 @@ export async function getSelectionSaveForPopup(tabId: number) {
         });
         if (candidates.length >= 8) break;
     }
-    return { text: s.text, field: s.field, domain: s.domain, pageTitle: s.pageTitle, origin: originOf(s.url), candidates, lastFilledUuid: lastUuid };
+    return { text: s.text, field: s.field, domain: s.domain, pageTitle: s.pageTitle, origin: originOf(s.url), locked, candidates, lastFilledUuid: lastUuid };
 }
 
 function originOf(url: string): string {

@@ -16,6 +16,7 @@ den der Hintergrund vom KeePass-Plugin holt. Das Secret bleibt in KeePass.
 
 Erkannt werden:
 - ein Feld mit autocomplete="one-time-code" oder typischen Namen/Beschriftungen (otp, 2fa, Bestätigungscode …)
+- das einzige Feld (maxlength 6 bis 8) eines Formulars, dessen ID, Name oder Klasse eine Zwei-Faktor-Abfrage nennt
 - 6 bis 8 aufeinanderfolgende Einzelziffernfelder (maxlength=1)
 Felder, deren Beschriftung auf SMS oder E-Mail hindeutet, werden ausgelassen (dort passt kein TOTP-Code).
 */
@@ -59,7 +60,20 @@ export function isOtpField(el: HTMLInputElement): boolean {
     if (passwordType) return false;
     // Allgemeiner Name ("Code", "PIN") nur mit Zwei-Faktor-Kontext auf der Seite und passender Länge
     if (WEAK_HINT.test(hints) && pageHas2faContext()) return max <= 0 || (max >= 4 && max <= 20);
-    return false;
+    return isOnlyFieldOfOtpForm(el);
+}
+
+// Feld ohne eigenen Hinweis in einem Formular, das sich selbst als Zwei-Faktor-Abfrage ausweist (WHMCS-Kundenportale:
+// name=key in form#frmTwoFactorChallenge). Nur das einzige Eingabefeld des Formulars und nur mit der Länge eines Codes
+function isOnlyFieldOfOtpForm(el: HTMLInputElement): boolean {
+    if (el.maxLength < 6 || el.maxLength > 8 || !el.form) return false;
+    // getAttribute: form.id und form.name wären bei gleichnamigen Feldern das Feld
+    const formHints = splitWords(["id", "name", "class"].map(a => el.form.getAttribute(a) ?? "").join(" "));
+    if (!OTP_HINT.test(formHints) || NOT_TOTP_HINT.test(formHints)) return false;
+    const noEntry = ["hidden", "submit", "button", "reset", "image", "checkbox", "radio"];
+    return !Array.from(el.form.elements).some(
+        e => e !== el && (e instanceof HTMLSelectElement || e instanceof HTMLTextAreaElement || (e instanceof HTMLInputElement && !noEntry.includes(e.type)))
+    );
 }
 
 // Namen/IDs in Wörter zerlegen, damit Wortgrenzen greifen: "otpCode" → "otp Code", "auth-mfa-otp" → "auth mfa otp"
@@ -402,8 +416,10 @@ export class OtpFields {
     };
 
     private scan() {
-        const setupReported = timeWork("zwei-faktor einrichtung", () => this.scanSetup());
         const target = findOtpTarget();
+        // Neues Codefeld: Einrichtung ohne Wartezeit suchen, denn die Code-Anfrage unten wartet auf das Ergebnis
+        const newTarget = !!target && this.requestedFor !== target[0];
+        const setupReported = timeWork("zwei-faktor einrichtung", () => this.scanSetup(newTarget));
         diagScan(target);
         if (!target) return;
         if (this.requestedFor === target[0] && document.contains(target[0])) return;
@@ -430,11 +446,11 @@ export class OtpFields {
     private lastThorough: boolean = null;
 
     // Hinweise auf eine Zwei-Faktor-Einrichtung melden (je Art einmal pro Seite).
-    // Höchstens alle SETUP_SCAN_INTERVAL_MS; eine dazwischen fallende Suche wird danach nachgeholt
-    private scanSetup(): Promise<void> {
+    // Höchstens alle SETUP_SCAN_INTERVAL_MS (außer mit now); eine dazwischen fallende Suche wird danach nachgeholt
+    private scanSetup(now = false): Promise<void> {
         if (!document.body || configManager.current.ferryDetectOtpSetup === false) return Promise.resolve();
         const wait = this.lastSetupScan + SETUP_SCAN_INTERVAL_MS - Date.now();
-        if (wait > 0) {
+        if (wait > 0 && !now) {
             if (this.setupRetryTimer === null) {
                 this.setupRetryTimer = window.setTimeout(() => {
                     this.setupRetryTimer = null;
@@ -567,6 +583,7 @@ export class OtpFields {
         if (filled) {
             if (target.length === 1) setValue(target[0], code, "code");
             else target.forEach((el, i) => setValue(el, code[i], "code"));
+            this.autoFilled = force ? null : { target, code };
         }
         // Symbol und Zeitkreis sind Zusatz: ein Fehler dort darf das Eintragen nicht verhindern
         try {
@@ -574,6 +591,25 @@ export class OtpFields {
             if (filled) this.startCountdown(target, code, remaining, period);
         } catch (e) {
             console.debug("KeePassFerry: OTP icon failed", e);
+        }
+    }
+
+    // Von selbst eingetragener Code (nicht auf Klick)
+    private autoFilled: { target: HTMLInputElement[]; code: string } = null;
+
+    // QR-Code erst nach dem Eintragen erkannt (z. B. Bild lädt später): der Code gehört zu einem anderen Schlüssel und
+    // kommt wieder raus, solange er unverändert im Feld steht
+    public withdrawAutoFilled() {
+        const filled = this.autoFilled;
+        this.autoFilled = null;
+        if (!filled || filled.target.map(el => el.value).join("") !== filled.code) return;
+        pageDiag("otp zurückgenommen", { gruppe: filled.target.length });
+        clearInterval(this.countdownTimer);
+        this.countdownTimer = null;
+        filled.target.forEach(el => setValue(el, "", "code"));
+        if (this.iconField?.isConnected) {
+            this.icons.setImage(this.iconField, FerryFieldIcon.FERRY_ICON_32, 16);
+            this.icons.setLabel(this.iconField, $STR("ferry_otp_icon_label"));
         }
     }
 
@@ -677,6 +713,7 @@ export class OtpFields {
         this.scanTimer = null;
         this.target = null;
         this.requestedFor = null;
+        this.autoFilled = null;
         this.setupReported.clear();
         clearInterval(this.countdownTimer);
         this.icons.clear();

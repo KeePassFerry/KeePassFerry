@@ -17,7 +17,8 @@ namespace KeePassFerry
     /// - die Liste eine neuere Version als die installierte nennt (kein Zurückspielen alter Setups) und
     /// - das geladene Setup die dort genannte Prüfsumme hat.
     /// Downloads folgen Umleitungen nur über HTTPS zu github.com bzw. *.githubusercontent.com.
-    /// Das Setup beendet KeePass, ersetzt das Plugin und startet KeePass wieder (eigener [Run]-Eintrag, nicht Restart Manager).
+    /// Das Setup läuft sichtbar mit seinem Assistenten: Es fragt, ob es KeePass schließen soll, ersetzt das Plugin und
+    /// startet KeePass am Ende auf Wunsch wieder (eigener [Run]-Eintrag, nicht Restart Manager).
     /// </summary>
     internal static class FerryUpdater
     {
@@ -137,8 +138,71 @@ namespace KeePassFerry
             }
         }
 
+        /// <summary>
+        /// Gleicher Ablauf wie beim Start des Setups von Hand, nur mit dem Ordner dieses KeePass vorausgewählt
+        /// </summary>
+        internal static string SetupArguments(string keepassDir)
+        {
+            return "/DIR=\"" + keepassDir + "\"";
+        }
+
+        private static Process _setup;
+
+        private static bool SetupOpen
+        {
+            get
+            {
+                try
+                {
+                    return _setup != null && !_setup.HasExited;
+                }
+                catch (Exception)
+                {
+                    return false;
+                }
+            }
+        }
+
+        // Setup abgebrochen, KeePass läuft weiter: beim nächsten Start kein Hinweis auf ein unvollständiges Update
+        private static void WatchSetup(Process setup)
+        {
+            _setup = setup;
+            if (setup == null) return;
+            try
+            {
+                setup.Exited += delegate
+                {
+                    try
+                    {
+                        int code = setup.ExitCode;
+                        Log("setup beendet code=" + code);
+                        if (code == 0) return;
+                        KeePass.Program.MainForm.BeginInvoke(new MethodInvoker(delegate
+                        {
+                            ForgetUpdateStart();
+                            KeePass.Program.MainForm.SaveConfig();
+                        }));
+                    }
+                    catch (Exception ex)
+                    {
+                        Log("setup ende fehler " + ex.Message);
+                    }
+                };
+                setup.EnableRaisingEvents = true;
+            }
+            catch (Exception ex)
+            {
+                Log("setup beobachten fehler " + ex.Message);
+            }
+        }
+
         private static string RunSteps(bool onlyIfNewer)
         {
+            if (SetupOpen)
+            {
+                Log("setup ist schon offen");
+                return "started";
+            }
             Log("start installiert=" + InstalledVersion + (Prerelease ? " vorabversionen" : ""));
             string releaseUrl = LatestReleaseUrl;
             if (onlyIfNewer || Prerelease)
@@ -207,14 +271,7 @@ namespace KeePassFerry
             _lockedSetup = locked;
 
             string keepassDir = Path.GetDirectoryName(WinUtil.GetExecutable());
-            string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-            string programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-            bool needsAdmin = keepassDir.StartsWith(programFiles, StringComparison.OrdinalIgnoreCase)
-                || (!string.IsNullOrEmpty(programFilesX86) && keepassDir.StartsWith(programFilesX86, StringComparison.OrdinalIgnoreCase));
-
-            string args = "/SILENT /SP- /SUPPRESSMSGBOXES /CLOSEAPPLICATIONS /DIR=\"" + keepassDir + "\""
-                + (needsAdmin ? "" : " /CURRENTUSER");
-            var start = new ProcessStartInfo(path, args) { UseShellExecute = true };
+            var start = new ProcessStartInfo(path, SetupArguments(keepassDir)) { UseShellExecute = true };
             // Aus dem Browser gestartet ist KeePass nicht im Vordergrund: die Windows-Abfrage (UAC) erschiene dann nur
             // blinkend in der Taskleiste. Deshalb KeePass nach vorne holen und die Abfrage an sein Fenster hängen.
             IntPtr owner = BringMainWindowForward();
@@ -223,11 +280,11 @@ namespace KeePassFerry
                 start.ErrorDialog = true;
                 start.ErrorDialogParentHandle = owner;
             }
-            Log("setup starten admin=" + needsAdmin + " fenster=" + (owner != IntPtr.Zero));
+            Log("setup starten fenster=" + (owner != IntPtr.Zero));
             RememberUpdateStart();
             try
             {
-                Process.Start(start);
+                WatchSetup(Process.Start(start));
                 return "started";
             }
             catch (Win32Exception ex)

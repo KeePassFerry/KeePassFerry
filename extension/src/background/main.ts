@@ -3,6 +3,7 @@ import { diag, watchDiagSwitch } from "./ferryDiag";
 import { getOtpSetupForPopup, getOtpSetupSummary, applyOtpSetup, createOtpEntry, forgetOtpSetup, setOtpSetupViewing } from "./otpSetup";
 import { parseOtpauth } from "../common/otpauth";
 import { forgetAutoFill } from "./otpRepeat";
+import { unlockForChooser } from "./unlockForChooser";
 import { getSelectionSaveForPopup, createSelectionEntry, findEntryForEdit, forgetSelectionSave, setSelectionViewing } from "./selectionSave";
 import { takePendingEdit } from "./popupEdit";
 import { issuePanelToken } from "./panelTokens";
@@ -273,6 +274,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             // Popup: Liste an der Statusanzeige
             work = ferry.rpc.getLockedDatabases();
             break;
+        case "getNewEntryProfile":
+            // Passwortgenerator: gemeinsames Profil für neue Einträge
+            work = ferry.rpc.nativeRequest("GetNewEntryPasswordProfile", []);
+            break;
+        case "setNewEntryProfile":
+            work = ferry.rpc.nativeRequest("SetNewEntryPasswordProfile", [msg.profile]);
+            break;
+        case "generateNewEntryPassword":
+            work = ferry.rpc.nativeRequest("GenerateNewEntryPassword", []);
+            break;
         case "lockWorkspace":
             work = ferry.rpc.lockWorkspace();
             break;
@@ -355,6 +366,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
                 if (result !== "started" && !result?.startsWith("busy") && !result?.startsWith("focused")) ferry.openKeePass();
                 return result;
             });
+            break;
+        case "unlockForChooser":
+            work = unlockForChooser(msg.kind === "selection" ? "selection" : "otp");
             break;
         case "getEntryExtras":
             work = ferry.rpc.getEntryExtras(msg.uuid, msg.dbFileName);

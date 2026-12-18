@@ -1336,19 +1336,19 @@
     "description": "KeePassFerry"
   },
   "ferry_status_other_channel_prerelease": {
-    "message": "Prereleases active",
+    "message": "Extension paused",
     "description": "KeePassFerry"
   },
   "ferry_status_other_channel_prerelease_hint": {
-    "message": "KeePass is set to prereleases, so the extension \"KeePassFerry Prerelease\" is working now. To switch back, clear \"Also offer prereleases\" in KeePass under KeePassFerry → Options.",
+    "message": "Prereleases are enabled in KeePass. KeePass therefore uses the extension \"KeePassFerry Prerelease\".\n\nSetting in KeePass: KeePassFerry → Options → Updates",
     "description": "KeePassFerry"
   },
   "ferry_status_other_channel_stable": {
-    "message": "Prereleases off",
+    "message": "Extension paused",
     "description": "KeePassFerry"
   },
   "ferry_status_other_channel_stable_hint": {
-    "message": "KeePass is not set to prereleases, so the regular extension \"KeePassFerry\" is working. For prereleases, check \"Also offer prereleases\" in KeePass under KeePassFerry → Options.",
+    "message": "Prereleases are disabled in KeePass. KeePass therefore uses the extension \"KeePassFerry\".\n\nSetting in KeePass: KeePassFerry → Options → Updates",
     "description": "KeePassFerry"
   },
   "extName": {
@@ -1429,6 +1429,90 @@
   },
   "ferry_generator_site_rules_hint": {
     "message": "Rules of the website, otherwise it rejects the password.",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_length": {
+    "message": "Length",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_no_look_alikes": {
+    "message": "Exclude look-alike characters (O, 0, I, l, 1)",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_too_long": {
+    "message": "The password field of this website accepts at most $1 characters.",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_set_special": {
+    "message": "Special (!, $, …)",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_set_digit": {
+    "message": "Digits (0–9)",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_set_lower": {
+    "message": "Lower-case (a–z)",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_set_upper": {
+    "message": "Upper-case (A–Z)",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_pattern_hint": {
+    "message": "In KeePass, this profile is set to a pattern or a custom algorithm. You can change it in KeePass under \"Tools → Generate Password\".",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_shared_hint": {
+    "message": "This profile comes from KeePass. Changes apply there as well, to the password of new entries.",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_new_entry_profile": {
+    "message": "Automatically generated passwords for new entries",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_more_options": {
+    "message": "Advanced",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_no_repeat": {
+    "message": "Each character must occur at most once",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_include": {
+    "message": "Also include the following characters",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_exclude": {
+    "message": "Exclude the following characters",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_set_minus": {
+    "message": "Minus (-)",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_set_underline": {
+    "message": "Underline (_)",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_set_space": {
+    "message": "Space",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_set_brackets": {
+    "message": "Brackets ([, {, (, <)",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_set_latin1": {
+    "message": "Latin-1 (Ä, µ, …)",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_no_chars": {
+    "message": "This selection contains no characters. Choose at least one kind of character.",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_too_few": {
+    "message": "Without repetitions, this selection allows at most $1 characters.",
     "description": "KeePassFerry"
   },
   "ferry_generator_rule_range": {
@@ -1913,7 +1997,11 @@
     "description": "KeePassFerry"
   },
   "ferry_plugin_update_message": {
-    "message": "The KeePassFerry plugin in KeePass is older than this extension. “Update now” downloads and installs the setup; KeePass closes briefly and restarts.",
+    "message": "The KeePassFerry plugin in KeePass is older than this extension. “Update now” downloads the setup and opens it. It asks before closing KeePass.",
+    "description": "KeePassFerry"
+  },
+  "ferry_plugin_update_offline": {
+    "message": "The KeePassFerry plugin in KeePass is older than this extension. You can update it once KeePass is connected.",
     "description": "KeePassFerry"
   },
   "ferry_plugin_update_button": {
@@ -2408,6 +2496,38 @@
   },
   "ferry_news_1_0_50_2_text": {
     "message": "If KeePassFerry does not detect a setup by itself: right-click the QR code → KeePassFerry → \"Save QR code as two-factor key\".",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_52_1_title": {
+    "message": "Passwords the way you want them",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_52_1_text": {
+    "message": "The password generator offers the KeePass profile \"Automatically generated passwords for new entries\". Set length and characters right in the window; the settings also apply in KeePass.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_52_2_title": {
+    "message": "Unlock where you need it",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_52_2_text": {
+    "message": "If the database is locked while you save a two-factor key or a selection, the window shows an \"Unlock\" button. Notices no longer cover it.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_52_3_title": {
+    "message": "The old password stays out",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_52_3_text": {
+    "message": "KeePassFerry no longer fills fields on its own that a website marks as a new password. Previously the old password could end up there.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_52_4_title": {
+    "message": "Plugin update with a setup wizard",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_52_4_text": {
+    "message": "For future plugin updates, the setup opens visibly, guides you through the installation and asks before closing KeePass.",
     "description": "KeePassFerry"
   },
   "ferry_news_1_0_51_1_title": {

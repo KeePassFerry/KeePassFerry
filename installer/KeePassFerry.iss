@@ -129,7 +129,7 @@ Type: files; Name: "{app}\Plugins\KeePassFerry\DomainPublicSuffix.dll"
 Source: "{#SourceDir}\*"; DestDir: "{app}\Plugins\KeePassFerry"; Flags: ignoreversion recursesubdirs
 
 [Run]
-; KeePass wieder starten, wenn das Setup es beendet hat (auch beim stillen Update aus dem Plugin)
+; KeePass wieder starten, wenn das Setup es beendet hat (auch im stillen Modus, den Plugins bis 1.0.51 beim Update nutzen)
 Filename: "{app}\KeePass.exe"; Description: "{cm:StartKeePass}"; Flags: postinstall nowait runasoriginaluser; Check: KeePassWasRunning
 ; Letzte Seite: je installiertem Browser ein Häkchen; öffnet die Store-Seite der Erweiterung in genau diesem Browser (als normaler Benutzer)
 Filename: "{code:BrowserExe|msedge}"; Parameters: """{#EdgeStoreUrl}"""; Description: "{cm:AddToEdge}"; Flags: postinstall nowait skipifsilent runasoriginaluser; Check: OfferBrowser('msedge', '{#EdgeStoreUrl}')
@@ -142,6 +142,7 @@ const
 
 var
   KeePassClosed: Boolean;
+  PluginWasInstalled: Boolean;
   TargetLabel: TNewStaticText;
   ClosePage: TInputOptionWizardPage;
 
@@ -325,7 +326,11 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if CurStep = ssInstall then MoveAsideFilesInUse;
+  if CurStep = ssInstall then
+  begin
+    PluginWasInstalled := FileExists(ExpandConstant('{app}\Plugins\KeePassFerry\KeePassFerry.dll'));
+    MoveAsideFilesInUse;
+  end;
   if CurStep <> ssPostInstall then Exit;
   RemoveOldEntry(HKLM32);
   if IsWin64 then RemoveOldEntry(HKLM64);
@@ -433,6 +438,8 @@ begin
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
+var
+  I: Integer;
 begin
   // Ohne Seite „Bereit zur Installation“ startet die Ordnerwahl oder die Seite „KeePass schließen“ die Installation
   if ((CurPageID = wpSelectDir) and not KeePassOpen) or (CurPageID = ClosePage.ID) then
@@ -445,6 +452,10 @@ begin
     WizardForm.FinishedLabel.Caption := SetupMessage(msgFinishedLabel) + #13#10#13#10 + CustomMessage('FinishHint') + #13#10#13#10 + SetupMessage(msgClickFinish);
     WizardForm.AdjustLabelHeight(WizardForm.FinishedLabel);
     WizardForm.RunList.Top := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height + ScaleY(12);
+    // War das Plugin schon da, ist die Erweiterung meist eingerichtet: Store-Seiten anbieten, aber ohne Häkchen
+    if PluginWasInstalled then
+      for I := 0 to WizardForm.RunList.Items.Count - 1 do
+        if WizardForm.RunList.ItemCaption[I] <> CustomMessage('StartKeePass') then WizardForm.RunList.Checked[I] := False;
     // „Abbrechen“ ist auf der Abschlussseite ausgeblendet: „Fertigstellen“ an den rechten Rand
     WizardForm.NextButton.Left := WizardForm.CancelButton.Left + WizardForm.CancelButton.Width - WizardForm.NextButton.Width;
   end;

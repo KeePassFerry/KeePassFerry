@@ -3,6 +3,7 @@ import { Action } from "../common/Action";
 import type { AddonMessage } from "../common/AddonMessage";
 import { showPasskeyDialog, type DialogItem } from "./PasskeyDialog";
 import { pageDiag } from "./ferryDiagPage";
+import { WEBAUTHN_CHANNEL } from "../common/webauthnChannel";
 
 // Hinweise aus der Seitenwelt fürs Diagnoseprotokoll; nur bekannte Texte, die Seite kann sonst beliebiges schicken
 const NOTES = ["passkey an browser: kein es256", "passkey an browser: nur externer schlüssel verlangt"];
@@ -13,7 +14,7 @@ Nachrichten der Seite sind nicht vertrauenswürdig: Der Hintergrund prüft die H
 gemeldeten Frame-URL und hält den Anfragekontext selbst fest. Die Brücke zeigt nur den Dialog und reicht weiter.
 */
 
-const CHANNEL = "keepassferry-webauthn";
+const CHANNEL = WEBAUTHN_CHANNEL;
 const NEW_ENTRY = "__new__";
 
 export class PasskeyBridge {

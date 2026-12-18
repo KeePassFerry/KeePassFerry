@@ -6,7 +6,7 @@ import { LoginCandidate, SubmittedLoginCheck, matchSubmittedLogin, submittedCred
 import { expiryState } from "../common/expiry";
 import { diag } from "./ferryDiag";
 import { pageMutationOf, pageStateOf } from "./pageState";
-import { drawLockGlyph, LOCK_COLOR } from "../common/lockGlyph";
+import { setToolbarIcon } from "./toolbarIcon";
 import { FerryURL } from "../common/FerryURL";
 import { PersistentTabState } from "./PersistentTabState";
 import { jsonrpcClient } from "./jsonrpcClient";
@@ -237,10 +237,8 @@ class Ferry {
                     }
                     this.browserPopupPort = p;
 
-                    //TODO:f: Do we still want to do this all the time? Even when showing
-                    // the number of matches on the label/title? Also will want to reset
-                    // the title and label so rename the method?
-                    this.resetBrowserActionColor();
+                    // Ein offener Hinweis bleibt am Symbol sichtbar, bis er erledigt ist (nicht nur gesehen)
+                    this.configureBrowserActionIcon();
                     break;
                 }
                 case "page": {
@@ -391,6 +389,8 @@ class Ferry {
 
     removeUserNotifications(unlessTrue: (notification: FerryNotification) => boolean) {
         this.store.updateNotifications(this.store.state.notifications.filter(unlessTrue));
+        // Meldung weg (z. B. Plugin aktualisiert): Symbol sofort wieder normal
+        this.configureBrowserActionIcon();
     }
 
     // Im Tab ist etwas zu speichern, bis es gespeichert oder verworfen ist (Öffnen des Popups allein erledigt nichts):
@@ -438,7 +438,6 @@ class Ferry {
         actionConfig.dbAvailable = this.store.state.KeePassDatabases.length > 0;
         actionConfig.notificationAvailable = this.store.state.notifications.length > 0;
 
-        const iconPath = actionConfig.notificationAvailable || actionConfig.saveAvailable ? "/assets/images/highlight-48.png" : "/assets/images/48.png";
         const offline = !actionConfig.connectionAvailable || !actionConfig.dbAvailable;
         const showSave = !offline && actionConfig.saveAvailable;
         // Gesperrt: Schloss im Symbol selbst (wie am Feld), kein Textabzeichen
@@ -456,57 +455,15 @@ class Ferry {
                 : showSave
                     ? $STR("saveNotice_title")
                     : "KeePassFerry";
-        if (locked || noDatabase) {
-            this.statusActionIcon(locked ? "lock" : "dash")
-                .then(imageData => chrome.action.setIcon({ imageData }))
-                .catch(() => chrome.action.setIcon({ path: iconPath }));
-        } else {
-            chrome.action.setIcon({ path: iconPath });
-        }
+        setToolbarIcon({
+            save: actionConfig.saveAvailable,
+            // Immer nur ein Zusatz am Symbol: OFF, Schloss oder Strich gehen dem Punkt vor
+            notice: actionConfig.notificationAvailable && !offline,
+            glyph: locked ? "lock" : noDatabase ? "dash" : null
+        });
         chrome.action.setBadgeText({ text: text });
         chrome.action.setBadgeBackgroundColor({ color: color });
         chrome.action.setTitle({title: title});
-    }
-
-    // Symbol der Symbolleiste: KeePassFerry-Symbol mit oranger Plakette unten rechts,
-    // weißes Schloss für "gesperrt", weißer Strich für "keine Datenbank geladen"
-    private statusActionIcons = new Map<string, Promise<Record<string, ImageData>>>();
-    private statusActionIcon(glyph: "lock" | "dash"): Promise<Record<string, ImageData>> {
-        if (!this.statusActionIcons.has(glyph)) {
-            const promise = (async () => {
-                const blob = await (await fetch(chrome.runtime.getURL("/assets/images/48.png"))).blob();
-                const bitmap = await createImageBitmap(blob);
-                const result: Record<string, ImageData> = {};
-                for (const size of [16, 32]) {
-                    const canvas = new OffscreenCanvas(size, size);
-                    const ctx = canvas.getContext("2d");
-                    ctx.drawImage(bitmap, 0, 0, size, size);
-                    const r = size * 0.3;
-                    const cx = size - r;
-                    const cy = size - r;
-                    ctx.fillStyle = "#ffffff";
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, r + Math.max(1, size * 0.05), 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.fillStyle = LOCK_COLOR;
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-                    ctx.fill();
-                    if (glyph === "lock") {
-                        drawLockGlyph(ctx, cx, cy, r * 1.25);
-                    } else {
-                        ctx.fillStyle = "#ffffff";
-                        ctx.fillRect(cx - r * 0.6, cy - Math.max(1, r * 0.17), r * 1.2, Math.max(2, r * 0.34));
-                    }
-                    result[String(size)] = ctx.getImageData(0, 0, size, size);
-                }
-                bitmap.close();
-                return result;
-            })();
-            promise.catch(() => this.statusActionIcons.delete(glyph));
-            this.statusActionIcons.set(glyph, promise);
-        }
-        return this.statusActionIcons.get(glyph);
     }
 
     private unlockGlobalPauseUntil = 0;
@@ -583,15 +540,21 @@ class Ferry {
         }
     }
 
+    // Wie waitForAllDatabases, aber höchstens maxMs: für Fenster, die währenddessen nur laden
+    async waitBrieflyForAllDatabases(maxMs = 10000): Promise<void> {
+        await Promise.race([this.waitForAllDatabases().catch(() => undefined), new Promise(r => setTimeout(r, maxMs))]);
+    }
+
     // Entsperren anstoßen und warten, bis alle Datenbanken offen sind (ohne KeeLiveSync: bis eine offen ist). false nach Abbruch in KeePass
     // (Plugin meldet ihn ab 1.0.28 sofort, ältere Plugins erst nach timeoutMs)
-    async unlockAndWait(tabId: number, url: string, timeoutMs = 45000): Promise<boolean> {
-        if (!(await this.unlockFirstDatabase(tabId, url, timeoutMs))) return false;
+    // openIfNotStarted: KeePass nach vorne holen, wenn es keine Abfrage zeigen kann
+    async unlockAndWait(tabId: number, url: string, timeoutMs = 45000, openIfNotStarted = false): Promise<boolean> {
+        if (!(await this.unlockFirstDatabase(tabId, url, timeoutMs, openIfNotStarted))) return false;
         await this.waitForAllDatabases();
         return this.store.state.connected;
     }
 
-    private async unlockFirstDatabase(tabId: number, url: string, timeoutMs: number): Promise<boolean> {
+    private async unlockFirstDatabase(tabId: number, url: string, timeoutMs: number, openIfNotStarted: boolean): Promise<boolean> {
         if (!this.store.state.connected) return false;
         if (this.store.state.KeePassDatabases.length > 0) return true;
         let cancelled = false;
@@ -600,6 +563,7 @@ class Ferry {
         try {
             const result = await this.requestBackgroundUnlock(tabId, url, true);
             if (result !== "started" && !result?.startsWith("busy") && !result?.startsWith("focused")) {
+                if (openIfNotStarted && this.store.state.KeePassDatabases.length === 0) this.openKeePass();
                 return this.store.state.KeePassDatabases.length > 0;
             }
             const until = Date.now() + timeoutMs;
@@ -705,13 +669,6 @@ class Ferry {
         return result ? { code: result.code, remainingSeconds: result.remainingSeconds, period: result.period || 30 } : null;
     }
 
-    resetBrowserActionColor() {
-        // Plakette (keine Datenbank) bleibt, solange der Zustand gilt
-        if (this.store.state.connected && this.store.state.KeePassDatabases.length === 0) return;
-        // Noch offen zu speichern: hervorgehoben, bis gespeichert, aktualisiert oder verworfen
-        if (this.hasOpenSaveItem(this.foregroundTabId)) return;
-        chrome.action.setIcon({ path: "/assets/images/48.png" });
-    }
 
     _browserStartup() {
         FerryLog.debug("KeePassFerry initialising");
@@ -1116,13 +1073,13 @@ class Ferry {
         entry: Entry,
         parentUUID: string,
         dbFileName: string,
-        clearSubmittedData: () => void
+        onSaved: (saved: Entry) => void
     ) {
         try {
             const newEntry = await this.rpc.addLogin(entry, parentUUID, dbFileName);
             const success = this.recordEntrySaveResult("created", newEntry);
             if (success) {
-                clearSubmittedData();
+                onSaved(newEntry);
                 await this.refreshAfterEntryChange();
             }
         } catch (e) {
@@ -1138,13 +1095,13 @@ class Ferry {
         entry: Entry,
         oldLoginUUID: string,
         dbFileName: string,
-        clearSubmittedData: () => void
+        onSaved: (saved: Entry) => void
     ) {
         try {
             const changedEntry = await this.rpc.updateLogin(entry, oldLoginUUID, dbFileName);
             const success = this.recordEntrySaveResult("updated", changedEntry);
             if (success) {
-                clearSubmittedData();
+                onSaved(changedEntry);
                 await this.refreshAfterEntryChange();
             }
         } catch (e) {

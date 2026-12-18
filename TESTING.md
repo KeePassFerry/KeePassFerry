@@ -4,15 +4,13 @@ English · [Deutsch](#deutsch)
 
 ## Prereleases (recommended)
 
-> **Not available yet:** "KeePassFerry Prerelease" is still being reviewed by the stores. Please leave the option off
-> until then.
-
 Prereleases are new versions a few days before the release, signed and reviewed by the browser stores like a release.
 Regular users don't see them.
 
-1. In KeePass: **Tools → KeePassFerry → Options … → General → "Also offer prereleases"** → OK.
-2. KeePassFerry opens the store page of the extension **"KeePassFerry Prerelease"** in Edge and Chrome (wherever it is
-   not installed yet). Click **Add**, then confirm the verification code in KeePass once.
+1. In KeePass, open **Tools → KeePassFerry → Options … → Updates** and install the extension **"KeePassFerry
+   Prerelease"** with the link for your browser (Edge or Chrome).
+2. Tick **"Also offer prereleases"** on the same tab → OK. Confirm the verification code in KeePass once.
+   Plugin 1.0.51 has no "Updates" tab yet: tick the option under **General**; the store page then opens by itself.
 3. Done. KeePass offers each new prerelease ("Update to version …"), the extension updates itself. Your regular
    KeePassFerry extension pauses meanwhile (its popup says so); no need to remove it.
 
@@ -81,15 +79,14 @@ Advanced), reproduce it and attach the log (button "Open log folder"). It contai
 
 ## Vorabversionen (empfohlen)
 
-> **Noch nicht verfügbar:** „KeePassFerry Prerelease“ wird noch von den Stores geprüft. Bitte lass die Option bis dahin
-> ausgeschaltet.
-
 Vorabversionen sind neue Versionen ein paar Tage vor dem Release, signiert und von den Browser-Stores geprüft wie ein
 Release. Normale Nutzer bekommen sie nicht.
 
-1. In KeePass: **Extras → KeePassFerry → Optionen … → Allgemein → „Auch Vorabversionen anbieten“** → OK.
-2. KeePassFerry öffnet in Edge und Chrome die Store-Seite der Erweiterung **„KeePassFerry Prerelease“** (wo sie noch
-   fehlt). Auf **Hinzufügen** klicken und in KeePass einmal den Prüfcode bestätigen.
+1. In KeePass **Extras → KeePassFerry → Optionen … → Updates** öffnen und die Erweiterung **„KeePassFerry Prerelease“**
+   über den Link für deinen Browser installieren (Edge oder Chrome).
+2. Im selben Reiter **„Auch Vorabversionen anbieten“** ankreuzen → OK. In KeePass einmal den Prüfcode bestätigen.
+   Plugin 1.0.51 hat den Reiter „Updates“ noch nicht: Setze das Häkchen dort unter **Allgemein**, die Store-Seite öffnet
+   sich dann von selbst.
 3. Fertig. KeePass bietet jede neue Vorabversion an („Auf Version … aktualisieren“), die Erweiterung aktualisiert sich
    selbst. Die normale KeePassFerry-Erweiterung pausiert solange (ihr Popup sagt das); entfernen musst du sie nicht.
 

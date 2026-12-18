@@ -639,8 +639,8 @@ Technical detail: " + ex.Message);
                 return;
             }
             if (MessageBox.Show(FerryText.T(
-                    "KeePassFerry " + latest + " ist verfügbar (installiert: " + installed + ").\r\n\r\nJetzt aktualisieren? KeePass wird dafür kurz beendet und danach wieder gestartet. Speichere vorher offene Änderungen.",
-                    "KeePassFerry " + latest + " is available (installed: " + installed + ").\r\n\r\nUpdate now? KeePass will close briefly and restart. Save open changes first."),
+                    "KeePassFerry " + latest + " ist verfügbar (installiert: " + installed + ").\r\n\r\nJetzt aktualisieren? Das Setup wird geladen und führt dich durch die Installation. Bevor es KeePass schließt, fragt es nach.",
+                    "KeePassFerry " + latest + " is available (installed: " + installed + ").\r\n\r\nUpdate now? The setup is downloaded and guides you through the installation. It asks before closing KeePass."),
                     "KeePassFerry", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             FerryUpdater.ReportResult(FerryUpdater.Run(false));
         }
@@ -907,7 +907,7 @@ Technical detail: " + ex.Message);
 
         public string GetPwEntryString(PwEntry pwe, string name, PwDatabase db)
         {
-            return pwe.Strings.ReadSafe(name);
+            return References.IsPasskeySecret(name) ? "" : pwe.Strings.ReadSafe(name);
         }
 
         internal void SaveConfigSoon()

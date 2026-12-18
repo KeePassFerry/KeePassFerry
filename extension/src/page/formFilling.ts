@@ -23,6 +23,7 @@ import NonReactiveStore from "../store/NonReactiveStore";
 import { findInputsInOpenShadowRoots, isHostedInForm } from "./shadowDom";
 import { httpsEntryOnHttpPage } from "../common/insecurePage";
 import { isEditable } from "./OtpFields";
+import { fieldsToFillAutomatically } from "./newPasswordFields";
 import { passwordStepHidden } from "./hiddenPasswordStep";
 import { isVisible as isReallyVisible } from "./visibility";
 import { pageDiag } from "./ferryDiagPage";
@@ -1406,8 +1407,21 @@ export class FormFilling {
                         automated,
                         locatorOnly
                     );
+                    // Felder für ein neues Passwort nur auf Wunsch des Nutzers (Klick oder gewählter Eintrag)
+                    const fillable =
+                        automated && !matchResult.mustAutoFillForm
+                            ? fieldsToFillAutomatically(
+                                  passwordFields,
+                                  otherFields?.[matchResult.usernameIndexArray[matchResult.mostRelevantFormIndex]]
+                              )
+                            : passwordFields;
+                    const newPasswordSkipped = (passwordFields?.length ?? 0) > 0 && fillable.length === 0;
+                    if (newPasswordSkipped) {
+                        pageDiag("neues passwort nicht automatisch ausgefüllt", { felder: passwordFields.length });
+                        action.submit = false;
+                    }
                     const lastFilledPasswords = this.fillManyFormFields(
-                        passwordFields,
+                        fillable,
                         matchingLogin.fields.filter(f => f.type === "password"),
                         -1,
                         scoreConfig,
@@ -1422,7 +1436,8 @@ export class FormFilling {
                         passwortfelder: (lastFilledPasswords ?? []).map(describeFilled)
                     });
                     matchResult.formReadyForSubmit = true;
-                    matchResult.lastFilledPasswords = lastFilledPasswords;
+                    // null: kein Passwort eingetragen, beim Absenden zählt jedes als geändert (formSaving.ts)
+                    matchResult.lastFilledPasswords = newPasswordSkipped ? null : lastFilledPasswords;
                     matchResult.lastFilledOther = lastFilledOther;
                     if (lastFilledPasswords && lastFilledPasswords.length > 0) {
                         submitTargetNeighbour = lastFilledPasswords[0].DOMelement;

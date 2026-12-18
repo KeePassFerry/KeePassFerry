@@ -63,7 +63,9 @@ namespace KeePassFerry.Forms
             var tabGeneral = new TabPage(FerryText.T("Allgemein", "General")) { UseVisualStyleBackColor = true };
             var tabAddresses = new TabPage(FerryText.T("Adressen und Browser", "Addresses and browsers")) { UseVisualStyleBackColor = true };
             tabs.TabPages.Add(tabGeneral);
+            var tabUpdates = new TabPage(FerryText.T("Updates", "Updates")) { UseVisualStyleBackColor = true };
             tabs.TabPages.Add(tabAddresses);
+            tabs.TabPages.Add(tabUpdates);
             // Breite der Reiterseite: Reiter abzüglich Rand
             int pageWidth = tabs.Width - 8;
 
@@ -126,21 +128,28 @@ namespace KeePassFerry.Forms
                 "Only applies to entries with an expiry date (\"Expires\"). \"Remind\" keeps filling them in and suggests changing the password; \"Hide\" no longer offers them in the browser."));
 
             // Wie bei KeeLiveSync: automatische Suche abschaltbar, Suche von Hand daneben
-            general.Heading(FerryText.T("Updates", "Updates"));
-            _checkForUpdates = general.CheckBox(FerryText.T("Automatisch nach neuen Versionen suchen", "Check for new versions automatically"));
+            var updates = new Stack(tabUpdates, pageWidth);
+            updates.Heading(FerryText.T("Neue Versionen", "New versions"));
+            _checkForUpdates = updates.CheckBox(FerryText.T("Automatisch nach neuen Versionen suchen", "Check for new versions automatically"));
             _checkForUpdates.Checked = _plugin.CheckForUpdates;
-            general.Hint(FerryText.T(
+            updates.Hint(FerryText.T(
                 "Beim Start und einmal täglich. Eine neue Version meldet KeePassFerry im Infobereich und im Menü KeePassFerry.",
                 "At startup and once a day. KeePassFerry reports a new version in the notification area and in the KeePassFerry menu."));
-            // Wie KeePassXC ("Include beta releases when checking for updates")
-            _prerelease = general.CheckBox(FerryText.T("Auch Vorabversionen anbieten", "Also offer prereleases"));
-            _prerelease.Checked = FerryUpdater.Prerelease;
-            general.Hint(FerryText.T(
-                "Für Tester: neue Versionen schon vor dem Release. Dazu gehört die Erweiterung „KeePassFerry Prerelease“; KeePassFerry öffnet ihre Store-Seite, die normale Erweiterung pausiert solange.",
-                "For testers: new versions before the release. They come with the extension \"KeePassFerry Prerelease\"; KeePassFerry opens its store page, and the regular extension pauses meanwhile."));
             var checkNow = new Button { Text = FerryText.T("Jetzt suchen", "Check now") };
             checkNow.Click += delegate { _plugin.OnCheckForUpdates(this, EventArgs.Empty); };
-            general.Buttons(checkNow);
+            updates.Buttons(checkNow);
+
+            // Wie KeePassXC ("Include beta releases when checking for updates")
+            updates.Heading(FerryText.T("Vorabversionen", "Prereleases"));
+            _prerelease = updates.CheckBox(FerryText.T("Auch Vorabversionen anbieten", "Also offer prereleases"));
+            _prerelease.Checked = FerryUpdater.Prerelease;
+            updates.Hint(FerryText.T(
+                "Für Tester: neue Versionen schon vor dem Release. Im Browser brauchst du dafür die Erweiterung „KeePassFerry Prerelease“, die normale pausiert solange.",
+                "For testers: new versions before the release. In the browser you need the extension \"KeePassFerry Prerelease\" for this; the regular one pauses meanwhile."));
+            updates.SubText(FerryText.T("„KeePassFerry Prerelease“ installieren:", "Install \"KeePassFerry Prerelease\":"));
+            updates.SubLinks(
+                Link("Microsoft Edge", PrereleaseExtension.OpenEdgeStore),
+                Link("Google Chrome", PrereleaseExtension.OpenChromeStore));
 
             var addresses = new Stack(tabAddresses, pageWidth);
             addresses.Heading(FerryText.T("Adressen abgleichen", "Address matching"));
@@ -216,8 +225,8 @@ namespace KeePassFerry.Forms
                 "Nur einschalten, wenn du eine Testversion ausprobierst. Auch sie muss sich koppeln und den Prüfcode in KeePass bestätigen lassen.",
                 "Only turn this on while you try a test version. It still has to pair and have the verification code confirmed in KeePass."));
 
-            // Höhe nach dem längeren Reiter, dazu Kopfzeile der Reiter und Rand
-            tabs.Height = Math.Max(general.Bottom, addresses.Bottom) + 34;
+            // Höhe nach dem längsten Reiter, dazu Kopfzeile der Reiter und Rand
+            tabs.Height = Math.Max(Math.Max(general.Bottom, addresses.Bottom), updates.Bottom) + 34;
 
             int footer = tabs.Bottom + 12;
             var version = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, Text = "KeePassFerry " + FerryUpdater.InstalledVersion };
@@ -238,6 +247,13 @@ namespace KeePassFerry.Forms
             CancelButton = cancel;
             ShowPairedClients();
             FormScaling.Apply(this, _accuracyOverrides, _clients);
+        }
+
+        private static LinkLabel Link(string text, Action open)
+        {
+            var link = new LinkLabel { Text = text, AutoSize = true };
+            link.LinkClicked += delegate { open(); };
+            return link;
         }
 
         /// <summary>
@@ -311,6 +327,19 @@ namespace KeePassFerry.Forms
                 control.Width = ContentWidth - 18;
                 _page.Controls.Add(control);
                 _y += control.Height + 6;
+            }
+
+            // Links nebeneinander, eingerückt wie SubText
+            public void SubLinks(params LinkLabel[] links)
+            {
+                int x = Indent + 18;
+                foreach (LinkLabel link in links)
+                {
+                    link.Location = new Point(x, _y);
+                    _page.Controls.Add(link);
+                    x += link.PreferredSize.Width + 16;
+                }
+                _y += 22;
             }
 
             // Hinweis zur Einstellung darüber: unter deren Text eingerückt
@@ -588,7 +617,6 @@ namespace KeePassFerry.Forms
             {
                 // Andere Erweiterung zuständig: Verbindungen trennen, beim Neuverbinden entscheidet der Kanal
                 foreach (FerryClientConnection connection in _plugin.GetConnectedRPCClients()) connection.Transport.Close();
-                if (_prerelease.Checked) PrereleaseExtension.OpenMissingStorePages();
             }
             // Verbundene Browser laden Einträge und Vorwarnung neu
             _plugin.SignalAllManagedRPCClients(KeePassFerry.Models.DataExchange.Signal.DATABASE_SELECTED);

@@ -2,10 +2,10 @@
     <div class="ferry-note ferry-notification">
         <tabler-info-circle class="ferry-ico" />
         <div class="ferry-note-text">
-            <p v-for="(msg, index) of notification.messages" :key="index">{{ msg }}</p>
-            <div v-if="notification.buttons?.length" class="ferry-notification-actions">
+            <p v-for="(msg, index) of messages" :key="index">{{ msg }}</p>
+            <div v-if="buttons.length" class="ferry-notification-actions">
                 <v-btn
-                    v-for="(but, index) of notification.buttons" :id="but.id" :key="index" size="small"
+                    v-for="(but, index) of buttons" :id="but.id" :key="index" size="small"
                     :variant="index === 0 ? 'tonal' : 'text'" color="primary"
                     :loading="but.action === 'startPluginUpdate' && updating"
                     @click="dispatchActionResponse(notification.id, but.action, but.values)">
@@ -23,7 +23,7 @@
 </template>
 
 <script lang="ts">
-import { ButtonAction } from "../../common/Button";
+import { Button, ButtonAction } from "../../common/Button";
 import { configManager } from "../../common/ConfigManager";
 import { AddonMessage } from "../../common/AddonMessage";
 import { Port } from "../../common/port";
@@ -32,7 +32,11 @@ import useStore from "../../store";
 import { PLUGIN_UPDATE_NOTICE } from "../../common/FeatureFlags";
 
 export default {
-    props: ["notification"],
+    props: {
+        notification: { type: Object, required: true },
+        // Keine Verbindung zu KeePass
+        offline: { type: Boolean, default: false }
+    },
     // setup () {
     //     const { updateSaveState } = useStore();
     //     return { updateSaveState };
@@ -42,6 +46,16 @@ export default {
         updating: false
     }),
     computed: {
+        // Das Update führt KeePass aus: ohne Verbindung kein Knopf, nur der Hinweis
+        updateWaits: function (): boolean {
+            return this.offline && this.notification?.name === PLUGIN_UPDATE_NOTICE;
+        },
+        messages: function (): string[] {
+            return this.updateWaits ? [this.$i18n("ferry_plugin_update_offline")] : this.notification.messages;
+        },
+        buttons: function (): Button[] {
+            return this.updateWaits ? [] : this.notification.buttons ?? [];
+        },
         closable: function (): boolean {
             return this.notification?.name !== PLUGIN_UPDATE_NOTICE;
         }

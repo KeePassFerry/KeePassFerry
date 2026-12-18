@@ -31,8 +31,6 @@ const useStore = defineStore("ferry", {
     getters: {
         showGeneratePasswordLink: (state: FerryState) => state.connected,
         showMatchedLogins: (state: FerryState) => !!state.loginsFound,
-        showNotifications: (state: FerryState) =>
-            state.notifications && !!state.notifications.length,
         databaseIsOpen: (state: FerryState) =>
             state.connected && !!state.KeePassDatabases.length,
 

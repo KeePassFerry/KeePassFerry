@@ -95,11 +95,31 @@ export function passwordRulesForHost(hostname: string): { domain: string; text: 
     return null;
 }
 
+export interface PageFieldRules {
+    // Attribut "passwordrules" am Passwortfeld (Apple-Format)
+    text: string;
+    minLength: number;
+    maxLength: number;
+}
+
+// Läuft in der Seite (chrome.scripting), deshalb ohne Bezug auf andere Funktionen: Angaben an den Passwortfeldern.
+// Felder für ein neues Passwort gehen vor; Längen unter 6 sind eher eine PIN als ein Passwort
+export function readPageFieldRules(): PageFieldRules {
+    const all = Array.from(document.querySelectorAll<HTMLInputElement>("input[type=password]"));
+    const fresh = all.filter(el => /new-password/i.test(el.getAttribute("autocomplete") ?? ""));
+    const fields = fresh.length ? fresh : all;
+    const text = all.map(el => el.getAttribute("passwordrules")).find(t => !!t?.trim()) ?? "";
+    const maxima = fields.map(el => el.maxLength).filter(n => n >= 6);
+    const maxLength = maxima.length ? Math.min(...maxima) : 0;
+    const minLength = Math.max(0, ...fields.map(el => el.minLength).filter(n => n > 0 && n <= 128));
+    return { text, minLength: maxLength && minLength > maxLength ? 0 : minLength, maxLength };
+}
+
 function randomIndex(n: number, random: (n: number) => number): number {
     return random(n);
 }
 
-function cryptoRandom(n: number): number {
+export function cryptoRandom(n: number): number {
     // Gleichverteilt ohne Modulo-Verzerrung
     const limit = Math.floor(0x100000000 / n) * n;
     const buf = new Uint32Array(1);

@@ -22,6 +22,12 @@ export function isPageRequest(details: any): boolean {
     }
 }
 
+// Ohne Rückfrage anmelden (Option): nur für die aufgerufene Seite selbst oder den eingestellten Proxy. Verlangt ein
+// eingebetteter Inhalt eines fremden Servers eine Anmeldung, erscheint das Fenster (wie Kee 4.2, networkAuthTrust.ts)
+export function mayAnswerWithoutAsking(details: any): boolean {
+    return !!details.isProxy || isPageRequest(details);
+}
+
 // Eigene Eingabe nur bei Basic und Digest; NTLM/Kerberos (Windows-Anmeldung im Firmennetz) bleiben beim Browser
 export function isPasswordScheme(details: any): boolean {
     const scheme = String(details.scheme ?? "").toLowerCase();
@@ -112,6 +118,7 @@ export class NetworkAuth {
         if (
             matchedEntries.length === 1 &&
             configManager.current.autoSubmitNetworkAuthWithSingleMatch &&
+            mayAnswerWithoutAsking(requestDetails) &&
             !retry
         ) {
             const entry = matchedEntries[0];

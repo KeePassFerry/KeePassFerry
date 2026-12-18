@@ -407,6 +407,7 @@ if (document.body) {
             }
 
             if (m.action == Action.ShowOtpSetupNotice) {
+                otpFields.withdrawAutoFilled();
                 showSaveNotice("otp", m.otpIssuer);
             }
 

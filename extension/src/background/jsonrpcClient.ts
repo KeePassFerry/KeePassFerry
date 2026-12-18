@@ -588,6 +588,13 @@ export class jsonrpcClient {
         return profiles;
     }
 
+    // Anfrage an KeePass ohne Bezug zu einer Datenbank; null: nicht verbunden oder Plugin ohne diese Methode
+    async nativeRequest(method: string, params: unknown[]): Promise<any> {
+        if (!this.nativeSessionIsActive) return null;
+        const responses = await this.pluginClient.request([this.pluginClient.getSessionManagerByType(SessionType.Native)], method, params);
+        return responses?.[0]?.resultWrapper?.result ?? null;
+    }
+
     async generatePassword(profileName: string, url: string): Promise<string> {
         const session = this.sessionManagerForPasswordProfile(profileName);
         const sessionResponses = await this.pluginClient.request([session], "GeneratePassword", [

@@ -151,7 +151,10 @@ export async function browserPopupMessageHandler(this: chrome.runtime.Port, msg:
             // Might be changed by the user before the plugin says all worked OK
             const tabId = ferry.foregroundTabId;
             // Nach erfolgreichem Speichern (vor dem Neuladen der Einträge): Bestätigung auf der Seite
-            const clearSubmittedData = () => {
+            const isNew = msg.action !== Action.UpdateEntry;
+            const clearSubmittedData = (saved: Entry) => {
+                const submitted = ferry.persistentTabStates.get(tabId)?.items?.some(i => i.itemType === "submittedData");
+                if (isNew || submitted) rememberSavedEntry(tabId, saved);
                 if (!configManager.current.hideConfirmationAfterSave) {
                     try {
                         ferry.tabStates.get(tabId)?.framePorts?.get(0)?.postMessage({
@@ -308,6 +311,17 @@ async function sameSiteFavicon(tabId: number, entryUrl: string): Promise<string>
     return tabFaviconPng(tab.favIconUrl);
 }
 
+// Im Tab gespeicherter Eintrag dieser Website gilt als zuletzt benutzt: Passwortabfragen und Einmalcodes danach gehören
+// zum neuen Konto, nicht zu dem, das im selben Tab vorher ausgefüllt wurde
+export function rememberSavedEntry(tabId: number, saved: Entry) {
+    const url = ferry.tabStates.get(tabId)?.framePorts?.get(0)?.sender?.tab?.url;
+    const domain = FerryURL.fromString(url ?? "")?.domainOrIPAddress;
+    if (!saved?.uuid || !saved.database?.fileName || !domain) return;
+    if (!(saved.URLs ?? []).some(u => sameSite(FerryURL.fromString(u)?.domainOrIPAddress, domain))) return;
+    if (!ferry.persistentTabStates.get(tabId)) ferry.persistentTabStates.set(tabId, { items: [] });
+    ferry.persistentTabStates.get(tabId).lastFilledEntry = { uuid: saved.uuid, dbFileName: saved.database.fileName, domain, at: Date.now() };
+}
+
 // Neues Passwort eines vorhandenen Eintrags ohne Bearbeiten-Fenster übernehmen. Geändert wird nur das Passwort, das
 // alte bleibt in der Chronik des Eintrags. false: nichts gespeichert (kein Ziel, Eintrag nicht gefunden, Datenbank
 // gesperrt oder schreibgeschützt, Fehler) – dann öffnet der Aufrufer wie bisher das Popup.
@@ -323,8 +337,9 @@ export async function updatePasswordDirectly(tabId: number): Promise<boolean> {
         const entry = entryWithNewPassword(new Entry(found), password, await sameSiteFavicon(tabId, found.URLs?.[0]));
         let saved = false;
         ferry.store.updateEntryUpdateStartedAtTimestamp(Date.now());
-        await ferry.updateLogin(entry, target.uuid, target.dbFileName, () => {
+        await ferry.updateLogin(entry, target.uuid, target.dbFileName, changed => {
             saved = true;
+            rememberSavedEntry(tabId, changed);
             // Erst das Angebot zurückziehen (schließt den Hinweis), dann die Bestätigung zeigen
             removeSubmission(tabId, item);
             if (!configManager.current.hideConfirmationAfterSave) {

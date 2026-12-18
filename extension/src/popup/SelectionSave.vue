@@ -26,6 +26,8 @@
                     {{ $i18n("selSave_field_" + setup.problem) }}
                 </v-alert>
 
+                <LockedNotice v-else-if="setup.locked" kind="selection" @cancel="cancel" />
+
                 <template v-else>
                     <div class="value-preview">{{ setup.text }}</div>
 
@@ -113,6 +115,7 @@
 import { mapActions, mapState } from "pinia";
 import useStore from "../store";
 import Save1stParty from "./components/Save1stParty.vue";
+import LockedNotice from "./components/LockedNotice.vue";
 import { SearcherAll } from "../common/SearcherAll";
 import { configManager } from "../common/ConfigManager";
 import { supplementEntryState } from "./supplementEntryState";
@@ -136,7 +139,7 @@ interface Candidate {
 }
 
 export default {
-    components: { Save1stParty },
+    components: { Save1stParty, LockedNotice },
     // resume: über das Symbol geöffnet, um einen begonnenen neuen Eintrag fortzusetzen (#54)
     props: { resume: { type: Boolean, default: false } },
     data: () => ({
@@ -150,6 +153,7 @@ export default {
             origin: string;
             candidates: Candidate[];
             lastFilledUuid: string;
+            locked?: boolean;
         },
         query: "",
         selected: null as Candidate,
@@ -182,49 +186,67 @@ export default {
             }));
         }
     },
+    watch: {
+        // KeePass wurde entsperrt, während die Auswahl offen ist: passende Einträge nachladen
+        KeePassDatabases: function (dbs: unknown[]) {
+            if (this.setup?.locked && !this.loading && dbs?.length > 0) this.load();
+        }
+    },
     mounted: async function () {
-        try {
-            this.setup = await chrome.runtime.sendMessage({ keepassferry: "getSelectionSave" });
-        } catch (e) {
-            this.setup = null;
-        }
-        const c = this.setup?.candidates ?? [];
-        // Begonnener neuer Eintrag (Popup war zu, #54): mit den Eingaben im Bearbeiten-Fenster weitermachen.
-        // Markierung inzwischen weg (zu alt, verworfen): Zustand verwerfen und das normale Popup zeigen
-        if (this.resume) {
-            const pendingCreate = (this.saveState as SaveState)?.pendingCreate?.kind === "selection";
-            if (!this.setup || this.setup.problem) {
-                if (pendingCreate) this.resetSaveState();
-                window.location.reload();
-                return;
-            }
-            chrome.runtime.sendMessage({ keepassferry: "popupView", kind: "selection", on: true }).catch(() => undefined);
-            if (pendingCreate) {
-                this.newEntry = true;
-                this.createOnSave = this.makeCreateOnSave();
-                // Markierung wieder unter "Hinzufügen" (das Fenster hält sie nur, solange es offen ist)
-                if (!this.setup.field) requestAddition((this.saveState as SaveState).newEntry.uuid, this.setup.text);
-                this.editing = true;
-            }
-            this.loading = false;
-            return;
-        }
-        // Schließt sich das Popup von selbst (Tab/Fenster gewechselt), öffnet das Symbol in diesem Tab diese Ansicht
-        // wieder (#54); "Abbrechen" und Speichern beenden das (der Fund wird dabei verworfen)
-        if (this.setup && !this.setup.problem && !this.setup.field) {
-            chrome.runtime.sendMessage({ keepassferry: "popupView", kind: "selection", on: true }).catch(() => undefined);
-        }
-        const last = c.find(x => x.uuid === this.setup.lastFilledUuid);
-        if (last) {
-            // Eben im Tab benutzt: das ist fast immer der richtige Eintrag; das Bearbeiten-Fenster zeigt ihn oben an
-            await this.openEditor(last);
-        } else if (c.length === 1) {
-            this.selected = c[0];
-        }
-        this.loading = false;
+        await this.load();
     },
     methods: {
         ...mapActions(useStore, ["updateSaveState"]),
+        load: async function (retry = true): Promise<void> {
+            this.loading = true;
+            try {
+                this.setup = await chrome.runtime.sendMessage({ keepassferry: "getSelectionSave" });
+            } catch (e) {
+                this.setup = null;
+            }
+            // Gesperrt: Hinweis mit "Entsperren"; schließt sich das Popup dabei, öffnet das Symbol diese Ansicht wieder
+            if (this.setup?.locked) {
+                chrome.runtime.sendMessage({ keepassferry: "popupView", kind: "selection", on: true }).catch(() => undefined);
+                this.loading = false;
+                // Während des Ladens entsperrt: gleich noch einmal mit geöffneter Datenbank
+                if (retry && (this.KeePassDatabases as unknown[]).length > 0) return this.load(false);
+                return;
+            }
+            const c = this.setup?.candidates ?? [];
+            // Begonnener neuer Eintrag (Popup war zu, #54): mit den Eingaben im Bearbeiten-Fenster weitermachen.
+            // Markierung inzwischen weg (zu alt, verworfen): Zustand verwerfen und das normale Popup zeigen
+            if (this.resume) {
+                const pendingCreate = (this.saveState as SaveState)?.pendingCreate?.kind === "selection";
+                if (!this.setup || this.setup.problem) {
+                    if (pendingCreate) this.resetSaveState();
+                    window.location.reload();
+                    return;
+                }
+                chrome.runtime.sendMessage({ keepassferry: "popupView", kind: "selection", on: true }).catch(() => undefined);
+                if (pendingCreate) {
+                    this.newEntry = true;
+                    this.createOnSave = this.makeCreateOnSave();
+                    // Markierung wieder unter "Hinzufügen" (das Fenster hält sie nur, solange es offen ist)
+                    if (!this.setup.field) requestAddition((this.saveState as SaveState).newEntry.uuid, this.setup.text);
+                    this.editing = true;
+                }
+                this.loading = false;
+                return;
+            }
+            // Schließt sich das Popup von selbst (Tab/Fenster gewechselt), öffnet das Symbol in diesem Tab diese Ansicht
+            // wieder (#54); "Abbrechen" und Speichern beenden das (der Fund wird dabei verworfen)
+            if (this.setup && !this.setup.problem && !this.setup.field) {
+                chrome.runtime.sendMessage({ keepassferry: "popupView", kind: "selection", on: true }).catch(() => undefined);
+            }
+            const last = c.find(x => x.uuid === this.setup.lastFilledUuid);
+            if (last) {
+                // Eben im Tab benutzt: das ist fast immer der richtige Eintrag; das Bearbeiten-Fenster zeigt ihn oben an
+                await this.openEditor(last);
+            } else if (c.length === 1) {
+                this.selected = c[0];
+            }
+            this.loading = false;
+        },
         isSelected: function (c: Candidate) {
             return !this.newEntry && this.selected?.uuid === c.uuid && this.selected?.dbFileName === c.dbFileName;
         },

@@ -7,15 +7,19 @@ den Browser (Windows Hello, Sicherheitsschlüssel, KeePassPasskey).
 Bedingte Anfragen (mediation: "conditional", Passkey-Vorschläge im Benutzerfeld) gehen vorerst immer an den Browser.
 */
 
+import { WEBAUTHN_CHANNEL } from "../common/webauthnChannel";
+
 (() => {
     const w = window as any;
-    if (w.__keepassferryWebAuthn || !navigator.credentials || !w.PublicKeyCredential) return;
+    // Einmal je Erweiterung (normale und Prerelease können nebeneinander laufen)
+    const installed = "__" + WEBAUTHN_CHANNEL;
+    if (w[installed] || !navigator.credentials || !w.PublicKeyCredential) return;
     // Undurchsichtiger Ursprung (Sandbox-iframe, about:blank, data:): dort gibt es keine Passkeys, und postMessage mit
     // dem Ziel 'null' wirft "Invalid target origin" – Seite bleibt beim Browser
     if (window.location.origin === "null") return;
-    w.__keepassferryWebAuthn = true;
+    w[installed] = true;
 
-    const CHANNEL = "keepassferry-webauthn";
+    const CHANNEL = WEBAUTHN_CHANNEL;
     const credentials = navigator.credentials;
     const nativeCreate = credentials.create.bind(credentials);
     const nativeGet = credentials.get.bind(credentials);
