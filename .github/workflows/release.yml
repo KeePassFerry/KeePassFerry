@@ -23,22 +23,13 @@ jobs:
       - name: Version bestimmen und prüfen
         shell: pwsh
         run: |
-          $pkg = (Get-Content extension/package.json -Raw | ConvertFrom-Json).version
-          $asm = (Select-String plugin/KeePassFerry/Properties/AssemblyInfo.cs -Pattern 'AssemblyInformationalVersion\("([^"]+)"\)').Matches[0].Groups[1].Value
-          $hostV = ([xml](Get-Content host/KeePassFerryHost/KeePassFerryHost.csproj -Raw)).Project.PropertyGroup.Version
-          "package.json=$pkg AssemblyInfo=$asm Host=$hostV"
-          if ($pkg -ne $asm -or $pkg -ne $hostV) { throw "Versionen stimmen nicht überein" }
-          # Update-Prüfung von KeePass liest version.txt aus main; Vorabversion: nur version-prerelease.txt nennt sie
-          $line = "^KeePassFerry:$([regex]::Escape($pkg))$"
-          $stable = Select-String version.txt -Pattern $line -Quiet
-          $pre = (Test-Path version-prerelease.txt) -and (Select-String version-prerelease.txt -Pattern $line -Quiet)
-          if (-not $stable -and -not $pre) { throw "Weder version.txt noch version-prerelease.txt nennt $pkg" }
-          "PRERELEASE=$(if ($stable) { 'false' } else { 'true' })" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          if ("${{ github.ref_type }}" -eq "tag") {
-            $tag = "${{ github.ref_name }}".TrimStart("v")
-            if ($tag -ne $pkg) { throw "Tag v$tag passt nicht zur Version $pkg" }
-          }
-          "VERSION=$pkg" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          # Vergleichsstand, falls das Plugin seine Version behält
+          git fetch --quiet --depth=1 origin "refs/tags/*:refs/tags/*"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "" }
+          $versions = ./.github/scripts/release-version.ps1 -Tag $tag
+          $versions
+          $versions | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           # Ein-Klick-Update: Plugin braucht den öffentlichen Release-Schlüssel (signing/new-release-key.ps1)
           if (-not (Select-String plugin/KeePassFerry/FerryReleaseKey.cs -Pattern "<Modulus>" -Quiet)) { throw "FerryReleaseKey.cs enthält keinen Schlüssel" }
 
@@ -106,7 +97,7 @@ jobs:
           Copy-Item "$hostBin/KeePassFerryHost.exe", "$hostBin/KeePassFerryHost.exe.config" $plug
           Copy-Item plugin/LICENSE "$plug/LICENSE.txt"
           Copy-Item NOTICE.md "$plug/NOTICE.md"
-          Compress-Archive -Path $plug -DestinationPath "$out/KeePassFerry-Plugin-$env:VERSION.zip"
+          Compress-Archive -Path $plug -DestinationPath "$out/KeePassFerry-Plugin-$env:PLUGIN_VERSION.zip"
           # Erweiterung ohne Source-Maps (nur für die lokale Fehlersuche)
           $ext = "$out/extension"
           Copy-Item extension/extension $ext -Recurse
@@ -159,7 +150,7 @@ jobs:
           choco install innosetup --version 6.7.1 -y --no-progress
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
-          & $iscc "/DAppVersion=$env:VERSION" "/DSourceDir=..\release\KeePassFerry" installer\KeePassFerry.iss
+          & $iscc "/DAppVersion=$env:PLUGIN_VERSION" "/DSourceDir=..\release\KeePassFerry" installer\KeePassFerry.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           # Nur ein Setup mit festem Namen (Links .../releases/latest/download/KeePassFerry-Setup.exe)
           if (-not (Test-Path "release/KeePassFerry-Setup.exe")) { throw "Setup nicht gebaut" }
@@ -175,7 +166,7 @@ jobs:
           # Mit der Signatur belegt sie, welche Version das Setup ist; das Update im Plugin und der
           # Einrichtungsassistent lesen die Version daraus
           $setupHash = (Get-FileHash "$out/KeePassFerry-Setup.exe" -Algorithm SHA256).Hash.ToLower()
-          $lines += "{0}  KeePassFerry-Setup-{1}.exe" -f $setupHash, $env:VERSION
+          $lines += "{0}  KeePassFerry-Setup-{1}.exe" -f $setupHash, $env:PLUGIN_VERSION
           $lines | Out-File "$out/SHA256SUMS.txt" -Encoding ascii
           Get-Content "$out/SHA256SUMS.txt"
 
@@ -235,6 +226,6 @@ jobs:
           body_path: release/NOTES.md
           files: |
             release/KeePassFerry-Setup.exe
-            release/KeePassFerry-Plugin-${{ env.VERSION }}.zip
+            release/KeePassFerry-Plugin-${{ env.PLUGIN_VERSION }}.zip
             release/KeePassFerry-Extension-${{ env.VERSION }}.zip
             release/SHA256SUMS.txt

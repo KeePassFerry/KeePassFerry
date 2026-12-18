@@ -4,6 +4,8 @@ English · [Deutsch](#deutsch)
 
 ## 1.0.52 – 2026-12-18
 
+- Prerelease extension: it now uses the same icon as the normal one. On the orange icon, the orange dot for notices and the orange "something to save" state were hard to see. The tooltip of the icon and a "Prerelease" label in the popup tell the two apart; the paused one shows "OFF".
+- Fewer update notices (#72): the plugin keeps its version when only the extension has changed, and KeePass then does not report an update. KeePass reports a new plugin only once the matching extension is available in the stores.
 - Passkeys with both the normal and the prerelease extension installed: the Windows window no longer opens next to the KeePassFerry window. The paused extension now passes the request on to the other one; the browser only gets it if you choose "Use another device" or neither is connected to KeePass.
 - Saving a two-factor key or adding a selection or field to an entry while the database is locked: the window now shows "KeePass is locked" with an "Unlock" button like the normal popup. After unlocking, the window opens again if it was closed and lists the matching entries. Previously it said "No matching entry found" and suggested a new entry. A two-factor key that turns out to be saved already is reported as such.
 - Popup: notices, for example that the plugin needs an update, no longer replace the view below them. "Unlock", "Start KeePass", the pairing code and "Reconnect" stay visible. "Unlock" also stays when the popup reports unsaved changes. While KeePass is not running, the update notice says that you can update once KeePass is connected.
@@ -892,6 +894,8 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 
 ## 1.0.52 – 18.12.2026
 
+- Prerelease-Erweiterung: Sie hat jetzt dasselbe Symbol wie die normale. Auf dem orangen Symbol waren der orange Punkt für Hinweise und das orange Symbol für „etwas zu speichern“ kaum zu erkennen. Unterscheiden kannst du beide am Text beim Überfahren des Symbols und am Schild „Prerelease“ im Popup; die pausierte zeigt „OFF“.
+- Weniger Update-Hinweise (#72): Das Plugin behält seine Version, wenn sich nur die Erweiterung geändert hat; KeePass meldet dann kein Update. Ein neues Plugin meldet KeePass erst, wenn die passende Erweiterung in den Stores verfügbar ist.
 - Passkeys, wenn die normale und die Prerelease-Erweiterung installiert sind: Neben dem Fenster von KeePassFerry öffnet sich nicht mehr gleichzeitig das von Windows. Die pausierte Erweiterung gibt die Anfrage jetzt an die andere weiter; der Browser erhält sie nur, wenn du „Anderes Gerät verwenden“ wählst oder keine der beiden mit KeePass verbunden ist.
 - Zwei-Faktor-Schlüssel speichern oder eine Markierung bzw. ein Feld zu einem Eintrag hinzufügen, während die Datenbank gesperrt ist: Das Fenster zeigt jetzt „KeePass ist gesperrt“ mit dem Knopf „Entsperren“ wie das normale Popup. Nach dem Entsperren öffnet es sich wieder, falls es zuging, und zeigt die passenden Einträge. Vorher stand dort „Kein passender Eintrag gefunden“, und ein neuer Eintrag war vorausgewählt. Ist ein Zwei-Faktor-Schlüssel schon gespeichert, sagt das Fenster das jetzt.
 - Popup: Hinweise, zum Beispiel auf ein Plugin-Update, verdrängen nicht mehr die Ansicht darunter. „Entsperren“, „KeePass starten“, der Prüfcode beim Koppeln und „Erneut verbinden“ bleiben sichtbar. „Entsperren“ bleibt auch, wenn das Popup ungespeicherte Änderungen meldet. Läuft KeePass nicht, sagt der Update-Hinweis, dass du aktualisieren kannst, sobald KeePass verbunden ist.

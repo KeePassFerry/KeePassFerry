@@ -64,7 +64,7 @@ export async function getManifest() {
                 "48": "assets/images/48.png",
                 "64": "assets/images/64.png"
             },
-            "default_title": "KeePassFerry",
+            "default_title": isPrerelease ? "KeePassFerry Prerelease" : "KeePassFerry",
             default_popup: "dist/popup/index.html"
         },
         options_ui: {

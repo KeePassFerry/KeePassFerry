@@ -10,6 +10,7 @@
                 <path d="M20 108 q 8.8 -7 17.6 0 t 17.6 0 t 17.6 0 t 17.6 0 t 17.6 0" fill="none" stroke="#7dd3fc" stroke-width="6" stroke-linecap="round" />
             </svg>
                 <SearchInput />
+                <span v-if="isPrerelease" class="ferry-prerelease">Prerelease</span>
             </header>
 
             <main class="ferry-body">
@@ -206,6 +207,7 @@ import LeaksView, { Leak } from "./components/LeaksView.vue";
 
 // Zeitpunkt, bis zu dem neu gefundene Lecks gesehen sind (Karte "… in Datenlecks gefunden")
 const LEAKS_SEEN_KEY = "ferryHibpLeaksSeenAt";
+import { IS_PRERELEASE } from "../common/edition";
 import { Port } from "../common/port";
 import { Action } from "../common/Action";
 import { FerryLog } from "../common/Logger";
@@ -249,6 +251,7 @@ export default {
     },
     data: function () {
         return {
+            isPrerelease: IS_PRERELEASE,
             // Knopf "Seite für Diagnose erfassen" nur bei eingeschaltetem Diagnoseprotokoll
             diagnosticsOn: !!configManager.current?.ferryDiagnostics,
             // Bis zu diesem Zeitpunkt holt das nächste Datenbank-Update die Listen neu (Adressen geändert)
@@ -1013,6 +1016,16 @@ export default {
 .ferry-logo {
     flex: none;
     border-radius: 8px;
+}
+/* Kennzeichnung der Erweiterung "KeePassFerry Prerelease" (Suchzeile und EmptyState) */
+.ferry-prerelease {
+    flex: none;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(var(--v-theme-primary), 0.12);
+    color: rgb(var(--v-theme-primary));
 }
 .ferry-body {
     flex: 1;

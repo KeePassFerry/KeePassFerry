@@ -8,6 +8,7 @@
             <path d="M18 72 H110 L97 94 Q95 97 91 97 H37 Q33 97 31 94 Z" fill="#22c55e" />
             <path d="M20 108 q 8.8 -7 17.6 0 t 17.6 0 t 17.6 0 t 17.6 0 t 17.6 0" fill="none" stroke="#7dd3fc" stroke-width="6" stroke-linecap="round" />
         </svg>
+        <span v-if="isPrerelease" class="ferry-prerelease">Prerelease</span>
         <div class="ferry-empty-title">{{ title }}</div>
         <div class="ferry-empty-text">{{ text }}</div>
         <slot />
@@ -15,12 +16,15 @@
 </template>
 
 <script lang="ts">
+import { IS_PRERELEASE } from "../../common/edition";
+
 export default {
     props: {
         connected: { type: Boolean, default: false },
         title: { type: String, default: "" },
         text: { type: String, default: "" }
-    }
+    },
+    data: () => ({ isPrerelease: IS_PRERELEASE })
 };
 </script>
 
@@ -39,6 +43,9 @@ export default {
 .ferry-empty > svg.ferry-empty-off {
     filter: grayscale(1);
     opacity: 0.5;
+}
+.ferry-empty > .ferry-prerelease {
+    margin: -8px 0 12px;
 }
 .ferry-empty-title {
     font-size: 16px;

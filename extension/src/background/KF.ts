@@ -1,3 +1,4 @@
+import { APP_NAME, IS_PRERELEASE } from "../common/edition";
 import { hasPendingOtpSetup, offerPendingOtpSetup, otpSetupViewing, recheckPendingOtpSetups } from "./otpSetup";
 import { selectionViewing } from "./selectionSave";
 import { scheduleSubmissionRecheck, submissionReady } from "./submissions";
@@ -454,7 +455,7 @@ class Ferry {
                 ? $STR("action_unlock_keepass")
                 : showSave
                     ? $STR("saveNotice_title")
-                    : "KeePassFerry";
+                    : "";
         setToolbarIcon({
             save: actionConfig.saveAvailable,
             // Immer nur ein Zusatz am Symbol: OFF, Schloss oder Strich gehen dem Punkt vor
@@ -463,7 +464,8 @@ class Ferry {
         });
         chrome.action.setBadgeText({ text: text });
         chrome.action.setBadgeBackgroundColor({ color: color });
-        chrome.action.setTitle({title: title});
+        // Text beim Überfahren: Zustand, bei der Prerelease immer mit ihrem Namen
+        chrome.action.setTitle({ title: !title ? APP_NAME : IS_PRERELEASE ? APP_NAME + ": " + title : title });
     }
 
     private unlockGlobalPauseUntil = 0;

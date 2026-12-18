@@ -1,7 +1,7 @@
 ﻿<#
 Signiert ein von der GitHub-Action angelegtes Release (Entwurf) und veröffentlicht es.
 1. Lädt alle Dateien des Releases und prüft sie gegen SHA256SUMS.txt (jede Datei gelistet, Prüfsummen stimmen).
-   Die Versionszeile „KeePassFerry-Setup-<Version>.exe“ hat keine eigene Datei: Version = Tag, Prüfsumme =
+   Die Versionszeile „KeePassFerry-Setup-<Version>.exe“ hat keine eigene Datei: Version des Plugins (höchstens der Tag), Prüfsumme =
    KeePassFerry-Setup.exe.
 2. Signiert SHA256SUMS.txt mit dem privaten Release-Schlüssel und prüft die Signatur gegen FerryReleaseKey.cs.
 3. Lädt SHA256SUMS.txt.sig hoch und veröffentlicht den Entwurf als neuestes Release.
@@ -28,7 +28,7 @@ if ($Promote) {
     if ($assets -notcontains "SHA256SUMS.txt.sig") { throw "$Tag ist nicht signiert" }
     gh release edit $Tag --repo $Repo --prerelease=false --latest
     if ($LASTEXITCODE) { throw "Freigeben fehlgeschlagen" }
-    "Vorabversion $Tag ist jetzt das neueste Release. Danach: version.txt auf $($Tag.TrimStart('v')), sign-version.ps1, Store-Paket in die normalen Einträge."
+    "Vorabversion $Tag ist jetzt das neueste Release. Danach: version.txt auf die Plugin-Version (AssemblyInfo.cs), falls neuer, sign-version.ps1, Store-Paket in die normalen Einträge."
     return
 }
 if (-not (Test-Path $KeyPath)) { throw "Privater Schlüssel fehlt: $KeyPath" }
@@ -55,12 +55,18 @@ try {
     Get-ChildItem $tmp -File | Where-Object { $_.Name -notin "SHA256SUMS.txt", "SHA256SUMS.txt.sig" } | ForEach-Object {
         if (-not $listed.ContainsKey($_.Name)) { throw "Datei nicht in SHA256SUMS.txt: $($_.Name)" }
     }
-    $versioned = "KeePassFerry-Setup-$version.exe"
-    if (-not $listed.ContainsKey($versioned)) { throw "Versionszeile $versioned fehlt (Tag passt nicht zur Version?)" }
+    # Version des Plugins: wie der Tag oder älter, wenn sich nur die Erweiterung geändert hat
+    $versionLines = @($listed.Keys | Where-Object { $_ -like "KeePassFerry-Setup-*.exe" })
+    if ($versionLines.Count -ne 1) { throw "Genau eine Versionszeile KeePassFerry-Setup-<Version>.exe erwartet, gefunden: $($versionLines.Count)" }
+    $versioned = $versionLines[0]
+    $pluginVersion = $versioned -replace '^KeePassFerry-Setup-|\.exe$', ''
+    if ([version]$pluginVersion -gt [version]$version) { throw "Plugin $pluginVersion ist neuer als der Tag $Tag" }
+    foreach ($name in "KeePassFerry-Plugin-$pluginVersion.zip", "KeePassFerry-Extension-$version.zip") {
+        if (-not $listed.ContainsKey($name)) { throw "$name fehlt (Tag passt nicht zur Version?)" }
+    }
     if (Test-Path (Join-Path $tmp $versioned)) { throw "$versioned liegt als eigene Datei im Release (nur ein Setup gewünscht)" }
     if ($listed["KeePassFerry-Setup.exe"] -ne $listed[$versioned]) { throw "KeePassFerry-Setup.exe ist nicht $versioned" }
-    $others = $listed.Keys | Where-Object { $_ -like "KeePassFerry-Setup-*.exe" -and $_ -ne $versioned }
-    if ($others) { throw "Mehrere versionierte Setups gelistet: $($others -join ', ')" }
+    if ($pluginVersion -ne $version) { "Plugin unverändert: bleibt auf $pluginVersion, KeePass bietet kein Update an." }
 
     $data = [IO.File]::ReadAllBytes($sumsPath)
     $rsa = New-Object System.Security.Cryptography.RSACng
