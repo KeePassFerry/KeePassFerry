@@ -29,7 +29,6 @@ namespace KeePassFerry.Forms
         private readonly Button _unpair;
         private readonly Button _rename;
         private readonly CheckBox _allowDevExtension;
-        private readonly CheckBox _checkForUpdates;
         private readonly CheckBox _prerelease;
         private readonly CheckedListBox _hibpDbs;
         private readonly RadioButton _accuracyDomain;
@@ -127,25 +126,21 @@ namespace KeePassFerry.Forms
                 "Gilt nur für Einträge mit Ablaufdatum („Gültig bis“). „Erinnern“ füllt weiter aus und weist auf einen Passwortwechsel hin; „Ausblenden“ schlägt sie im Browser nicht mehr vor.",
                 "Only applies to entries with an expiry date (\"Expires\"). \"Remind\" keeps filling them in and suggests changing the password; \"Hide\" no longer offers them in the browser."));
 
-            // Wie bei KeeLiveSync: automatische Suche abschaltbar, Suche von Hand daneben
             var updates = new Stack(tabUpdates, pageWidth);
             updates.Heading(FerryText.T("Neue Versionen", "New versions"));
-            _checkForUpdates = updates.CheckBox(FerryText.T("Automatisch nach neuen Versionen suchen", "Check for new versions automatically"));
-            _checkForUpdates.Checked = _plugin.CheckForUpdates;
             updates.Hint(FerryText.T(
-                "Beim Start und einmal täglich. Eine neue Version meldet KeePassFerry im Infobereich und im Menü KeePassFerry.",
-                "At startup and once a day. KeePassFerry reports a new version in the notification area and in the KeePassFerry menu."));
+                "Braucht die Browser-Erweiterung eine neuere Version des Plugins, meldet sie das im Browser. Dort aktualisierst du mit einem Klick.",
+                "If the browser extension needs a newer version of the plugin, it tells you in the browser. You can update there with one click."));
             var checkNow = new Button { Text = FerryText.T("Jetzt suchen", "Check now") };
             checkNow.Click += delegate { _plugin.OnCheckForUpdates(this, EventArgs.Empty); };
             updates.Buttons(checkNow);
 
-            // Wie KeePassXC ("Include beta releases when checking for updates")
             updates.Heading(FerryText.T("Vorabversionen", "Prereleases"));
-            _prerelease = updates.CheckBox(FerryText.T("Auch Vorabversionen anbieten", "Also offer prereleases"));
+            _prerelease = updates.CheckBox(FerryText.T("Erweiterung „KeePassFerry Prerelease“ verwenden", "Use the extension \"KeePassFerry Prerelease\""));
             _prerelease.Checked = FerryUpdater.Prerelease;
             updates.Hint(FerryText.T(
-                "Für Tester: neue Versionen schon vor dem Release. Im Browser brauchst du dafür die Erweiterung „KeePassFerry Prerelease“, die normale pausiert solange.",
-                "For testers: new versions before the release. In the browser you need the extension \"KeePassFerry Prerelease\" for this; the regular one pauses meanwhile."));
+                "Für Tester: Diese Erweiterung erhält neue Versionen schon vor dem Release und meldet, wenn sie ein neueres Plugin braucht. Die normale Erweiterung pausiert solange.",
+                "For testers: this extension receives new versions before the release and tells you when it needs a newer plugin. The regular extension pauses meanwhile."));
             updates.SubText(FerryText.T("„KeePassFerry Prerelease“ installieren:", "Install \"KeePassFerry Prerelease\":"));
             updates.SubLinks(
                 Link("Microsoft Edge", PrereleaseExtension.OpenEdgeStore),
@@ -589,7 +584,6 @@ namespace KeePassFerry.Forms
         private void OnOk(object sender, EventArgs e)
         {
             _host.CustomConfig.SetBool(KeyEditNewEntries, _editNewEntries.Checked);
-            _plugin.CheckForUpdates = _checkForUpdates.Checked;
             bool prereleaseChanged = _prerelease.Checked != FerryUpdater.Prerelease;
             if (prereleaseChanged) _host.CustomConfig.SetBool(FerryUpdater.PrereleaseConfigKey, _prerelease.Checked);
             if (_plugin.Hibp != null && _plugin.Hibp.Enabled != _hibp.Checked) _plugin.Hibp.Enabled = _hibp.Checked;

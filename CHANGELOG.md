@@ -2,6 +2,12 @@
 
 English · [Deutsch](#deutsch)
 
+## 1.0.53 – 2026-12-18
+
+- Plugin updates now come from the extension (#72): it knows which plugin version it needs, reports it in the popup and, on "Update now", has the plugin download exactly that version. The plugin verifies signature, checksum and version as before and never installs an older one. KeePass itself no longer reports plugin updates, and the plugin no longer searches for them in the background; "Check now" in the KeePass options remains. Older plugins update as before; if their own update finds nothing yet, the browser downloads the matching setup.
+- New users: the welcome page downloads the plugin that matches the extension, also for "KeePassFerry Prerelease". If the plugin is missing in KeePass, the popup shows the button "Install plugin", which opens the welcome page. Firefox now also reports a missing plugin instead of "KeePass is not running".
+- KeePass options, tab "Updates": the option for testers is now called "Use the extension "KeePassFerry Prerelease"" and only selects which extension connects. An existing setting is kept.
+
 ## 1.0.52 – 2026-12-18
 
 - Prerelease extension: it now uses the same icon as the normal one. On the orange icon, the orange dot for notices and the orange "something to save" state were hard to see. The tooltip of the icon and a "Prerelease" label in the popup tell the two apart; the paused one shows "OFF".
@@ -891,6 +897,12 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## 1.0.53 – 18.12.2026
+
+- Plugin-Updates kommen jetzt aus der Erweiterung (#72): Sie weiß, welche Plugin-Version sie braucht, meldet das im Popup und lässt das Plugin bei „Jetzt aktualisieren“ genau diese Version laden. Das Plugin prüft wie bisher Signatur, Prüfsumme und Version und installiert nie eine ältere. KeePass selbst meldet keine Plugin-Updates mehr, und das Plugin sucht nicht mehr im Hintergrund danach; „Jetzt suchen“ in den KeePass-Optionen bleibt. Ältere Plugins aktualisieren sich wie bisher; findet ihr eigenes Update noch nichts, lädt der Browser das passende Setup.
+- Neue Nutzer: Die Willkommensseite lädt das Plugin, das zur Erweiterung passt, auch bei „KeePassFerry Prerelease“. Fehlt das Plugin in KeePass, zeigt das Popup den Knopf „Plugin installieren“, der die Willkommensseite öffnet. Auch Firefox meldet jetzt ein fehlendes Plugin statt „KeePass läuft nicht“.
+- KeePass-Optionen, Reiter „Updates“: Die Option für Tester heißt jetzt „Erweiterung „KeePassFerry Prerelease“ verwenden“ und legt nur noch fest, welche Erweiterung sich verbindet. Eine vorhandene Einstellung bleibt erhalten.
 
 ## 1.0.52 – 18.12.2026
 

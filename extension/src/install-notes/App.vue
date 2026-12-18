@@ -34,10 +34,10 @@
                         <h3>{{ $i18n("ferry_welcome_step1_title") }}</h3>
                         <p>{{ $i18n("ferry_welcome_step1_text") }}</p>
                         <p v-if="!(status?.hostRunning || status?.connected)" class="download">
-                            <a class="btn btn-accent" href="https://github.com/KeePassFerry/KeePassFerry/releases/latest/download/KeePassFerry-Setup.exe">
+                            <a class="btn btn-accent" :href="PLUGIN_SETUP_URL">
                                 {{ $i18n("ferry_welcome_download") }}
                             </a>
-                            <a class="link" href="https://github.com/KeePassFerry/KeePassFerry/releases/latest" target="_blank" rel="noopener">
+                            <a class="link" :href="PLUGIN_RELEASE_PAGE" target="_blank" rel="noopener">
                                 {{ $i18n("ferry_welcome_download_other") }}
                             </a>
                         </p>
@@ -47,7 +47,7 @@
                                 <span v-if="updateStarted" class="spinner" aria-hidden="true" />
                                 {{ $i18n("ferry_plugin_update_button") }}
                             </button>
-                            <a class="link" href="https://github.com/KeePassFerry/KeePassFerry/releases/latest" target="_blank" rel="noopener">
+                            <a class="link" :href="PLUGIN_RELEASE_PAGE" target="_blank" rel="noopener">
                                 {{ $i18n("ferry_welcome_download_other") }}
                             </a>
                         </p>
@@ -84,6 +84,7 @@ import { computed, ref } from "vue";
 import "../styles";
 import { isFirefox } from "webext-detect";
 import { offlineTexts } from "../common/hostProblem";
+import { PLUGIN_RELEASE_PAGE, PLUGIN_SETUP_URL } from "../common/pluginDownload";
 
 type Status = {
     hostRunning: boolean;

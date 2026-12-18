@@ -92,9 +92,14 @@ export async function chromeToken(keys) {
 const chromeStatus = async (keys, itemId, headers) =>
     (await request("Chrome Status", `${CHROME}/v2/publishers/${keys.publisherId}/items/${itemId}:fetchStatus`, { headers })).body;
 
-export async function chromeUpload({ keys, itemId, file, log, waitMs = 5000 }) {
+export async function chromeUpload({ keys, itemId, file, replace = false, log, waitMs = 5000 }) {
     const headers = { Authorization: `Bearer ${await chromeToken(keys)}` };
     const item = `publishers/${keys.publisherId}/items/${itemId}`;
+    // Wartet noch eine Version auf die Prüfung: auf Wunsch zurückziehen
+    if (replace && (await chromeStatus(keys, itemId, headers)).submittedItemRevisionStatus?.state === "PENDING_REVIEW") {
+        await request("Chrome Abbrechen", `${CHROME}/v2/${item}:cancelSubmission`, { method: "POST", headers });
+        log("Chrome: Version in Prüfung zurückgezogen");
+    }
     let state = (await request("Chrome Paket", `${CHROME}/upload/v2/${item}:upload`,
         { method: "POST", headers: { ...headers, "Content-Type": "application/zip" }, body: await readFile(file) })).body?.uploadState;
     const running = s => s === "IN_PROGRESS" || s === "UPLOAD_IN_PROGRESS";

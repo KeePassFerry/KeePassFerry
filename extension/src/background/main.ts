@@ -26,6 +26,7 @@ import { pageStateOf } from "./pageState";
 import { appleChangePasswordUrl, changePasswordUrl } from "./changePassword";
 import { forgetExpiryNotice } from "./expiryNotice";
 import { discardSubmission, startPluginUpdate, updatePasswordDirectly } from "./messageHandlers";
+import { WELCOME_PAGE } from "../common/pluginDownload";
 import { copyStringToClipboard } from "../common/copyStringToClipboard";
 import { checkSubmissionBeforeSave } from "./submissions";
 
@@ -209,7 +210,7 @@ chrome.runtime.onInstalled.addListener(async function (details) {
         // Neue Nutzer bekommen die Installationsseite, keinen Hinweis "Neu in dieser Version"
         markNewsSeen();
         chrome.tabs.create({
-            url: "/dist/install-notes/index.html"
+            url: WELCOME_PAGE
         });
     }
 });

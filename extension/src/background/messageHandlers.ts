@@ -27,23 +27,36 @@ import { copyStringToClipboard } from "../common/copyStringToClipboard";
 import { ferry } from "./KF";
 import { pageStateOf } from "./pageState";
 import { commandManager } from "./commands";
+import { PLUGIN_SETUP_URL } from "../common/pluginDownload";
 import { openEntryInPopup } from "./popupEdit";
 import { findEntryForEdit, onContextField } from "./selectionSave";
 
 
 // callbacks for messaging / ports
 
-// "Jetzt aktualisieren" (Popup-Hinweis, Willkommensseite, Einstellungen): Update in KeePass anstoßen, sonst
-// Release-Seite öffnen. Ergebnis wie StartPluginUpdate ("started", "cancelled" …), "releasepage" für alte Plugins
+// Setup mit dem passenden Plugin im Browser laden, dazu der Hinweis, wie es weitergeht
+function downloadSetup() {
+    chrome.tabs.create({ url: PLUGIN_SETUP_URL });
+    // Eigene ID je Meldung: bei gleicher ID ersetzt der Browser die alte still, ohne erneut anzuzeigen
+    createOsNotification("keepassferry-update-download-" + Date.now(), {
+        type: "basic",
+        iconUrl: chrome.runtime.getURL("/assets/images/128.png"),
+        title: "KeePassFerry",
+        message: $STR("ferry_plugin_update_download")
+    });
+}
+
+// "Jetzt aktualisieren" (Popup-Hinweis, Willkommensseite, Einstellungen): Update in KeePass anstoßen. Kann
+// das Plugin nicht selbst aktualisieren (zu alt, oder seine Versionsdatei nennt noch keine neuere), lädt der Browser das Setup.
+// Ergebnis wie StartPluginUpdate ("started", "cancelled" …), "download" für Plugins vor 1.0.8
 export async function startPluginUpdate(): Promise<string> {
     // Plugins vor 1.0.8 führen das ganze Update auf dem Kanal zum Browser aus und können ihn dabei blockieren:
-    // für sie gleich die Release-Seite mit dem Setup öffnen
+    // für sie das Setup gleich im Browser laden
     if (!pluginVersionAtLeast(ferry.rpc.pluginClient.nativeSessionManager.features(), BROWSER_UPDATE_PLUGIN_VERSION)) {
-        diag("hintergrund", "plugin-update", { ergebnis: "release-seite (altes plugin)" });
-        chrome.tabs.create({ url: "https://github.com/KeePassFerry/KeePassFerry/releases/latest" });
-        return "releasepage";
+        diag("hintergrund", "plugin-update", { ergebnis: "download (altes plugin)" });
+        downloadSetup();
+        return "download";
     }
-    // Plugins vor 1.0.4 kennen StartPluginUpdate nicht (Ergebnis null): dann die Download-Seite öffnen
     const result = await ferry.rpc.startPluginUpdate();
     diag("hintergrund", "plugin-update", { ergebnis: result });
     if (result === "signature_invalid" || result === "checksum_mismatch") {
@@ -56,17 +69,8 @@ export async function startPluginUpdate(): Promise<string> {
             requireInteraction: true,
             priority: 2
         });
-    } else if (result === "uptodate") {
-        // Installiertes Plugin ist das neueste Release (Erweiterung neuer als jedes veröffentlichte Plugin)
-        // Eigene ID je Meldung: bei gleicher ID ersetzt der Browser die alte still, ohne erneut anzuzeigen
-        createOsNotification("keepassferry-update-none-" + Date.now(), {
-            type: "basic",
-            iconUrl: chrome.runtime.getURL("/assets/images/128.png"),
-            title: "KeePassFerry",
-            message: $STR("ferry_plugin_update_none")
-        });
     } else if (result !== "started" && result !== "cancelled") {
-        chrome.tabs.create({ url: "https://github.com/KeePassFerry/KeePassFerry/releases/latest" });
+        downloadSetup();
     }
     return result;
 }

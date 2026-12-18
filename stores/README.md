@@ -12,9 +12,15 @@ gibst du einmal mit `keys.ps1` ein. Sie liegen verschlüsselt (Windows-Anmeldung
 ```
 
 Bilder und Beschreibungen bei Edge und Chrome lassen sich nur auf deren Seiten ändern. Ist die vorige Version bei Edge
-noch in Prüfung, lehnt Edge eine neue ab.
+noch in Prüfung, lehnt Edge eine neue ab: im Partner Center beim Eintrag „Cancel submission“ klicken. Bei Chrome zieht
+`upload.ps1 … -Replace` sie zurück.
 
-## Update-Hinweis in KeePass
+## Update-Hinweis für Plugins bis 1.0.52
+
+Ab 1.0.53 nennt die Erweiterung dem Plugin die Version, die sie braucht. Plugins bis 1.0.52 lesen `version.txt` bzw.
+`version-prerelease.txt`: Beide müssen einmal auf mindestens 1.0.53 steigen und bleiben danach dauerhaft liegen, denn auch
+Nachzügler brauchen sie. Danach entfallen `prepare-notice.ps1`, `live.mjs`, `pending.json` und die Action „Store-Freigabe“.
+Das Release, das `version-prerelease.txt` nennt, darf nie gelöscht werden (alte Plugins laden genau dieses).
 
 Nach dem Upload legt `prepare-notice.ps1` die signierten Versionsdateien in `pending.json` ab (committen und pushen). Die
 GitHub-Action „Store-Freigabe“ prüft stündlich die öffentlichen Versionsnummern der Stores. Ist die Version überall

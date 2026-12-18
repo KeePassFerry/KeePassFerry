@@ -6,6 +6,7 @@
             <v-btn v-if="button" color="primary" variant="flat" class="mt-5" :loading="waiting" @click="run">
                 <template #prepend>
                     <tabler-lock-open v-if="button === 'ferry_popup_unlock'" class="ferry-ico" />
+                    <tabler-download v-else-if="button === 'ferry_popup_install_plugin'" class="ferry-ico" />
                     <tabler-app-window v-else class="ferry-ico" />
                 </template>
                 {{ $i18n(button) }}
@@ -23,7 +24,8 @@ import useStore from "../../store";
 import { Port } from "../../common/port";
 import { Action } from "../../common/Action";
 import EmptyState from "./EmptyState.vue";
-import { offlineTexts } from "../../common/hostProblem";
+import { offlineTexts, pluginMissing } from "../../common/hostProblem";
+import { WELCOME_PAGE } from "../../common/pluginDownload";
 
 export default {
     components: { EmptyState },
@@ -45,6 +47,7 @@ export default {
                 : ["ferry_status_locked", "ferry_popup_locked_hint"];
         },
         button: function (): string {
+            if (!this.connected && pluginMissing(this.hostError, this.otherChannel)) return "ferry_popup_install_plugin";
             if (!this.connected) return this.canStartKeePass && this.texts[0] === "ferry_status_not_running" ? "ferry_popup_start_keepass" : null;
             return this.noDatabaseLoaded ? "Menu_Button_open_keepass_label" : "ferry_popup_unlock";
         }
@@ -57,7 +60,9 @@ export default {
     },
     methods: {
         run: async function () {
-            if (!this.connected) {
+            if (this.button === "ferry_popup_install_plugin") {
+                chrome.tabs.create({ url: WELCOME_PAGE });
+            } else if (!this.connected) {
                 await chrome.runtime.sendMessage({ keepassferry: "startKeePass" }).catch(() => undefined);
             } else if (this.noDatabaseLoaded) {
                 Port.postMessage({ action: Action.OpenKeePass });

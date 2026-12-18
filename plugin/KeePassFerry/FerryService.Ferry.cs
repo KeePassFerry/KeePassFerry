@@ -101,19 +101,18 @@ namespace KeePassFerry
     public partial class FerryService
     {
         /// <summary>
-        /// Plugin per Setup aktualisieren (Knopf "Jetzt aktualisieren" in der Erweiterung). Prüft nur kurz, ob es eine
-        /// neuere Version gibt, und antwortet sofort. Download, Signaturprüfung und Setup-Start laufen danach in KeePass
-        /// (UI-Thread, wie „Jetzt suchen“ in den Optionen), damit dieser Kanal nicht blockiert; Fehler meldet KeePass selbst.
-        /// Ergebnis: "started", "uptodate" oder "download_failed".
+        /// Plugin per Setup auf die Version bringen, die die Erweiterung braucht (Knopf "Jetzt aktualisieren"). Prüft kurz das
+        /// Release und antwortet sofort. Download und Setup-Start laufen danach in KeePass (UI-Thread, wie „Jetzt suchen“
+        /// in den Optionen), damit dieser Kanal nicht blockiert; Fehler meldet KeePass selbst.
+        /// Ergebnis: "started", "uptodate", "download_failed" oder "signature_invalid".
         /// </summary>
         [JsonRpcMethod]
-        public string StartPluginUpdate()
+        public string StartPluginUpdate(string version)
         {
-            FerryUpdater.Log("anfrage aus dem browser");
-            string latest = FerryUpdater.LatestVersion();
-            if (latest == null) return "download_failed";
-            if (!FerryUpdater.IsNewer(latest, FerryUpdater.InstalledVersion)) return "uptodate";
-            _host.MainWindow.BeginInvoke(new System.Windows.Forms.MethodInvoker(FerryUpdater.RunFromBrowser));
+            string rejected = FerryUpdater.CheckRequested(version);
+            FerryUpdater.Log("anfrage aus dem browser " + (rejected ?? version));
+            if (rejected != null) return rejected;
+            _host.MainWindow.BeginInvoke(new System.Windows.Forms.MethodInvoker(delegate { FerryUpdater.RunFromBrowser(version); }));
             return "started";
         }
     }

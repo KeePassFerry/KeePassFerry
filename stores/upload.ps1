@@ -6,6 +6,7 @@ Lädt eine veröffentlichte Version in die Stores und reicht sie zur Prüfung ei
 Bilder und Beschreibung ändern die Schnittstellen von Edge und Chrome nicht, das geht nur auf deren Seiten.
 Aufruf: .\stores\upload.ps1 1.0.53 -DryRun                (prüft Pakete und Schlüssel, lädt nichts hoch)
         .\stores\upload.ps1 1.0.53 -Prerelease
+        .\stores\upload.ps1 1.0.53 -Prerelease -Replace     (zieht bei Chrome die Version in Prüfung zurück)
         .\stores\upload.ps1 1.0.53 -Only chrome,firefox
 Firefox braucht die Versionshinweise in testdaten\release\<Version>\firefox-notes.txt (Englisch).
 #>
@@ -13,6 +14,8 @@ param(
     [Parameter(Mandatory = $true, Position = 0)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version,
     [switch]$Prerelease,
     [ValidateSet("edge", "chrome", "firefox")][string[]]$Only,
+    # Zieht bei Chrome eine Version zurück, die noch auf die Prüfung wartet (Edge: im Partner Center "Cancel submission")
+    [switch]$Replace,
     [switch]$DryRun,
     [string]$Repo = "KeePassFerry/KeePassFerry"
 )
@@ -75,7 +78,7 @@ $list = @(foreach ($store in $stores) {
             @{ store = $store; keys = $keys; file = $file; notes = [IO.File]::ReadAllText((Join-Path $PSScriptRoot $notes))
                productId = $(if ($Prerelease) { $keys.prereleaseProductId } else { $keys.productId }) }
         }
-        "chrome" { @{ store = $store; keys = $keys; file = $file; itemId = $ChromeItem[$channel] } }
+        "chrome" { @{ store = $store; keys = $keys; file = $file; itemId = $ChromeItem[$channel]; replace = [bool]$Replace } }
         "firefox" {
             $firefoxFile = Join-Path $dir "KeePassFerry-Firefox-$Version.zip"
             Test-Package $firefoxFile $true

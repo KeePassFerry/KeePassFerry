@@ -77,6 +77,10 @@ v-if="news && !newLeaks.length && !otpPending && !showSaveRecovery" class="ferry
                         <template #prepend><tabler-refresh class="ferry-ico" /></template>
                         {{ $i18n("ferry_pairing_retry") }}
                     </v-btn>
+                    <v-btn v-if="showInstallPlugin" color="primary" variant="flat" class="mt-5" @click="openWelcomePage">
+                        <template #prepend><tabler-download class="ferry-ico" /></template>
+                        {{ $i18n("ferry_popup_install_plugin") }}
+                    </v-btn>
                     <v-btn v-if="showStartKeePass" color="primary" variant="flat" class="mt-5" @click="startKeePass">
                         <template #prepend><tabler-app-window class="ferry-ico" /></template>
                         {{ $i18n("ferry_popup_start_keepass") }}
@@ -218,7 +222,8 @@ import { reconcileURLs } from "./reconcileURLs";
 import { displayDomains } from "../common/displayDomain";
 import { submittedCredentials } from "../common/submittedLogin";
 import { databaseLabel } from "../common/databaseLabel";
-import { offlineTexts } from "../common/hostProblem";
+import { offlineTexts, pluginMissing } from "../common/hostProblem";
+import { WELCOME_PAGE } from "../common/pluginDownload";
 import { PLUGIN_UPDATE_NOTICE } from "../common/FeatureFlags";
 import { FerryNotification } from "../common/FerryNotification";
 import type { Database } from "../common/model/Database";
@@ -387,6 +392,9 @@ export default {
             return this.noDatabaseLoaded
                 ? ["ferry_status_no_database", "ferry_popup_no_database_hint"]
                 : ["ferry_status_locked", "ferry_popup_locked_hint"];
+        },
+        showInstallPlugin: function (): boolean {
+            return !this.connected && pluginMissing(this.hostError, this.otherChannel);
         },
         showStartKeePass: function (): boolean {
             return !this.connected && this.canStartKeePass && this.emptyState[0] === "ferry_status_not_running";
@@ -839,6 +847,10 @@ export default {
             this.displayWhereReason = displayWhereReason;
             this.preferredGroupUuid = preferredGroupUuid;
             this.showSaveWhere = true;
+        },
+        openWelcomePage: function () {
+            chrome.tabs.create({ url: WELCOME_PAGE });
+            window.close();
         },
         startKeePass: async function () {
             await chrome.runtime.sendMessage({ keepassferry: "startKeePass" }).catch(() => undefined);

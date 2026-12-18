@@ -1,5 +1,5 @@
 /*
-hostProblem.ts: Warum der Browser KeePassFerryHost.exe nicht starten konnte, aus der Fehlermeldung von Chromium
+hostProblem.ts: Warum der Browser KeePassFerryHost.exe nicht starten konnte, aus der Fehlermeldung von Chromium bzw. Firefox
 - "forbidden": Host eingerichtet, aber nicht für die ID dieser Erweiterung (entpackt geladen, in KeePass nicht zugelassen)
 - "missing": Host nicht eingerichtet (Plugin fehlt oder KeePass lief damit noch nie)
 */
@@ -8,8 +8,13 @@ export type HostProblem = "forbidden" | "missing";
 export function hostProblem(hostError: string): HostProblem {
     if (!hostError) return null;
     if (/native messaging host is forbidden/i.test(hostError)) return "forbidden";
-    if (/not found|nicht gefunden|Specified native messaging host/i.test(hostError)) return "missing";
+    if (/not found|nicht gefunden|Specified native messaging host|No such native application/i.test(hostError)) return "missing";
     return null;
+}
+
+// Plugin fehlt: Popup und Auswahl-Fenster bieten "Plugin installieren" an (öffnet die Willkommensseite)
+export function pluginMissing(hostError: string, otherChannel = false): boolean {
+    return !otherChannel && hostProblem(hostError) === "missing";
 }
 
 // Schlüssel für Überschrift und Hinweis, wenn keine Verbindung zu KeePass besteht

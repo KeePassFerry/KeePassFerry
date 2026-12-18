@@ -142,8 +142,8 @@ export class NativeSessionManager {
         const port = this.port;
         port.onMessage.addListener(msg => this.receive(msg));
         port.onDisconnect.addListener(() => {
-            // lastError muss gelesen werden, sonst meldet Chromium einen unbehandelten Fehler
-            const error = chrome.runtime.lastError?.message;
+            // lastError muss gelesen werden, sonst meldet Chromium einen unbehandelten Fehler; Firefox nennt den Grund in port.error
+            const error = chrome.runtime.lastError?.message ?? (port as { error?: Error }).error?.message;
             if (this.port !== port) return;
             this.lastHostError = error ?? null;
             FerryLog.warn("Native messaging host disconnected" + (error ? ": " + error : ""));

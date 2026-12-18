@@ -36,13 +36,6 @@ namespace KeePassFerry
         // version information
         public static readonly Version PluginVersion = new Version(2, 0, 2);
 
-        // KeePass prüft hier auf neue Plugin-Versionen (Zeile "KeePassFerry:1.2.3", wie der AssemblyTitle); mit
-        // "Auch Vorabversionen anbieten" in version-prerelease.txt
-        public override string UpdateUrl
-        {
-            get { return FerryUpdater.VersionUrl; }
-        }
-
         private BackgroundWorker _BackgroundWorker; // used to invoke main thread from other threads
         private AutoResetEvent _BackgroundWorkerAutoResetEvent;
         private NativePipeServer _RPCServer;
@@ -97,11 +90,6 @@ namespace KeePassFerry
                     return false;
                 _host = host;
                 MatchAccuracySettings.Init(host.CustomConfig);
-
-                // KeePass-Update-Prüfung: version.txt ist mit dem Release-Schlüssel signiert (signing/sign-version.ps1);
-                // unsignierte oder veränderte Dateien zeigt KeePass als Fehler statt einer falschen Version
-                UpdateCheckEx.SetFileSigKey(FerryUpdater.StableVersionUrl, FerryReleaseKey.PublicKeyXml);
-                UpdateCheckEx.SetFileSigKey(FerryUpdater.PrereleaseVersionUrl, FerryReleaseKey.PublicKeyXml);
 
                 _BackgroundWorker = new BackgroundWorker();
                 _BackgroundWorker.WorkerReportsProgress = true;
@@ -205,7 +193,6 @@ Technical detail: " + ex.Message);
             }
             if (logger != null) logger.WriteLine("KeePassFerry startup succeeded.");
             ShowUpdateResultSoon();
-            StartUpdateCheck();
             return true; // Initialization successful
         }
 
@@ -284,108 +271,11 @@ Technical detail: " + ex.Message);
                 else
                 {
                     MessageService.ShowWarning(FerryText.T(
-                        "Das Update von KeePassFerry wurde nicht abgeschlossen; installiert ist weiterhin Version " + now + ".\n\nVersuche es erneut über „KeePassFerry → Optionen → Jetzt suchen“ oder lade das Setup von GitHub.",
-                        "The KeePassFerry update was not completed; version " + now + " is still installed.\n\nPlease try again via \"KeePassFerry → Options → Check now\" or download the setup from GitHub."));
+                        "Das Update von KeePassFerry wurde nicht abgeschlossen; installiert ist weiterhin Version " + now + ".\n\nVersuche es erneut mit „Jetzt aktualisieren“ in der Browser-Erweiterung oder lade das Setup von GitHub.",
+                        "The KeePassFerry update was not completed; version " + now + " is still installed.\n\nPlease try again with \"Update now\" in the browser extension or download the setup from GitHub."));
                 }
             };
             timer.Start();
-        }
-
-        internal const string CheckForUpdatesConfigKey = "KeePassFerry.CheckForUpdates";
-        // Version, die schon per Benachrichtigung gemeldet wurde (danach nur noch im Menü)
-        private const string UpdateNotifiedConfigKey = "KeePassFerry.UpdateNotified";
-
-        internal bool CheckForUpdates
-        {
-            get { return _host.CustomConfig.GetBool(CheckForUpdatesConfigKey, true); }
-            set { _host.CustomConfig.SetBool(CheckForUpdatesConfigKey, value); }
-        }
-
-        private System.Windows.Forms.Timer _updateTimer;
-        private ToolStripMenuItem _updateMenuItem;
-        private string _availableVersion;
-
-        // Automatische Update-Prüfung wie bei KeeLiveSync: 20 Sekunden nach dem Start, danach einmal täglich
-        private void StartUpdateCheck()
-        {
-            _updateTimer = new System.Windows.Forms.Timer { Interval = 20000 };
-            _updateTimer.Tick += delegate
-            {
-                _updateTimer.Interval = 24 * 60 * 60 * 1000;
-                if (CheckForUpdates) CheckForUpdatesInBackground();
-            };
-            _updateTimer.Start();
-        }
-
-        private void CheckForUpdatesInBackground()
-        {
-            ThreadPool.QueueUserWorkItem(delegate
-            {
-                string latest = null;
-                try
-                {
-                    latest = FerryUpdater.LatestVersion();
-                }
-                catch (Exception ex)
-                {
-                    FerryUpdater.Log("Automatic update check failed: " + ex.Message);
-                }
-                if (latest == null)
-                {
-                    FerryUpdater.Log("Automatic update check: latest version not available");
-                    return;
-                }
-                if (terminating || !FerryUpdater.IsNewer(latest, FerryUpdater.InstalledVersion)) return;
-                try
-                {
-                    _host.MainWindow.BeginInvoke((MethodInvoker)delegate { OnUpdateAvailable(latest); });
-                }
-                catch (InvalidOperationException)
-                {
-                    // KeePass wird gerade beendet
-                }
-            });
-        }
-
-        // Neue Version: Menüeintrag "Auf Version … aktualisieren" und je Version einmal eine Windows-Benachrichtigung
-        private void OnUpdateAvailable(string latest)
-        {
-            if (terminating) return;
-            _availableVersion = latest;
-            UpdateMenuText();
-            if (_host.CustomConfig.GetString(UpdateNotifiedConfigKey, "") == latest) return;
-            NotifyIcon icon = _host.MainWindow.MainNotifyIcon;
-            if (icon == null || !icon.Visible) return;
-            _host.CustomConfig.SetString(UpdateNotifiedConfigKey, latest);
-            SaveConfigSoon();
-            EventHandler clicked = null;
-            EventHandler closed = null;
-            clicked = delegate
-            {
-                icon.BalloonTipClicked -= clicked;
-                icon.BalloonTipClosed -= closed;
-                OnCheckForUpdates(null, EventArgs.Empty);
-            };
-            closed = delegate
-            {
-                icon.BalloonTipClicked -= clicked;
-                icon.BalloonTipClosed -= closed;
-            };
-            icon.BalloonTipClicked += clicked;
-            icon.BalloonTipClosed += closed;
-            icon.ShowBalloonTip(15000, "KeePassFerry", FerryText.T(
-                "Version " + latest + " ist verfügbar. Klicke hier zum Aktualisieren.",
-                "Version " + latest + " is available. Click here to update."), ToolTipIcon.Info);
-        }
-
-        private void UpdateMenuText()
-        {
-            if (_updateMenuItem == null) return;
-            bool available = _availableVersion != null && FerryUpdater.IsNewer(_availableVersion, FerryUpdater.InstalledVersion);
-            // Nur bei neuer Version sichtbar; von Hand sucht man in den Optionen („Jetzt suchen“)
-            _updateMenuItem.Visible = available;
-            if (available)
-                _updateMenuItem.Text = FerryText.T("Auf Version " + _availableVersion + " aktualisieren …", "Update to version " + _availableVersion + " …");
         }
 
         private string GetLocalConfigLocation()
@@ -607,22 +497,25 @@ Technical detail: " + ex.Message);
                 tsmi.Image = Resources.FerryIcon64;
                 ToolStripMenuItem options = new ToolStripMenuItem(FerryText.T("Optionen …", "Options …"));
                 options.Click += OnToolsOptions;
-                _updateMenuItem = new ToolStripMenuItem();
-                _updateMenuItem.Click += OnCheckForUpdates;
-                UpdateMenuText();
                 tsmi.DropDownItems.Add(options);
-                tsmi.DropDownItems.Add(_updateMenuItem);
                 return tsmi;
             }
 
             return null;
         }
 
-        // „Jetzt suchen“ (Optionen) und Menü „Auf Version … aktualisieren“: neueste Version zeigen und auf Wunsch per Setup aktualisieren
+        // „Jetzt suchen“ (Optionen): neueste Version zeigen und auf Wunsch per Setup aktualisieren. Von selbst meldet nur
+        // die Erweiterung ein Update: sie weiß, welche Plugin-Version sie braucht
         internal void OnCheckForUpdates(object sender, EventArgs e)
         {
-            string latest = FerryUpdater.LatestVersion();
+            FerryUpdater.Release release = FerryUpdater.LatestRelease();
+            string latest = release.Version;
             string installed = FerryUpdater.InstalledVersion;
+            if (release.Error == "signature_invalid")
+            {
+                FerryUpdater.ReportResult(release.Error);
+                return;
+            }
             if (latest == null)
             {
                 MessageBox.Show(FerryText.T("Die neueste Version konnte nicht abgerufen werden. Bitte prüfe die Internetverbindung.",
@@ -632,8 +525,6 @@ Technical detail: " + ex.Message);
             }
             if (!FerryUpdater.IsNewer(latest, installed))
             {
-                _availableVersion = null;
-                UpdateMenuText();
                 MessageBox.Show(FerryText.T("KeePassFerry " + installed + " ist aktuell.", "KeePassFerry " + installed + " is up to date."),
                     "KeePassFerry", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
@@ -642,7 +533,7 @@ Technical detail: " + ex.Message);
                     "KeePassFerry " + latest + " ist verfügbar (installiert: " + installed + ").\r\n\r\nJetzt aktualisieren? Das Setup wird geladen und führt dich durch die Installation. Bevor es KeePass schließt, fragt es nach.",
                     "KeePassFerry " + latest + " is available (installed: " + installed + ").\r\n\r\nUpdate now? The setup is downloaded and guides you through the installation. It asks before closing KeePass."),
                     "KeePassFerry", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-            FerryUpdater.ReportResult(FerryUpdater.Run(false));
+            FerryUpdater.ReportResult(FerryUpdater.Run(null));
         }
 
         /// <summary>
@@ -652,7 +543,6 @@ Technical detail: " + ex.Message);
         {
             terminating = true;
             if (_registrationTimer != null) _registrationTimer.Dispose();
-            if (_updateTimer != null) _updateTimer.Dispose();
             if (Hibp != null) Hibp.Dispose();
             FerryTempFiles.CleanUp();
             UnlockStatus.Disconnect();

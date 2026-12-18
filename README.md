@@ -111,7 +111,7 @@ Browser extension ──native messaging──▶ KeePassFerryHost.exe ──nam
    needed and installs the plugin. To remove it, delete the folder `Plugins\KeePassFerry` while KeePass is closed.
    Alternatively extract the folder `KeePassFerry` from `KeePassFerry-Plugin-<version>.zip` into the `Plugins`
    folder of KeePass while KeePass is closed.
-2. Start KeePass and open your database. KeePass reports new plugin versions through its own update check.
+2. Start KeePass and open your database. If the extension needs a newer plugin later, its popup offers the update.
 3. Install the browser extension from
    [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ghkhbdnhojpeibdjdlgojfdjhedapmhg), the
    [Chrome Web Store](https://chromewebstore.google.com/detail/fhciciajogahdkbmeliechblahlhpmga) or
@@ -161,8 +161,7 @@ see [`tests/README.md`](tests/README.md) for what they cover and what is still t
 ## Privacy
 
 KeePassFerry has no servers, no telemetry and no tracking. It does not transfer any information to other networked
-systems unless the user starts it: KeePass's own update check, if enabled in KeePass, reads `version.txt` from
-GitHub, and updates are downloaded from GitHub only when the user starts them. The optional check for leaked
+systems unless the user starts it: updates are downloaded from GitHub only when the user starts them. The optional check for leaked
 passwords (off by default) sends only the first 5 characters of a SHA-1 checksum per password to "Have I Been Pwned".
 See [PRIVACY.md](PRIVACY.md).
 
@@ -281,7 +280,7 @@ Browser-Erweiterung ──Native Messaging──▶ KeePassFerryHost.exe ──N
    Version), schließt KeePass bei Bedarf und installiert das Plugin. Entfernen kannst du es, indem du bei
    geschlossenem KeePass den Ordner `Plugins\KeePassFerry` löschst. Alternativ entpackst du bei geschlossenem KeePass
    den Ordner `KeePassFerry` aus `KeePassFerry-Plugin-<Version>.zip` in den Ordner `Plugins` von KeePass.
-2. KeePass starten und die Datenbank öffnen. Neue Plugin-Versionen meldet KeePass über seine eigene Update-Prüfung.
+2. KeePass starten und die Datenbank öffnen. Braucht die Erweiterung später ein neueres Plugin, bietet ihr Popup das Update an.
 3. Die Erweiterung aus [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ghkhbdnhojpeibdjdlgojfdjhedapmhg),
    dem [Chrome Web Store](https://chromewebstore.google.com/detail/fhciciajogahdkbmeliechblahlhpmga) oder
    [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/keepassferry/) installieren.
@@ -306,8 +305,7 @@ KeePassFerry braucht weder Kee noch KeePassRPC und kann daneben installiert sein
 ### Datenschutz
 
 KeePassFerry hat keine eigenen Server, keine Telemetrie und kein Tracking. Daten gehen nur nach außen, wenn du es
-auslöst: Die Update-Prüfung von KeePass liest, falls in KeePass eingeschaltet, `version.txt` von GitHub, und Updates
-werden nur auf deinen Wunsch von GitHub geladen. Die freiwillige Datenleck-Prüfung (standardmäßig aus) sendet je Passwort
+auslöst: Updates werden nur auf deinen Wunsch von GitHub geladen. Die freiwillige Datenleck-Prüfung (standardmäßig aus) sendet je Passwort
 nur die ersten 5 Zeichen einer SHA-1-Prüfsumme an „Have I Been Pwned“. Mehr dazu in [PRIVACY.md](PRIVACY.md).
 
 ### Vertrauenswürdige Releases

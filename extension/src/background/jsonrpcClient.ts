@@ -14,7 +14,7 @@ import { ferry } from "./KF";
 import { FerryURL } from "../common/FerryURL";
 import { hostInDomains, relatedDomains } from "../common/relatedDomains";
 import { FIND_WITHOUT_SECRETS_FEATURE, omitSecrets } from "../common/secrets";
-import { UNLOCK_STATUS_FEATURE } from "../common/FeatureFlags";
+import { UNLOCK_STATUS_FEATURE, pluginUpdateParams } from "../common/FeatureFlags";
 
 /*
 jsonrpcClient provides a JSON-RPC client and method proxies for
@@ -238,7 +238,7 @@ export class jsonrpcClient {
         if (!sessionManager) return null;
         // KeePass darf nach vorne: sonst erscheint die Windows-Abfrage (UAC) für das Setup nur in der Taskleiste
         this.pluginClient.allowKeePassForeground();
-        const responses = await this.pluginClient.request([sessionManager], "StartPluginUpdate", []);
+        const responses = await this.pluginClient.request([sessionManager], "StartPluginUpdate", pluginUpdateParams(sessionManager.features()));
         return responses?.[0]?.resultWrapper?.result ?? null;
     }
 

@@ -1340,7 +1340,7 @@
         "description": "KeePassFerry"
     },
     "ferry_status_other_channel_prerelease_hint": {
-        "message": "In KeePass sind Vorabversionen aktiviert. KeePass verwendet daher die Erweiterung „KeePassFerry Prerelease“.\n\nEinstellung in KeePass: KeePassFerry → Optionen → Updates",
+        "message": "In KeePass ist die Erweiterung „KeePassFerry Prerelease“ ausgewählt. Diese Erweiterung bleibt solange pausiert.\n\nEinstellung in KeePass: KeePassFerry → Optionen → Updates",
         "description": "KeePassFerry"
     },
     "ferry_status_other_channel_stable": {
@@ -1348,7 +1348,7 @@
         "description": "KeePassFerry"
     },
     "ferry_status_other_channel_stable_hint": {
-        "message": "In KeePass sind Vorabversionen deaktiviert. KeePass verwendet daher die Erweiterung „KeePassFerry“.\n\nEinstellung in KeePass: KeePassFerry → Optionen → Updates",
+        "message": "In KeePass ist die Erweiterung „KeePassFerry“ ausgewählt. Diese Erweiterung bleibt solange pausiert.\n\nEinstellung in KeePass: KeePassFerry → Optionen → Updates",
         "description": "KeePassFerry"
     },
     "extName": {
@@ -1989,7 +1989,7 @@
         "description": "KeePassFerry"
     },
     "ferry_welcome_download_other": {
-        "message": "Andere Versionen und ZIP-Datei",
+        "message": "ZIP-Datei auf GitHub",
         "description": "KeePassFerry"
     },
     "ferry_plugin_update_title": {
@@ -2016,8 +2016,28 @@
         "message": "Für Felder und Anhänge braucht KeePassFerry in KeePass eine neuere Version.",
         "description": "KeePassFerry"
     },
-    "ferry_plugin_update_none": {
-        "message": "Für KeePass ist noch keine neuere Version veröffentlicht. Das installierte Plugin ist auf dem neuesten Stand.",
+    "ferry_popup_install_plugin": {
+        "message": "Plugin installieren",
+        "description": "KeePassFerry"
+    },
+    "ferry_plugin_update_download": {
+        "message": "Das Setup wird im Browser heruntergeladen. Öffne anschließend „KeePassFerry-Setup.exe“ und folge dem Assistenten.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_53_1_title": {
+        "message": "Plugin passend zur Erweiterung",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_53_1_text": {
+        "message": "Braucht die Erweiterung ein neueres Plugin, meldet sie es hier und lädt genau die passende Version. KeePass meldet keine Plugin-Updates mehr.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_53_2_title": {
+        "message": "Einfacher Einstieg",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_53_2_text": {
+        "message": "Fehlt das Plugin in KeePass, führt der Knopf „Plugin installieren“ zum Download und zur Anleitung.",
         "description": "KeePassFerry"
     },
     "ferry_plugin_update_unsafe": {

@@ -9,9 +9,9 @@ Regular users don't see them.
 
 1. In KeePass, open **Tools → KeePassFerry → Options … → Updates** and install the extension **"KeePassFerry
    Prerelease"** with the link for your browser (Edge or Chrome).
-2. Tick **"Also offer prereleases"** on the same tab → OK. Confirm the verification code in KeePass once.
+2. Tick **"Use the extension "KeePassFerry Prerelease""** on the same tab (up to 1.0.52: "Also offer prereleases") → OK. Confirm the verification code in KeePass once.
    Plugin 1.0.51 has no "Updates" tab yet: tick the option under **General**; the store page then opens by itself.
-3. Done. KeePass offers each new prerelease ("Update to version …"), the extension updates itself. Your regular
+3. Done. The extension updates itself and offers the matching plugin in its popup. Your regular
    KeePassFerry extension pauses meanwhile (its popup says so); no need to remove it.
 
 Back to releases: clear the tick. The regular extension takes over again, the prerelease extension pauses. The plugin
@@ -84,11 +84,10 @@ Release. Normale Nutzer bekommen sie nicht.
 
 1. In KeePass **Extras → KeePassFerry → Optionen … → Updates** öffnen und die Erweiterung **„KeePassFerry Prerelease“**
    über den Link für deinen Browser installieren (Edge oder Chrome).
-2. Im selben Reiter **„Auch Vorabversionen anbieten“** ankreuzen → OK. In KeePass einmal den Prüfcode bestätigen.
+2. Im selben Reiter **„Erweiterung „KeePassFerry Prerelease“ verwenden“** ankreuzen (bis 1.0.52: „Auch Vorabversionen anbieten“) → OK. In KeePass einmal den Prüfcode bestätigen.
    Plugin 1.0.51 hat den Reiter „Updates“ noch nicht: Setze das Häkchen dort unter **Allgemein**, die Store-Seite öffnet
    sich dann von selbst.
-3. Fertig. KeePass bietet jede neue Vorabversion an („Auf Version … aktualisieren“), die Erweiterung aktualisiert sich
-   selbst. Die normale KeePassFerry-Erweiterung pausiert solange (ihr Popup sagt das); entfernen musst du sie nicht.
+3. Fertig. Die Erweiterung aktualisiert sich selbst und bietet in ihrem Popup das passende Plugin an. Die normale KeePassFerry-Erweiterung pausiert solange (ihr Popup sagt das); entfernen musst du sie nicht.
 
 Zurück zu Releases: Häkchen entfernen. Dann arbeitet wieder die normale Erweiterung, die Vorabversion pausiert. Das
 Plugin bleibt auf seiner Version, bis das nächste Release sie überholt. Für Firefox gibt es keine Prerelease-Erweiterung;
@@ -142,7 +141,7 @@ Plugin und Erweiterung einer Testversion gehören zusammen: beide installieren.
   „Testversion der Erweiterung zulassen“ abhaken.
 - Firefox: Firefox neu starten und die Store-Erweiterung wieder aktivieren.
 - Plugin: `KeePassFerry-Setup.exe` aus dem [aktuellen Release](https://github.com/KeePassFerry/KeePassFerry/releases/latest)
-  ausführen (eine Testversion trägt dieselbe Versionsnummer wie das letzte Release, deshalb bietet die Update-Prüfung
+  ausführen (eine Testversion trägt dieselbe Versionsnummer wie das letzte Release, deshalb bietet die Erweiterung
   es nicht an).
 
 ## Rückmeldung

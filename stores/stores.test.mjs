@@ -65,6 +65,17 @@ test("Chrome: Dienstkonto anmelden, hochladen, warten, einreichen", async () => 
     assert.equal(String(calls[1].body), "PAKET");
 });
 
+test("Chrome: Version in Prüfung nur auf Wunsch zurückziehen", async () => {
+    answer([200, { access_token: "TOKEN" }], [200, { submittedItemRevisionStatus: { state: "PENDING_REVIEW" } }], [200, {}],
+        [200, { uploadState: "SUCCEEDED" }], [200, { state: "PENDING_REVIEW" }]);
+    assert.equal(await go("upload", { ...chrome, replace: true }), 0);
+    assert.equal(route()[2], "POST /v2/publishers/PUB/items/ITEM:cancelSubmission");
+    calls = [];
+    answer([200, { access_token: "TOKEN" }], [200, {}], [200, { uploadState: "SUCCEEDED" }], [200, { state: "PENDING_REVIEW" }]);
+    assert.equal(await go("upload", { ...chrome, replace: true }), 0);
+    assert.ok(!route().some(r => r.includes("cancelSubmission")));
+});
+
 test("Chrome: abgelehntes Paket wird nicht eingereicht", async () => {
     answer([200, { access_token: "TOKEN" }], [200, { uploadState: "FAILED" }]);
     assert.equal(await go("upload", chrome), 1);
