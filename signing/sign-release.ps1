@@ -26,7 +26,14 @@ if ($Promote) {
     if ($info.isDraft -or -not $info.isPrerelease) { throw "$Tag ist keine veröffentlichte Vorabversion" }
     $assets = gh release view $Tag --repo $Repo --json assets --jq '.assets[].name'
     if ($assets -notcontains "SHA256SUMS.txt.sig") { throw "$Tag ist nicht signiert" }
-    gh release edit $Tag --repo $Repo --prerelease=false --latest
+    # Titelzusatz "(Prerelease)" und Hinweis am Anfang der Beschreibung (Zeilen mit ">") entfernen
+    [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+    $body = (gh release view $Tag --repo $Repo --json body --jq .body) -join "`n"
+    if ($LASTEXITCODE -or -not $body) { throw "Beschreibung von $Tag nicht lesbar" }
+    $notesPath = Join-Path $env:TEMP "keepassferry-notes-$Tag.md"
+    [IO.File]::WriteAllText($notesPath, ($body -replace '\A(>[^\n]*\n)+\s*', ''))
+    gh release edit $Tag --repo $Repo --prerelease=false --latest --title "KeePassFerry $($Tag.TrimStart('v'))" --notes-file $notesPath
+    Remove-Item $notesPath -ErrorAction SilentlyContinue
     if ($LASTEXITCODE) { throw "Freigeben fehlgeschlagen" }
     "Vorabversion $Tag ist jetzt das neueste Release. Danach: version.txt auf die Plugin-Version (AssemblyInfo.cs), falls neuer, sign-version.ps1, Store-Paket in die normalen Einträge."
     return

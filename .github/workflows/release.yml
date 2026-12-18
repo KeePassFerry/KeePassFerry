@@ -191,7 +191,16 @@ jobs:
           }
           $en = Get-Section $all[0..($split - 2)] "englischen"
           $de = Get-Section $all[$split..($all.Count - 1)] "deutschen"
+          # Vorab-Release: Hinweis ganz oben; "sign-release.ps1 vX -Promote" entfernt ihn (alle Zeilen mit ">" am Anfang)
+          $notice = if ($env:PRERELEASE -eq "true") {
+            "> [!IMPORTANT]"
+            "> **Prerelease for testers** ([how to test](https://github.com/${{ github.repository }}/blob/main/TESTING.md)). For everyday use, take the [latest release](https://github.com/${{ github.repository }}/releases/latest)."
+            ">"
+            "> **Vorabversion für Tester** ([Anleitung](https://github.com/${{ github.repository }}/blob/main/TESTING.md#deutsch)). Für den Alltag nimm das [aktuelle Release](https://github.com/${{ github.repository }}/releases/latest)."
+            ""
+          }
           $notes = @(
+            $notice
             # Release-Seiten vergeben keine Sprungmarken für Überschriften: eigener Anker, GitHub macht daraus user-content-deutsch
             "Deutsche Fassung [weiter unten](#user-content-deutsch)."
             ""
@@ -222,7 +231,7 @@ jobs:
         with:
           draft: true
           prerelease: ${{ env.PRERELEASE == 'true' }}
-          name: KeePassFerry ${{ env.VERSION }}
+          name: KeePassFerry ${{ env.VERSION }}${{ env.PRERELEASE == 'true' && ' (Prerelease)' || '' }}
           body_path: release/NOTES.md
           files: |
             release/KeePassFerry-Setup.exe
