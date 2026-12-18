@@ -74,7 +74,7 @@ export class PanelStub {
     public static matchedLoginsSize(itemCount: number, itemTexts: string[], relatedCount: number) {
         return {
             width: PanelStub.matchedLoginsWidth(itemTexts),
-            height: Math.min(PanelStubOptions.MatchedLogins.height, 58 + itemCount * 50 + relatedCount * 18)
+            height: Math.min(PanelStubOptions.MatchedLogins.height, 54 + itemCount * 53 + relatedCount * 18)
         };
     }
 
