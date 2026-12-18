@@ -149,7 +149,7 @@ enable developer mode and choose "Load unpacked". The unpacked extension has its
 default: allow it in KeePass under Tools → KeePassFerry → Options … → Addresses and browsers → "Allow the test version
 of the extension". For everyday use, install the extension from the store.
 
-To try a fix before the next release, see [`TESTING.md`](TESTING.md) (test builds of `main`).
+To try a new version a few days before the release, see [`TESTING.md`](TESTING.md) (prereleases).
 
 For manual testing without real accounts, `testsite/` contains a local test website (login, password change,
 multi-step login, two-factor setup and codes): `node testsite/server.mjs`, then open `http://127.0.0.1:8080/`
