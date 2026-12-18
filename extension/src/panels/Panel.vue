@@ -12,12 +12,10 @@
 </template>
 
 <script lang="ts">
-import { mapState } from "pinia";
 import PasswordGenerator from "../common/components/PasswordGenerator.vue";
 import { Port } from "../common/port";
 import { Action } from "../common/Action";
 import { AddonMessage } from "../common/AddonMessage";
-import useStore from "../store";
 import "../styles";
 
 export default {
@@ -25,18 +23,6 @@ export default {
         PasswordGenerator
     },
     props: ["canInsert"],
-    data: () => ({
-        showPasswordGenerator: false
-    }),
-    computed: {
-        ...mapState(useStore, [
-            "showGeneratePasswordLink",
-            "connectionStatus",
-            "connectionStatusDetail",
-            "connected",
-            "databaseIsOpen"
-        ])
-    },
     methods: {
         passwordGeneratorClosed: function () {
             Port.postMessage({ action: Action.CloseAllPanels } as AddonMessage);

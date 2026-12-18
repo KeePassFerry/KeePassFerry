@@ -330,7 +330,6 @@ export default {
             return titles.slice(0, 3).join(", ") + (titles.length > 3 ? " …" : "");
         },
         ...mapState(useStore, [
-            "showGeneratePasswordLink",
             "saveState",
             "showMatchedLogins",
             "showOpenKeePassButton",

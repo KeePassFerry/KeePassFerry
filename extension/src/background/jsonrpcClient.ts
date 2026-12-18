@@ -555,11 +555,4 @@ export class jsonrpcClient {
             ferry.requestBackgroundUnlock(ferry.foregroundTabId, "", true).catch(() => undefined);
         }
     }
-
-    // Anfrage an KeePass ohne Bezug zu einer Datenbank; null: nicht verbunden oder Plugin ohne diese Methode
-    async nativeRequest(method: string, params: unknown[]): Promise<any> {
-        if (!this.nativeSessionIsActive) return null;
-        const responses = await this.pluginClient.request([this.pluginClient.getSessionManagerByType(SessionType.Native)], method, params);
-        return responses?.[0]?.resultWrapper?.result ?? null;
-    }
 }

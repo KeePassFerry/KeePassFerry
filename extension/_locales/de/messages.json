@@ -283,14 +283,6 @@
         "message": "Suchen...",
         "description": ""
     },
-    "copy_password_label": {
-        "message": "Passwort kopieren",
-        "description": ""
-    },
-    "copy_username_label": {
-        "message": "Benutzernamen kopieren",
-        "description": ""
-    },
     "copy": {
         "message": "Kopieren",
         "description": "Prefixed before a field name and id to indicate to the user that when they click here the value for that field will be copied to the clipboard. Displayed before (left) of the field name with a space between this string and the field name."
@@ -411,22 +403,6 @@
         "message": "Automatisch anmelden, wenn genau eine passende Netzwerkanmeldung (z. B. HTTP-Authentifizierung) gefunden wird",
         "description": "When the user selects this option, they will be shown the popup dialog with all matching entries for network authentication, unless there is only one match. If not enabled, the user will always see the list of matching logins."
     },
-    "network_authentication": {
-        "message": "Netzwerkanmeldung",
-        "description": "Heading for popup dialog displayed when HTTP Auth or a proxy requires authentication."
-    },
-    "network_auth_proxy_description": {
-        "message": "Ein Proxy verlangt eine Anmeldung, bevor du auf $1 zugreifen kannst.",
-        "description": "Instructions for popup dialog displayed when a proxy requires authentication."
-    },
-    "network_auth_http_auth_description": {
-        "message": "Eine Website verlangt eine Anmeldung, bevor du auf $1 zugreifen kannst. Die Website meldet: $2",
-        "description": "Instructions for popup dialog displayed when a site requires authentication using HTTP Auth."
-    },
-    "network_auth_choose": {
-        "message": "Ein Anmeldeformular aus der Liste unten auswählen oder dieses Fenster zur händischen Eingabe der Anmeldeinformation schließen.",
-        "description": "Instructions for popup dialog displayed when a site or proxy requires network authentication."
-    },
     "welcome_to_kee": {
         "message": "Willkommen bei KeePassFerry",
         "description": "Header for release notes page. May have a version suffix added to it. E.g. Welcome to KeePassFerry 2.0"
@@ -438,10 +414,6 @@
     "notification_raised_title": {
         "message": "KeePassFerry hat eine Benachrichtigung für dich",
         "description": "Title of a transient native notification displayed on the user's screen to alert them to a notification in the KeePassFerry browser action popup."
-    },
-    "notification_yellow_background": {
-        "message": "Das KeePassFerry-Symbol wird hervorgehoben, wenn eine neue Benachrichtigung vorliegt.",
-        "description": "Part of the message within a transient native notification displayed on the user's screen to alert them to a notification in the KeePassFerry browser action popup."
     },
     "loading": {
         "message": "Laden...",
@@ -1353,10 +1325,6 @@
     },
     "extDescription": {
         "message": "Anmeldedaten, Einmalcodes und Passkeys aus der eigenen KeePass-Datenbank unter Windows ausfüllen – ohne Cloud und offene Ports.",
-        "description": "KeePassFerry"
-    },
-    "ferry_features_heading": {
-        "message": "KeePassFerry",
         "description": "KeePassFerry"
     },
     "ferry_setting_autoFillOtp": {

@@ -112,7 +112,7 @@ const SAVE_DELAY_MS = 400;
 let saveTimer: number = null;
 
 export default {
-    props: ["field", "standalone", "topmost", "canInsert"],
+    props: ["standalone", "topmost", "canInsert"],
     emits: ["copy-to-clipboard", "dialog-closed", "insert"],
     data: () => ({
         selectedProfile: "" as ProfileName | "",

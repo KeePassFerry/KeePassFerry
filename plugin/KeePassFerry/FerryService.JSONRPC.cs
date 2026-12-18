@@ -11,7 +11,6 @@ using KeePass.Resources;
 using KeePass.Util;
 using KeePassLib;
 using KeePassLib.Collections;
-using KeePassLib.Cryptography.PasswordGenerator;
 using KeePassLib.Security;
 using KeePassLib.Serialization;
 using KeePassLib.Utility;
@@ -181,49 +180,6 @@ namespace KeePassFerry
 
             IOConnectionInfo ioci = SelectActiveDatabase(fileName);
             OpenIfRequired(ioci, true);
-        }
-
-        /// <summary>
-        /// Gets a list of all password profiles available in the current KeePass instance
-        /// </summary>
-        // Profilliste und Passwort nach Profil: nur noch für Erweiterungen bis 1.0.52
-        [JsonRpcMethod]
-        public string[] GetPasswordProfiles()
-        {
-            List<PwProfile> profiles = PwGeneratorUtil.GetAllProfiles(true);
-            List<string> profileNames = new List<string>(profiles.Count);
-            foreach (PwProfile prof in profiles)
-                profileNames.Add(prof.Name);
-
-            return profileNames.ToArray();
-        }
-
-        [JsonRpcMethod]
-        public string GeneratePassword(string profileName, string url)
-        {
-            PwProfile profile = null;
-
-            if (string.IsNullOrEmpty(profileName))
-                profile = new PwProfile();
-            else
-            {
-                foreach (PwProfile pp in PwGeneratorUtil.GetAllProfiles(false))
-                {
-                    if (pp.Name == profileName)
-                    {
-                        profile = pp;
-                        break;
-                    }
-                }
-            }
-
-            if (profile == null)
-                return "";
-
-            ProtectedString newPassword = new ProtectedString();
-            PwGenerator.Generate(out newPassword, profile, null, _host.PwGeneratorPool);
-            // url: nur noch für ältere Erweiterungen im Protokoll (erzeugte Passwörter werden nicht mehr gesichert)
-            return newPassword.ReadString();
         }
 
         #endregion

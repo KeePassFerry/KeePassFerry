@@ -287,14 +287,6 @@
     "message": "Search...",
     "description": ""
   },
-  "copy_password_label": {
-    "message": "Copy password",
-    "description": ""
-  },
-  "copy_username_label": {
-    "message": "Copy username",
-    "description": ""
-  },
   "copy": {
     "message": "Copy",
     "description": "Prefixed before a field name and id to indicate to the user that when they click here the value for that field will be copied to the clipboard. Displayed before (left) of the field name with a space between this string and the field name."
@@ -415,22 +407,6 @@
     "message": "When KeePassFerry finds only one matching network login (e.g. HTTP Auth), automatically login",
     "description": "When the user selects this option, they will be shown the popup dialog with all matching entries for network authentication, unless there is only one match. If not enabled, the user will always see the list of matching logins."
   },
-  "network_authentication": {
-    "message": "Network authentication",
-    "description": "Heading for popup dialog displayed when HTTP Auth or a proxy requires authentication."
-  },
-  "network_auth_proxy_description": {
-    "message": "A proxy requires you to authenticate with it before you can access $1",
-    "description": "Instructions for popup dialog displayed when a proxy requires authentication."
-  },
-  "network_auth_http_auth_description": {
-    "message": "A website requires you to authenticate with it before you can access $1. The website says: $2",
-    "description": "Instructions for popup dialog displayed when a site requires authentication using HTTP Auth."
-  },
-  "network_auth_choose": {
-    "message": "Choose a login from the list below or close this window to manually enter the required login information.",
-    "description": "Instructions for popup dialog displayed when a site or proxy requires network authentication."
-  },
   "welcome_to_kee": {
     "message": "Welcome to KeePassFerry",
     "description": "Header for release notes page. May have a version suffix added to it. E.g. Welcome to KeePassFerry 2.0"
@@ -442,10 +418,6 @@
   "notification_raised_title": {
     "message": "KeePassFerry has a notification to show you",
     "description": "Title of a transient native notification displayed on the user's screen to alert them to a notification in the KeePassFerry browser action popup."
-  },
-  "notification_yellow_background": {
-    "message": "The KeePassFerry button has a yellow background when a new notification appears.",
-    "description": "Part of the message within a transient native notification displayed on the user's screen to alert them to a notification in the KeePassFerry browser action popup."
   },
   "loading": {
     "message": "Loading...",
@@ -1353,10 +1325,6 @@
   },
   "extDescription": {
     "message": "Fill logins, one-time codes and passkeys from your own KeePass database on Windows – no cloud, no open ports.",
-    "description": "KeePassFerry"
-  },
-  "ferry_features_heading": {
-    "message": "KeePassFerry",
     "description": "KeePassFerry"
   },
   "ferry_setting_autoFillOtp": {

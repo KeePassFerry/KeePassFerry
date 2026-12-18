@@ -28,7 +28,6 @@ import { SubmittedData } from "~/common/SubmittedData";
 const useStore = defineStore("ferry", {
     state: (): FerryState => (defaults),
     getters: {
-        showGeneratePasswordLink: (state: FerryState) => state.connected,
         showMatchedLogins: (state: FerryState) => !!state.loginsFound,
         databaseIsOpen: (state: FerryState) =>
             state.connected && !!state.KeePassDatabases.length,
