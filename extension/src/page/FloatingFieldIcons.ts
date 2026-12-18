@@ -166,6 +166,11 @@ export class FloatingFieldIcons {
         return this.icons.has(element);
     }
 
+    public isDisplayed(element: HTMLElement): boolean {
+        const state = this.icons.get(element);
+        return !!state && state.button.style.display !== "none";
+    }
+
     public elements(): HTMLElement[] {
         return Array.from(this.icons.keys()).filter(el => el.isConnected);
     }

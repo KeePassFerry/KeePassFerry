@@ -8,6 +8,7 @@ English · [Deutsch](#deutsch)
 - The list at the field can be used with the keyboard again (arrow keys, Enter). Chrome and Edge from version 158 on no longer let it take the focus.
 - Setup: the last page offers to add the extension to your browsers only on a first installation. On an update it no longer does, as the extension is already there (the regular one or the prerelease).
 - For sign-ins embedded in another page, the list now opens directly at the field and is only as high as needed, instead of in the middle of the page.
+- After cancelling a passkey sign-in, the icons in the sign-in fields are refreshed. On PayPal the one in the user name field was missing until you switched tabs.
 
 ## 1.0.53 – 2026-12-18
 
@@ -914,6 +915,7 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 - Die Liste am Feld lässt sich wieder mit der Tastatur bedienen (Pfeiltasten, Enter). Chrome und Edge ließen sie ab Version 158 den Fokus nicht mehr übernehmen.
 - Setup: Die letzte Seite bietet nur noch bei einer Erstinstallation an, die Erweiterung in deinen Browsern hinzuzufügen. Bei einem Update entfällt das, weil die Erweiterung schon da ist (die normale oder die Prerelease).
 - Bei Anmeldungen, die in eine andere Seite eingebettet sind, öffnet sich die Liste jetzt direkt am Feld und nur so hoch wie nötig, statt mitten auf der Seite.
+- Nach dem Abbrechen einer Passkey-Anmeldung werden die Symbole in den Anmeldefeldern aktualisiert. Bei PayPal fehlte das im Benutzerfeld, bis man den Tab gewechselt hat.
 
 ## 1.0.53 – 18.12.2026
 

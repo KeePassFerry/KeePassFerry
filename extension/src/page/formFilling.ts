@@ -2235,6 +2235,28 @@ export class FormFilling {
         };
     }
 
+    // Nach einer abgebrochenen Passkey-Anmeldung: Seiten wie PayPal fragen den Passkey schon beim Laden ab und bauen das
+    // Formular währenddessen bzw. danach um. Neu suchen wie beim Wechsel in den Tab, ohne noch einmal auszufüllen;
+    // später nur, wenn an einem Anmeldefeld das Symbol fehlt
+    private iconRefreshTimers: number[] = [];
+
+    public refreshIconsAfterPasskey() {
+        this.iconRefreshTimers.forEach(t => clearTimeout(t));
+        this.iconRefreshTimers = [500, 2000, 4500].map((delay, i) =>
+            window.setTimeout(() => {
+                if (!this.store.state.connected || this.store.state.KeePassDatabases.length === 0) return;
+                const fields = findLoginFields();
+                const missing = fields.filter(el => !this.fieldIcon.isDisplayed(el));
+                pageDiag("symbole nach passkey-abbruch", {
+                    felder: fields.map(el => ({ id: el.id, name: el.name, symbol: this.fieldIcon.has(el), sichtbar: this.fieldIcon.isDisplayed(el) }))
+                });
+                if (i > 0 && missing.length === 0) return;
+                this.removeFieldIconFromAllFields();
+                this.findMatchesInThisFrame({ autofillOnSuccess: false, autosubmitOnSuccess: false });
+            }, delay)
+        );
+    }
+
     public removeFieldIconFromAllFields() {
         this.fieldIcon.removeFieldIconFromAllFields();
     }

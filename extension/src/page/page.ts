@@ -198,6 +198,7 @@ if (document.body) {
             configManager.current,
             matchFinder
         );
+        passkeyBridge.onSignInEnded = () => formFilling.refreshIconsAfterPasskey();
         passwordGenerator = new PasswordGenerator(frameId);
 
         inputsObserver.observe(document.body, { childList: true, subtree: true });

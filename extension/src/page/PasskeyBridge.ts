@@ -21,6 +21,8 @@ export class PasskeyBridge {
     private nextReq = 1;
     private waiting = new Map<number, (msg: any) => void>();
     private aborted = new Set<number>();
+    // Passkey-Anmeldung ohne Ergebnis beendet (abgebrochen, anderes Gerät, von der Seite zurückgezogen)
+    public onSignInEnded: () => void = null;
 
     public start() {
         // Undurchsichtiger Ursprung (Sandbox-iframe, about:blank, data:): keine Passkeys, und postMessage mit dem Ziel
@@ -79,6 +81,7 @@ export class PasskeyBridge {
             this.aborted.add(d.id);
             document.getElementById("keepassferry-passkey-dialog")?.remove();
             this.background("cancel", { prepareId: "" });
+            this.onSignInEnded?.();
             return;
         }
         if (d.type === "note") {
@@ -98,6 +101,7 @@ export class PasskeyBridge {
             result = { result: "fallback" };
         }
         this.reply(d.id, result);
+        if (d.kind === "get" && result?.result !== "ok") this.onSignInEnded?.();
     }
 
     // Signal API: Website meldet nicht mehr gültige Passkeys → nachfragen, ob sie aus KeePass entfernt werden

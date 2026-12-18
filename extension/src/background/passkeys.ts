@@ -248,7 +248,9 @@ async function preparePasskeyRequest(sender: chrome.runtime.MessageSender, kind:
         }
         ctx.allowedUuids = new Set(passkeys.map(p => p.dbFileName + "|" + p.uuid));
         contexts.set(id, ctx);
-        return { result: "choose", prepareId: id, rpId, passkeys };
+        // Für die Diagnose: von der Seite auf bestimmte Passkeys beschränkt, und wie viele es insgesamt gibt
+        const total = allow.length > 0 ? ((await ferry.rpc.passkeyFind(rpId, [])) ?? []).length : passkeys.length;
+        return { result: "choose", prepareId: id, rpId, passkeys, erlaubt: allow.length, vorhanden: total };
     } catch (e) {
         FerryLog.warn("Passkey prepare failed: " + e);
         return { result: "fallback", grund: "fehler: " + e };

@@ -115,6 +115,14 @@ export class FerryFieldIcon {
         return FerryFieldIcon.lockedIconPromises.get(glyph);
     }
 
+    public has(element: HTMLElement): boolean {
+        return this.icons.has(element);
+    }
+
+    public isDisplayed(element: HTMLElement): boolean {
+        return this.icons.isDisplayed(element);
+    }
+
     private onIconClick(element: HTMLElement) {
         if (this.locked) {
             this.myPort.postMessage({ requestUnlock: true } as AddonMessage);
