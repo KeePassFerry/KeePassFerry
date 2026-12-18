@@ -26,7 +26,6 @@ function fullState(): FerryState {
             newEntry: { fields: [{ type: "password", value: "geheim-im-dialog" }] },
             submittedData: { url: "https://bank.example", fields: [{ type: "password", value: "gerade-abgeschickt" }] }
         } as any,
-        generatedPassword: "erzeugt-123",
         searchResults: [{ title: "Bank", fullDetails: { fields: [{ value: "aus-suche" }] } }] as any,
         notifications: [{ name: "hinweis" }] as any,
         entryUpdateStartedAtTimestamp: 1234
@@ -36,7 +35,7 @@ function fullState(): FerryState {
 describe("pageStateOf", () => {
     it("enthält keine Passwörter, Suchergebnisse oder Einträge mehr", () => {
         const json = JSON.stringify(pageStateOf(fullState()));
-        for (const secret of ["geheim-im-dialog", "gerade-abgeschickt", "erzeugt-123", "aus-suche", "Bank", "max", "hinweis"]) {
+        for (const secret of ["geheim-im-dialog", "gerade-abgeschickt", "aus-suche", "Bank", "max", "hinweis"]) {
             expect(json).not.toContain(secret);
         }
     });
@@ -44,12 +43,12 @@ describe("pageStateOf", () => {
     // Wie im Betrieb: der Store verändert das defaults-Objekt selbst (NonReactiveStore: _state = defaults)
     it("übernimmt nichts aus dem lebenden Zustandsobjekt", () => {
         const live = defaults as FerryState;
-        const saved = { saveState: live.saveState, generatedPassword: live.generatedPassword, searchResults: live.searchResults, notifications: live.notifications };
+        const saved = { saveState: live.saveState, searchResults: live.searchResults, notifications: live.notifications };
         try {
             Object.assign(live, fullState());
             live.saveState.submittedData = { url: "https://bank.example", fields: [{ type: "password", value: "gerade-abgeschickt" }] } as any;
             const json = JSON.stringify(pageStateOf(live));
-            for (const secret of ["geheim-im-dialog", "gerade-abgeschickt", "erzeugt-123", "aus-suche", "hinweis"]) {
+            for (const secret of ["geheim-im-dialog", "gerade-abgeschickt", "aus-suche", "hinweis"]) {
                 expect(json).not.toContain(secret);
             }
         } finally {
@@ -92,17 +91,15 @@ describe("pageMutationOf", () => {
         expect(m.payload[0].sessionFeatures).toEqual(["KEEPASSFERRY_FIELD_DEFAULT_NAME_AND_ID_EMPTY"]);
     });
 
-    it("verteilt Speichern-Zustand, erzeugte Passwörter, Suchergebnisse und Benachrichtigungen nicht an Seiten", () => {
+    it("verteilt Speichern-Zustand, Suchergebnisse und Benachrichtigungen nicht an Seiten", () => {
         for (const type of [
             types.updateSaveState,
             types.updateSubmittedData,
-            types.updateGeneratedPassword,
             types.updateSearchResults,
             types.updateSearchResultWithFullDetails,
             types.updateCurrentSearchTerm,
             types.updateNotifications,
             types.addNotification,
-            types.updatePasswordProfiles,
             types.removeFieldFromActiveEntry,
             types.updateSaveEntryResult,
             types.updateLoginsFound

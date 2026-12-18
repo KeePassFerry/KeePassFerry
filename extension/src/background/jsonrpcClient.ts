@@ -1,7 +1,6 @@
 import { diag } from "./ferryDiag";
 import { pluginClient } from "./pluginClient";
 import { SessionType } from "../common/SessionType";
-import { PasswordProfile } from "../common/model/PasswordProfile";
 import { FerryLog } from "../common/Logger";
 import { configManager } from "../common/ConfigManager";
 import { NativeSessionManager } from "./NativeSession";
@@ -35,11 +34,6 @@ export class jsonrpcClient {
         const dbs = this.store.state.KeePassDatabases;
         const db = dbs.find(d => d.fileName === dbFileName) ?? dbs.find(d => norm(d.fileName) === norm(dbFileName));
         return this.pluginClient.getSessionManagerByType(db?.sessionType ?? SessionType.Native);
-    }
-
-    sessionManagerForPasswordProfile(profile: string) {
-        const sessionType = this.store.state.PasswordProfiles.find(p => p.name === profile).sessionType;
-        return this.pluginClient.getSessionManagerByType(sessionType);
     }
 
     public get nativeSessionIsActive(): boolean {
@@ -562,48 +556,10 @@ export class jsonrpcClient {
         }
     }
 
-    async getPasswordProfiles() {
-        const activeSessions = this.pluginClient.getManagersForActiveSessions();
-
-        const sessionResponses = await this.pluginClient.request(
-            activeSessions,
-            "GetPasswordProfiles",
-            null
-        );
-        const profiles: PasswordProfile[] = [];
-        for (const sessionResponse of sessionResponses) {
-            if (sessionResponse.resultWrapper.result !== null) {
-                for (const profileName of sessionResponse.resultWrapper.result as string[]) {
-                    if (!profiles.find(p => p.name === profileName)) {
-                        profiles.push({
-                            name: profileName,
-                            sessionType: sessionResponse.sessionType
-                        });
-                    } else {
-                        FerryLog.debug("Password profile with duplicate name found. Ignoring.");
-                    }
-                }
-            }
-        }
-        return profiles;
-    }
-
     // Anfrage an KeePass ohne Bezug zu einer Datenbank; null: nicht verbunden oder Plugin ohne diese Methode
     async nativeRequest(method: string, params: unknown[]): Promise<any> {
         if (!this.nativeSessionIsActive) return null;
         const responses = await this.pluginClient.request([this.pluginClient.getSessionManagerByType(SessionType.Native)], method, params);
         return responses?.[0]?.resultWrapper?.result ?? null;
-    }
-
-    async generatePassword(profileName: string, url: string): Promise<string> {
-        const session = this.sessionManagerForPasswordProfile(profileName);
-        const sessionResponses = await this.pluginClient.request([session], "GeneratePassword", [
-            profileName,
-            url
-        ]);
-        const sessionResponse = sessionResponses[0];
-        if (sessionResponse.resultWrapper.result !== null) {
-            return sessionResponse.resultWrapper.result;
-        }
     }
 }

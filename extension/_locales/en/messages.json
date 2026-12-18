@@ -503,10 +503,6 @@
     "message": "Discard changes",
     "description": "Action for user to abandon the changes to the entry that were in progress when the popup recently closed."
   },
-  "password_profile_hint": {
-    "message": "Select which set of rules the new password will follow. Rules include password length and the sort of characters that may be used. Create new profiles in your password manager.",
-    "description": "Explains what a password profile is and how to create new ones."
-  },
   "password_profile": {
     "message": "Password profile",
     "description": "Name of the profiles used by KeePass and KeePassFerry Vault to construct new random passwords."
@@ -1431,6 +1427,15 @@
     "message": "Rules of the website, otherwise it rejects the password.",
     "description": "KeePassFerry"
   },
+  "ferry_generator_recommended": {
+    "message": "Recommended"
+  },
+  "ferry_generator_manual": {
+    "message": "Custom"
+  },
+  "ferry_generator_recommended_hint": {
+    "message": "$1 characters with upper-case and lower-case letters, digits and common special characters."
+  },
   "ferry_generator_length": {
     "message": "Length",
     "description": "KeePassFerry"
@@ -1459,60 +1464,12 @@
     "message": "Upper-case (A–Z)",
     "description": "KeePassFerry"
   },
-  "ferry_generator_pattern_hint": {
-    "message": "In KeePass, this profile is set to a pattern or a custom algorithm. You can change it in KeePass under \"Tools → Generate Password\".",
-    "description": "KeePassFerry"
-  },
-  "ferry_generator_shared_hint": {
-    "message": "This profile comes from KeePass. Changes apply there as well, to the password of new entries.",
-    "description": "KeePassFerry"
-  },
-  "ferry_generator_new_entry_profile": {
-    "message": "Automatically generated passwords for new entries",
-    "description": "KeePassFerry"
-  },
-  "ferry_generator_more_options": {
-    "message": "Advanced",
-    "description": "KeePassFerry"
-  },
-  "ferry_generator_no_repeat": {
-    "message": "Each character must occur at most once",
-    "description": "KeePassFerry"
-  },
-  "ferry_generator_include": {
-    "message": "Also include the following characters",
-    "description": "KeePassFerry"
-  },
   "ferry_generator_exclude": {
     "message": "Exclude the following characters",
     "description": "KeePassFerry"
   },
-  "ferry_generator_set_minus": {
-    "message": "Minus (-)",
-    "description": "KeePassFerry"
-  },
-  "ferry_generator_set_underline": {
-    "message": "Underline (_)",
-    "description": "KeePassFerry"
-  },
-  "ferry_generator_set_space": {
-    "message": "Space",
-    "description": "KeePassFerry"
-  },
-  "ferry_generator_set_brackets": {
-    "message": "Brackets ([, {, (, <)",
-    "description": "KeePassFerry"
-  },
-  "ferry_generator_set_latin1": {
-    "message": "Latin-1 (Ä, µ, …)",
-    "description": "KeePassFerry"
-  },
   "ferry_generator_no_chars": {
     "message": "This selection contains no characters. Choose at least one kind of character.",
-    "description": "KeePassFerry"
-  },
-  "ferry_generator_too_few": {
-    "message": "Without repetitions, this selection allows at most $1 characters.",
     "description": "KeePassFerry"
   },
   "ferry_generator_rule_range": {
@@ -2024,6 +1981,12 @@
     "message": "Your browser is downloading the setup. Then open \"KeePassFerry-Setup.exe\" and follow the wizard.",
     "description": "KeePassFerry"
   },
+  "ferry_news_1_0_53_3_title": {
+    "message": "A simpler password generator"
+  },
+  "ferry_news_1_0_53_3_text": {
+    "message": "\"Recommended\" creates a secure password right away; under \"Custom\" you set length and characters yourself. The generator no longer uses profiles from KeePass and also works while KeePass is locked."
+  },
   "ferry_news_1_0_53_1_title": {
     "message": "A plugin that matches the extension",
     "description": "KeePassFerry"
@@ -2516,14 +2479,6 @@
   },
   "ferry_news_1_0_50_2_text": {
     "message": "If KeePassFerry does not detect a setup by itself: right-click the QR code → KeePassFerry → \"Save QR code as two-factor key\".",
-    "description": "KeePassFerry"
-  },
-  "ferry_news_1_0_52_1_title": {
-    "message": "Passwords the way you want them",
-    "description": "KeePassFerry"
-  },
-  "ferry_news_1_0_52_1_text": {
-    "message": "The password generator offers the KeePass profile \"Automatically generated passwords for new entries\". Set length and characters right in the window; the settings also apply in KeePass.",
     "description": "KeePassFerry"
   },
   "ferry_news_1_0_52_2_title": {

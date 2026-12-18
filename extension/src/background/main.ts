@@ -275,16 +275,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             // Popup: Liste an der Statusanzeige
             work = ferry.rpc.getLockedDatabases();
             break;
-        case "getNewEntryProfile":
-            // Passwortgenerator: gemeinsames Profil für neue Einträge
-            work = ferry.rpc.nativeRequest("GetNewEntryPasswordProfile", []);
-            break;
-        case "setNewEntryProfile":
-            work = ferry.rpc.nativeRequest("SetNewEntryPasswordProfile", [msg.profile]);
-            break;
-        case "generateNewEntryPassword":
-            work = ferry.rpc.nativeRequest("GenerateNewEntryPassword", []);
-            break;
         case "lockWorkspace":
             work = ferry.rpc.lockWorkspace();
             break;

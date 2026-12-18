@@ -1,5 +1,4 @@
 import { Database } from "../common/model/Database";
-import { PasswordProfile } from "../common/model/PasswordProfile";
 import { FerryNotification } from "../common/FerryNotification";
 import { EntrySummary } from "../common/model/EntrySummary";
 import { SaveState } from "../common/SaveState";
@@ -14,7 +13,6 @@ export interface FerryState {
     lastRpcRefresh: number;
     ActiveKeePassDatabaseIndex: number;
     KeePassDatabases: Database[];
-    PasswordProfiles: PasswordProfile[];
     notifications: FerryNotification[];
     connected: boolean;
     connectedNative: boolean;
@@ -24,7 +22,6 @@ export interface FerryState {
     loginsFound: boolean;
     searchResults: EntrySummary[];
     saveState: SaveState;
-    generatedPassword: string;
     saveEntryResult: SaveEntryResult;
     entryUpdateStartedAtTimestamp: number;
 }
@@ -34,7 +31,6 @@ export const defaults = {
     lastRpcRefresh: 0,
     ActiveKeePassDatabaseIndex: -1,
     KeePassDatabases: [],
-    PasswordProfiles: [],
     notifications: [],
     connected: false,
     connectedNative: false,
@@ -43,7 +39,6 @@ export const defaults = {
     loginsFound: false,
     searchResults: null,
     saveState: new SaveState(),
-    generatedPassword: "",
     saveEntryResult: {
         result: null,
         receivedAt: new Date(),

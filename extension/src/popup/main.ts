@@ -40,13 +40,6 @@ async function start() {
 
         try {
             vueApp = createApp({
-                mounted: function () {
-                    // This can wait until after the popup app has rendered, at least until there is
-                    // some way to launch in password generation mode
-                    Port.postMessage({
-                        action: Action.GetPasswordProfiles
-                    });
-                },
                 // ?otp=1: aus dem Seitenhinweis "Zwei-Faktor-Schlüssel gefunden" geöffnet,
                 // ?selection=1: aus dem Kontextmenü "„…“ zu Eintrag hinzufügen"
                 // Begonnener neuer Eintrag in diesem Tab (resumeCreate, #54): zurück in dasselbe Fenster

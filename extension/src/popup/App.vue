@@ -153,7 +153,7 @@ v-show="showSearchPanel && !showSaveRecovery" type="button" class="ferry-ib"
                     <v-tooltip location="top" activator="parent">{{ $i18n("create_new_entry") }}</v-tooltip>
                 </button>
                 <button
-v-show="showSearchPanel" type="button" class="ferry-ib"
+v-show="!showSaveStart" type="button" class="ferry-ib"
                     :aria-label="$i18n('Menu_Button_copyNewPasswordToClipboard_label')" @click="showPasswordGenerator = true">
                     <tabler-wand class="ferry-ico" />
                     <v-tooltip location="top" activator="parent">{{ $i18n("Menu_Button_copyNewPasswordToClipboard_label") }}</v-tooltip>

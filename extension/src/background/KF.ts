@@ -1182,30 +1182,6 @@ class Ferry {
         }
     }
 
-    async getPasswordProfiles() {
-        try {
-            return this.rpc.getPasswordProfiles();
-        } catch (e) {
-            FerryLog.error(
-                "Unexpected exception while talking to the KeePassFerry plugin: " +
-                e
-            );
-            throw e;
-        }
-    }
-
-    async generatePassword(profileName: string, url: string) {
-        try {
-            return this.rpc.generatePassword(profileName, url);
-        } catch (e) {
-            FerryLog.error(
-                "Unexpected exception while talking to the KeePassFerry plugin: " +
-                e
-            );
-            throw e;
-        }
-    }
-
     // Could use multiple callback functions but just one keeps the plugin simpler
     // this is only called once no matter how many windows are open. so functions
     // within need to handle all open windows for now, that just means every

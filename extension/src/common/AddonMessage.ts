@@ -2,7 +2,6 @@ import type { Field } from "./model/Field";
 import { Action } from "./Action";
 import { FrameState } from "./FrameState";
 import { FerryNotification } from "./FerryNotification";
-import { PasswordProfile } from "./model/PasswordProfile";
 import type { SubmittedData } from "./SubmittedData";
 import type { FerryState } from "../store/FerryState";
 import { Entry } from "./model/Entry";
@@ -44,9 +43,6 @@ export interface AddonMessage {
     // Hintergrund schreibt den Bearbeiten-Zustand nicht zurück (sonst öffnete ihn der veraltete Stand erneut)
     editorResetsState?: boolean;
     selectedEntryIndex?: number;
-    passwordProfiles?: PasswordProfile[];
-    generatedPassword?: string;
-    passwordProfile?: string;
     submittedData?: SubmittedData;
     loginEditor?: { uuid: string; DBfilename: string };
     // Stift im Feld-Panel: Eintrag im Popup bearbeiten

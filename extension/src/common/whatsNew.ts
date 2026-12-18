@@ -19,13 +19,13 @@ export const WHATS_NEW: { version: string; items: NewsItem[] }[] = [
         version: "1.0.53",
         items: [
             { icon: "refresh", key: "ferry_news_1_0_53_1" },
-            { icon: "sparkles", key: "ferry_news_1_0_53_2" }
+            { icon: "sparkles", key: "ferry_news_1_0_53_2" },
+            { icon: "wand", key: "ferry_news_1_0_53_3" }
         ]
     },
     {
         version: "1.0.52",
         items: [
-            { icon: "wand", key: "ferry_news_1_0_52_1" },
             { icon: "lock", key: "ferry_news_1_0_52_2" },
             { icon: "shield-check", key: "ferry_news_1_0_52_3" },
             { icon: "refresh", key: "ferry_news_1_0_52_4" }

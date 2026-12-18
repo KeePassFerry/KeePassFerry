@@ -179,7 +179,6 @@
     <Compile Include="PasskeyCrypto.cs" />
     <Compile Include="OtpSync.cs" />
     <Compile Include="Totp.cs" />
-    <Compile Include="NewEntryPasswordProfile.cs" />
     <Compile Include="References.cs" />
     <Compile Include="FerryText.cs" />
     <Compile Include="FerryForeground.cs" />

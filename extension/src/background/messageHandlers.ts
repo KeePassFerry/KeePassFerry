@@ -92,26 +92,6 @@ export async function browserPopupMessageHandler(this: chrome.runtime.Port, msg:
         this.postMessage({ pluginUpdateResult: result } as AddonMessage);
         return;
     }
-    if (msg.action == Action.GetPasswordProfiles) {
-        const passwordProfiles = await ferry.getPasswordProfiles();
-        ferry.store.updatePasswordProfiles(passwordProfiles);
-    }
-    if (msg.action === Action.GeneratePassword) {
-        // Ohne Bearbeiten-Fenster (Generator im Popup) die Seite des aktiven Tabs: die Sicherung des Passworts in
-        // "Generierte Passwörter" soll zeigen, für welche Website es erzeugt wurde (Issue #12)
-        const tabUrl = msg.url ? null : await chrome.tabs.get(ferry.foregroundTabId).then(t => t?.url, () => null);
-        const generatedPassword = await ferry.generatePassword(
-            msg.passwordProfile,
-            msg.url || (tabUrl && /^https?:/.test(tabUrl) ? tabUrl : null) || "unknown URL"
-        );
-        if (generatedPassword) {
-            ferry.store.updateGeneratedPassword(generatedPassword);
-        } else {
-            FerryLog.warn(
-                "KeePassFerry received an empty/missing password. Check the configuration of your password manager."
-            );
-        }
-    }
     if (msg.action === Action.CreateEntry || msg.action === Action.UpdateEntry) {
         if (ferry.store.state.connected) {
             const sourceEntry = ferry.store.state.saveState.newEntry;
@@ -769,28 +749,6 @@ export async function iframeMessageHandler(this: chrome.runtime.Port, msg: Addon
         if (port && value) {
             port.postMessage({ action: Action.FillPanelTarget, fillValue: value, fillHow: how, filledEntry: msg.filledEntry } as AddonMessage);
             ferry.tabStates.get(tabId).framePorts.get(0)?.postMessage({ action: Action.CloseAllPanels });
-        }
-    }
-
-    if (msg.action == Action.GetPasswordProfiles) {
-        const passwordProfiles = await ferry.getPasswordProfiles();
-        ferry.store.updatePasswordProfiles(passwordProfiles);
-    }
-
-    if (msg.action == Action.GeneratePassword) {
-        const generatedPassword = await ferry.generatePassword(
-            msg.passwordProfile,
-            ferry.tabStates.get(tabId).url
-        );
-        if (generatedPassword) {
-            ferry.store.updateGeneratedPassword(generatedPassword);
-            this.postMessage({
-                generatedPassword: generatedPassword
-            } as AddonMessage);
-        } else {
-            FerryLog.warn(
-                "KeePassFerry received an empty/missing password. Check the configuration of your password manager."
-            );
         }
     }
 
