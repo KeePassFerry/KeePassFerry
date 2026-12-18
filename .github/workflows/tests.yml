@@ -61,6 +61,9 @@ jobs:
           cache: npm
           cache-dependency-path: extension/package-lock.json
 
+      - name: Store-Upload und Live-Prüfung (nachgespielte Stores)
+        run: node --test stores/stores.test.mjs stores/live.test.mjs
+
       - name: Erweiterung testen
         working-directory: extension
         shell: pwsh

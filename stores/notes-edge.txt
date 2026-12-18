@@ -1,0 +1,11 @@
+This extension works with KeePass, a free desktop app, and the free KeePassFerry plugin. No account or login is needed.
+
+The extension downloads and executes no code. It talks only to the local KeePassFerry plugin via native messaging. No remote code, no servers of our own, no telemetry.
+
+How to test (same for every version):
+1. Install KeePass 2 from https://keepass.info/download.html and create a new database.
+2. Install the KeePassFerry plugin: https://github.com/KeePassFerry/KeePassFerry/releases/latest/download/KeePassFerry-Setup.exe
+3. With the database open, click the extension icon and confirm the six-digit code shown in KeePass.
+4. Add an entry with any user name for https://github.com/login and open that page. The extension fills in the form.
+
+Source code: https://github.com/KeePassFerry/KeePassFerry (AGPL v3 / GPL v2).

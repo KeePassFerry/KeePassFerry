@@ -1,0 +1,46 @@
+# Sieht stündlich nach, ob die in stores/pending.json wartende Version in allen Stores online ist, und gibt einen Tag
+# danach den Update-Hinweis in KeePass frei (version.txt bzw. version-prerelease.txt). Die Dateien sind schon signiert.
+# Von Hand: "Run workflow"; mit "sofort" ohne den Tag Wartezeit (z. B. Sicherheitskorrektur).
+name: Store-Freigabe
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      sofort:
+        description: "Ohne den Tag Wartezeit freigeben, sobald alle Stores online sind"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: store-live
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+      - name: Stores prüfen
+        id: live
+        env:
+          IMMEDIATELY: ${{ inputs.sofort }}
+        run: node stores/live.mjs
+      - name: Stand speichern
+        if: steps.live.outputs.message
+        env:
+          MESSAGE: ${{ steps.live.outputs.message }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- version.txt version-prerelease.txt stores/pending.json
+          git commit -m "$MESSAGE"
+          git push origin HEAD:main
