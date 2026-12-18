@@ -2,6 +2,10 @@
 
 English · [Deutsch](#deutsch)
 
+## Unreleased
+
+- Setup: the last page offers to add the extension to your browsers only on a first installation. On an update it no longer does, as the extension is already there (the regular one or the prerelease).
+
 ## 1.0.53 – 2026-12-18
 
 - Plugin updates now come from the extension (#72): it knows which plugin version it needs, reports it in the popup and, on "Update now", has the plugin download exactly that version. The plugin verifies signature, checksum and version as before and never installs an older one. KeePass itself no longer reports plugin updates, and the plugin no longer searches for them in the background; "Check now" in the KeePass options remains. Older plugins update as before; if their own update finds nothing yet, the browser downloads the matching setup.
@@ -900,6 +904,10 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## Unveröffentlicht
+
+- Setup: Die letzte Seite bietet nur noch bei einer Erstinstallation an, die Erweiterung in deinen Browsern hinzuzufügen. Bei einem Update entfällt das, weil die Erweiterung schon da ist (die normale oder die Prerelease).
 
 ## 1.0.53 – 18.12.2026
 

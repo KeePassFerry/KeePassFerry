@@ -131,7 +131,7 @@ Source: "{#SourceDir}\*"; DestDir: "{app}\Plugins\KeePassFerry"; Flags: ignoreve
 [Run]
 ; KeePass wieder starten, wenn das Setup es beendet hat (auch im stillen Modus, den Plugins bis 1.0.51 beim Update nutzen)
 Filename: "{app}\KeePass.exe"; Description: "{cm:StartKeePass}"; Flags: postinstall nowait runasoriginaluser; Check: KeePassWasRunning
-; Letzte Seite: je installiertem Browser ein Häkchen; öffnet die Store-Seite der Erweiterung in genau diesem Browser (als normaler Benutzer)
+; Letzte Seite der Erstinstallation: je installiertem Browser ein Häkchen; öffnet die Store-Seite der Erweiterung in genau diesem Browser (als normaler Benutzer)
 Filename: "{code:BrowserExe|msedge}"; Parameters: """{#EdgeStoreUrl}"""; Description: "{cm:AddToEdge}"; Flags: postinstall nowait skipifsilent runasoriginaluser; Check: OfferBrowser('msedge', '{#EdgeStoreUrl}')
 Filename: "{code:BrowserExe|chrome}"; Parameters: """{#ChromeStoreUrl}"""; Description: "{cm:AddToChrome}"; Flags: postinstall nowait skipifsilent runasoriginaluser; Check: OfferBrowser('chrome', '{#ChromeStoreUrl}')
 Filename: "{code:BrowserExe|firefox}"; Parameters: """{#FirefoxStoreUrl}"""; Description: "{cm:AddToFirefox}"; Flags: postinstall nowait skipifsilent runasoriginaluser unchecked; Check: OfferBrowser('firefox', '{#FirefoxStoreUrl}')
@@ -400,9 +400,10 @@ begin
   end;
 end;
 
+// Nur bei der Erstinstallation: Bei einem Update ist die Erweiterung (normal oder Prerelease) schon eingerichtet
 function OfferBrowser(Name, StoreUrl: String): Boolean;
 begin
-  Result := (StoreUrl <> '') and (BrowserExe(Name) <> '');
+  Result := not PluginWasInstalled and (StoreUrl <> '') and (BrowserExe(Name) <> '');
 end;
 
 // Unter dem Ordnerfeld steht, wohin das Plugin genau kommt; folgt jeder Änderung des Felds
@@ -439,7 +440,7 @@ end;
 
 procedure CurPageChanged(CurPageID: Integer);
 var
-  I: Integer;
+  Hint: String;
 begin
   // Ohne Seite „Bereit zur Installation“ startet die Ordnerwahl oder die Seite „KeePass schließen“ die Installation
   if ((CurPageID = wpSelectDir) and not KeePassOpen) or (CurPageID = ClosePage.ID) then
@@ -449,13 +450,10 @@ begin
   if CurPageID = wpFinished then
   begin
     // Inno setzt den Text erst beim Anzeigen der Seite: dann den Hinweis zum ersten Verbinden vor „Klicke auf …“ einfügen
-    WizardForm.FinishedLabel.Caption := SetupMessage(msgFinishedLabel) + #13#10#13#10 + CustomMessage('FinishHint') + #13#10#13#10 + SetupMessage(msgClickFinish);
+    if not PluginWasInstalled then Hint := CustomMessage('FinishHint') + #13#10#13#10;
+    WizardForm.FinishedLabel.Caption := SetupMessage(msgFinishedLabel) + #13#10#13#10 + Hint + SetupMessage(msgClickFinish);
     WizardForm.AdjustLabelHeight(WizardForm.FinishedLabel);
     WizardForm.RunList.Top := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height + ScaleY(12);
-    // War das Plugin schon da, ist die Erweiterung meist eingerichtet: Store-Seiten anbieten, aber ohne Häkchen
-    if PluginWasInstalled then
-      for I := 0 to WizardForm.RunList.Items.Count - 1 do
-        if WizardForm.RunList.ItemCaption[I] <> CustomMessage('StartKeePass') then WizardForm.RunList.Checked[I] := False;
     // „Abbrechen“ ist auf der Abschlussseite ausgeblendet: „Fertigstellen“ an den rechten Rand
     WizardForm.NextButton.Left := WizardForm.CancelButton.Left + WizardForm.CancelButton.Width - WizardForm.NextButton.Width;
   end;
