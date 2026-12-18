@@ -210,13 +210,7 @@ export class FerryFieldIcon {
     }
 
     private showMatchedLoginsPanel(element: HTMLElement) {
-        if (this.parentFrameId !== 0) {
-            this.myPort.postMessage({
-                action: Action.ShowMatchedLoginsPanel
-            } as AddonMessage);
-        } else {
-            this.createMatchedLoginsPanelNearNode(element);
-        }
+        this.createMatchedLoginsPanelNearNode(element);
     }
 
     // Schlüssel-Icon plus grüne Plakette mit der Anzahl passender Einträge daneben.

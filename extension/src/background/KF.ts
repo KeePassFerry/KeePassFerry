@@ -27,6 +27,8 @@ import { configManager } from "../common/ConfigManager";
 import { FerryLog } from "../common/Logger";
 import type { AddonMessage } from "../common/AddonMessage";
 import { FrameState } from "../common/FrameState";
+import { foreignEmbedding } from "../common/foreignEmbedding";
+import type { Embedding } from "../common/Embedding";
 import { FerryNotification } from "../common/FerryNotification";
 import { SessionType } from "../common/SessionType";
 import { Action } from "../common/Action";
@@ -221,6 +223,7 @@ class Ferry {
                         connectMessage.entries = matchedLogins.entries;
                         connectMessage.frameId = matchedLogins.frameId;
                         connectMessage.tabId = matchedLogins.tabId;
+                        connectMessage.embedding = this.foreignEmbeddingOf(matchedLogins.tabId, matchedLogins.frameId);
                     } else {
                         const siteEntries = await this.siteEntriesForPopup(this.foregroundTabId);
                         if (siteEntries.length > 0) (connectMessage as any).siteEntries = siteEntries;
@@ -247,9 +250,12 @@ class Ferry {
 
                     const tabId = p.sender.tab.id;
                     const frameId = p.sender.frameId;
+                    const frameState = new FrameState();
+                    if (frameId !== 0) frameState.embedding = foreignEmbedding(p.sender.url, p.sender.tab.url);
                     const connectMessage = {
                         initialState: pageStateOf(this.store.state),
                         pageDomain: pageDomainOf(p.sender.url),
+                        embedding: frameState.embedding,
                         frameId,
                         tabId,
                         isForegroundTab: tabId === this.foregroundTabId
@@ -281,7 +287,7 @@ class Ferry {
                                 );
                         }
                     }
-                    this.tabStates.get(tabId).frames.set(frameId, new FrameState());
+                    this.tabStates.get(tabId).frames.set(frameId, frameState);
                     this.tabStates.get(tabId).framePorts.set(frameId, p);
                     p.postMessage(connectMessage);
                     if (frameId === 0) {
@@ -759,10 +765,17 @@ class Ferry {
     }
 
     // Listen des Popups für den Vordergrund-Tab wie beim Öffnen: Treffer der Seite, sonst Einträge der Website
-    async popupEntries(): Promise<{ entries?: Entry[]; frameId?: number; siteEntries?: Entry[] }> {
+    // Fremde Einbettung eines Frames (null = keine)
+    foreignEmbeddingOf(tabId: number, frameId: number): Embedding {
+        return this.tabStates.get(tabId)?.frames.get(frameId)?.embedding ?? null;
+    }
+
+    async popupEntries(): Promise<{ entries?: Entry[]; frameId?: number; siteEntries?: Entry[]; embedding?: Embedding }> {
         const frames = this.tabStates.get(this.foregroundTabId)?.frames;
         const frameId = frames ? this.frameIdWithMatchedLogins(frames) : -1;
-        if (frameId >= 0) return { entries: frames.get(frameId).entries, frameId };
+        if (frameId >= 0) {
+            return { entries: frames.get(frameId).entries, frameId, embedding: this.foreignEmbeddingOf(this.foregroundTabId, frameId) };
+        }
         return { siteEntries: await this.siteEntriesForPopup(this.foregroundTabId) };
     }
 

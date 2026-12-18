@@ -94,6 +94,13 @@ v-if="news && !newLeaks.length && !otpPending && !showSaveRecovery" class="ferry
                         {{ $i18n("ferry_popup_unlock") }}
                     </v-btn>
                 </EmptyState>
+                <div v-if="cachedEmbedding && cachedMatchedEntries?.length && showSearchPanel" class="ferry-note warn ferry-embedding-note">
+                    <tabler-alert-triangle class="ferry-ico" />
+                    <span class="ferry-note-text">
+                        <strong>{{ $i18n("ferry_embedding_title", [embeddingSite]) }}</strong><br>
+                        {{ $i18n("ferry_embedding_text", [embeddingTop]) }}
+                    </span>
+                </div>
                 <SearchResults
                     v-show="showSearchPanel"
 :matched-entries-in="cachedMatchedEntries" :site-entries-in="cachedSiteEntries" :frame-id="cachedFrameId"
@@ -249,7 +256,7 @@ export default {
         Save1stParty: Save1stParty,
         SaveWhere: SaveWhere,
         PasswordGenerator: PasswordGenerator, NewsView, LeaksView, EmptyState },
-    props: ["matchedEntries", "siteEntries", "frameId"],
+    props: ["matchedEntries", "siteEntries", "frameId", "embedding"],
     setup() {
         const { updateSaveState, updateSaveEntryResult } = useStore();
         return { updateSaveState, updateSaveEntryResult };
@@ -296,6 +303,7 @@ export default {
             cachedMatchedEntries: this.matchedEntries,
             cachedSiteEntries: this.siteEntries,
             cachedFrameId: this.frameId,
+            cachedEmbedding: this.embedding,
 
             // imported constants are only available in Vue if we assign them to data
             tooltipDelay: tooltipDelay,
@@ -324,6 +332,12 @@ export default {
         };
     },
     computed: {
+        embeddingSite(): string {
+            return displayDomains(this.cachedEmbedding?.site);
+        },
+        embeddingTop(): string {
+            return displayDomains(this.cachedEmbedding?.top);
+        },
         // Bis zu drei Titel, bei mehr "…"
         newLeakNames: function () {
             const titles = (this.newLeaks as Leak[]).map(l => l.title).filter(Boolean);
@@ -826,6 +840,7 @@ export default {
             if (!r) return;
             this.cachedMatchedEntries = r.entries ?? null;
             this.cachedFrameId = r.frameId;
+            this.cachedEmbedding = r.embedding ?? null;
             this.cachedSiteEntries = r.siteEntries?.length ? r.siteEntries : null;
         },
         saveDiscard: function () {

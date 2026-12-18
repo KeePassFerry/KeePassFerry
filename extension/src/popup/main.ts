@@ -50,7 +50,8 @@ async function start() {
                     : h(App, {
                         matchedEntries: !m.entries ? null : m.entries,
                         siteEntries: (m as any).siteEntries ?? null,
-                        frameId: m.frameId
+                        frameId: m.frameId,
+                        embedding: m.embedding ?? null
                     })
             });
 

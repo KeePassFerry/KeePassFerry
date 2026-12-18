@@ -67,12 +67,26 @@ export class PanelStub {
         this.parentFrameId = parentFrameId;
         // Auswahlliste nur so hoch wie nötig (Kopf + Einträge, Rest scrollt) und so breit wie der längste Eintrag
         if (options.name === "matchedLoginsLegacy" && itemCount > 0) {
-            this.options = {
-                ...options,
-                width: PanelStub.matchedLoginsWidth(itemTexts ?? []),
-                height: Math.min(options.height, 58 + itemCount * 50 + relatedCount * 18)
-            };
+            this.options = { ...options, ...PanelStub.matchedLoginsSize(itemCount, itemTexts ?? [], relatedCount) };
         }
+    }
+
+    public static matchedLoginsSize(itemCount: number, itemTexts: string[], relatedCount: number) {
+        return {
+            width: PanelStub.matchedLoginsWidth(itemTexts),
+            height: Math.min(PanelStubOptions.MatchedLogins.height, 58 + itemCount * 50 + relatedCount * 18)
+        };
+    }
+
+    // Bezugsrahmen statt eines Felds in dieser Seite (Feld in einem iframe, embeddedPanel.ts)
+    public anchor: () => DOMRect = null;
+
+    private anchorRect(): DOMRect {
+        return this.anchor ? this.anchor() : this.target ? fieldFrameRect(this.target) : null;
+    }
+
+    public hasFocus(): boolean {
+        return !!this.container && document.activeElement === this.container;
     }
 
     // Breite der Auswahlliste: längster Benutzername/Titel plus Zeilenrahmen (Symbol, Schnellknöpfe, Abstände),
@@ -107,27 +121,15 @@ export class PanelStub {
         }`;
         shadow.appendChild(style);
 
-        if (this.target) {
-            this.targetRelativeRect = fieldFrameRect(this.target);
-            this.positionPanel();
-        } else {
-            this.container.style.setProperty("width", this.options.width + "px", "important");
-            this.container.style.setProperty("height", this.options.height + "px", "important");
-            this.container.style.setProperty(
-                "top",
-                (window.innerHeight - this.options.height) / 2 + window.scrollY + "px",
-                "important"
-            );
-            this.container.style.setProperty(
-                "left",
-                (window.innerWidth - this.options.width) / 2 + window.scrollX + "px",
-                "important"
-            );
-        }
+        this.targetRelativeRect = this.anchorRect();
+        this.positionPanel();
 
         const iframe = document.createElement("iframe");
         iframe.setAttribute("sandbox", "allow-scripts allow-same-origin");
-        iframe.setAttribute("allow", "");
+        // Chromium ab 158: ein Sandbox-iframe darf focus() ohne eigenen Klick nur mit dieser Freigabe aufrufen; das Panel
+        // markiert so den ersten Eintrag für die Pfeiltasten (wie Bitwarden, #25297). Firefox kennt die Freigabe nicht
+        const chromium = chrome.runtime.getURL("").startsWith("chrome-extension:");
+        iframe.setAttribute("allow", chromium ? "focus-without-user-activation" : "");
         iframe.style.setProperty("width", "100%", "important");
         iframe.style.setProperty("height", "100%", "important");
         iframe.style.setProperty("visibility", "visible", "important");
@@ -178,7 +180,7 @@ export class PanelStub {
 
     public updateBoundingClientRect() {
         const oldRect = this.targetRelativeRect;
-        this.targetRelativeRect = fieldFrameRect(this.target);
+        this.targetRelativeRect = this.anchorRect();
 
         if (
             oldRect.top != this.targetRelativeRect.top ||
@@ -190,7 +192,19 @@ export class PanelStub {
         }
     }
 
+    private centerPanel() {
+        const set = (name: string, value: number) => this.container.style.setProperty(name, value + "px", "important");
+        set("width", this.options.width);
+        set("height", this.options.height);
+        set("top", (window.innerHeight - this.options.height) / 2 + window.scrollY);
+        set("left", (window.innerWidth - this.options.width) / 2 + window.scrollX);
+    }
+
     private positionPanel() {
+        if (!this.targetRelativeRect) {
+            this.centerPanel();
+            return;
+        }
         const preferredContainerHeight = this.options.height;
         let containerHeight = preferredContainerHeight;
         const containerWidth = this.options.width;
@@ -243,8 +257,9 @@ export class PanelStub {
 
     // Aktionsansicht der Liste: andere Höhe (0 = ursprüngliche)
     private baseHeight: number = null;
-    public resize(height: number) {
-        if (!this.container || !this.target) return;
+    public resize(height: number, asListHeight = false) {
+        if (!this.container) return;
+        if (asListHeight) this.baseHeight = height;
         if (this.baseHeight === null) this.baseHeight = this.options.height;
         this.options = { ...this.options, height: height > 0 ? height : this.baseHeight };
         this.positionPanel();

@@ -2916,5 +2916,13 @@
   "ferry_open_keepass_options_unavailable": {
     "message": "KeePass with the KeePassFerry plugin 1.0.17 or later must be running and the database unlocked.",
     "description": "KeePassFerry"
+  },
+  "ferry_embedding_title": {
+    "message": "Embedded sign-in: $1",
+    "description": "KeePassFerry"
+  },
+  "ferry_embedding_text": {
+    "message": "This sign-in is displayed within the website $1. Only choose an entry if you trust $1.",
+    "description": "KeePassFerry"
   }
 }

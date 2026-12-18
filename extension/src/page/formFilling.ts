@@ -27,6 +27,9 @@ import { fieldsToFillAutomatically } from "./newPasswordFields";
 import { passwordStepHidden } from "./hiddenPasswordStep";
 import { isVisible as isReallyVisible } from "./visibility";
 import { pageDiag } from "./ferryDiagPage";
+import { isForeignEmbedded } from "./frameEmbedding";
+import { EmbeddedPanel, fieldRectInPage, findEmbeddingFrame } from "./embeddedPanel";
+import { fieldFrameRect } from "./fieldFrame";
 import { utils } from "../common/utils";
 import { fieldHasValue } from "../common/secrets";
 
@@ -162,12 +165,16 @@ export class FormFilling {
             this.matchResult.mostRelevantFormIndex != null &&
             this.matchResult.mostRelevantFormIndex >= 0
         ) {
-            if (this.matchResult.entries[this.matchResult.mostRelevantFormIndex].length == 1) {
+            const count = this.matchResult.entries[this.matchResult.mostRelevantFormIndex].length;
+            if (count > 0 && isForeignEmbedded()) {
+                // Fremd eingebettet: Liste mit dem Hinweis statt sofort ausfüllen
+                this.requestPanelFromTopPage(document.activeElement);
+            } else if (count == 1) {
                 this.fillAndSubmit(false, this.matchResult.mostRelevantFormIndex, 0);
                 this.closeMatchedLoginsPanel();
-            } else if (
-                this.matchResult.entries[this.matchResult.mostRelevantFormIndex].length > 1
-            ) {
+            } else if (count > 1 && this.parentFrameId !== 0) {
+                this.requestPanelFromTopPage(document.activeElement);
+            } else if (count > 1) {
                 this.closeMatchedLoginsPanel();
                 this.matchedLoginsPanelStub = new PanelStub(
                     PanelStubOptions.MatchedLogins,
@@ -183,18 +190,53 @@ export class FormFilling {
         }
     }
 
-    public createMatchedLoginsPanelInCenter(specificFrameId: number) {
+    // Oberste Seite: Liste für einen iframe, am Feld darin oder (Lage unbekannt) mittig
+    public createMatchedLoginsPanelForFrame(specificFrameId: number, panel: EmbeddedPanel) {
         this.closeMatchedLoginsPanel();
-        this.matchedLoginsPanelStub = new PanelStub(
-            PanelStubOptions.MatchedLogins,
-            null,
-            specificFrameId
-        );
-        this.matchedLoginsPanelStub.onOutsideClick = () => this.closeMatchedLoginsPanel();
-        this.matchedLoginsPanelStub.createPanel();
+        const options = panel ? { ...PanelStubOptions.MatchedLogins, width: panel.width, height: panel.height } : PanelStubOptions.MatchedLogins;
+        const stub = new PanelStub(options, null, specificFrameId);
+        const frame = panel?.field ? findEmbeddingFrame(panel) : null;
+        if (frame) stub.anchor = () => fieldRectInPage(frame, panel.field);
+        this.matchedLoginsPanelStub = stub;
+        stub.onOutsideClick = () => this.closeMatchedLoginsPanel();
+        stub.createPanel();
+        if (!frame) return;
+        // Klicks im iframe erreichen diese Seite nicht: Liste schließen, wenn der Fokus aus ihr dorthin zurückgeht
+        let panelHadFocus = false;
+        const follow = () => {
+            if (this.matchedLoginsPanelStub !== stub) return;
+            if (stub.hasFocus()) panelHadFocus = true;
+            if (!frame.isConnected || (panelHadFocus && document.activeElement === frame)) {
+                this.closeMatchedLoginsPanel();
+                return;
+            }
+            stub.updateBoundingClientRect();
+            this.matchedLoginsPanelStubRaf = requestAnimationFrame(follow);
+        };
+        this.matchedLoginsPanelStubRaf = requestAnimationFrame(follow);
+    }
+
+    // iframe: Liste von der obersten Seite zeichnen lassen, am übergebenen Feld
+    private requestPanelFromTopPage(target: Element) {
+        const size = PanelStub.matchedLoginsSize(this.matchedEntryCount(), this.matchedEntryTexts(), this.matchedRelatedCount());
+        const panel: EmbeddedPanel = {
+            width: size.width,
+            height: size.height,
+            frameWidth: window.innerWidth,
+            frameHeight: window.innerHeight
+        };
+        if (window.parent === window.top && target instanceof HTMLInputElement) {
+            const r = fieldFrameRect(target);
+            panel.field = { left: r.left, top: r.top, width: r.width, height: r.height };
+        }
+        this.myPort.postMessage({ action: Action.ShowMatchedLoginsPanel, embeddedPanel: panel } as AddonMessage);
     }
 
     public createMatchedLoginsPanelNearNode(target: HTMLElement) {
+        if (this.parentFrameId !== 0) {
+            this.requestPanelFromTopPage(target);
+            return;
+        }
         this.closeMatchedLoginsPanel();
         this.matchedLoginsPanelStub = new PanelStub(
             PanelStubOptions.MatchedLogins,
@@ -1190,6 +1232,11 @@ export class FormFilling {
         if (automated && matchResult.manualOnlyForms?.[matchResult.mostRelevantFormIndex]) {
             matchResult.cannotAutoFillForm = true;
             pageDiag("kein automatisches ausfüllen", { grund: "benutzerfeld ohne merkmal" });
+        }
+        if (automated && isForeignEmbedded()) {
+            matchResult.cannotAutoFillForm = true;
+            matchResult.cannotAutoSubmitForm = true;
+            pageDiag("kein automatisches ausfüllen", { grund: "fremd eingebettet" });
         }
         if (automated && matchResult.autosubmitOnSuccess === false) {
             matchResult.cannotAutoSubmitForm = true;

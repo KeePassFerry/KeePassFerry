@@ -1,3 +1,4 @@
+import type { EmbeddedPanel } from "../page/embeddedPanel";
 import type { Field } from "./model/Field";
 import { Action } from "./Action";
 import { FrameState } from "./FrameState";
@@ -29,6 +30,8 @@ export interface AddonMessage {
     // visible: mindestens ein Anmeldefeld ist zu sehen (nur für das Diagnoseprotokoll)
     findMatches?: { uri?: string; uuid?: string; DBfilename?: string; visible?: boolean };
     findMatchesResult?: Entry[];
+    // Fremde Einbettung: des verbundenen Frames (Seite) bzw. des Frames mit den Treffern (Popup)
+    embedding?: { site: string; top: string };
     // RequestEntrySecrets/EntrySecrets (#56): Kennung der Anfrage und der Treffer mit Werten (null = nicht erlaubt/gefunden)
     // Popup: begonnenen neuen Eintrag fortsetzen (#54), "otp" = Zwei-Faktor-Auswahl, "selection" = Kontextmenü
     resumeCreate?: "otp" | "selection";
@@ -69,6 +72,10 @@ export interface AddonMessage {
     previousUsernameUnknown?: boolean;
     // Liste am Feld: neue Höhe (0 = ursprüngliche) bzw. Einmalcode dieses Eintrags statt fillValue eintragen
     panelHeight?: number;
+    // ResizePanel: diese Höhe gilt ab jetzt als Höhe der Liste (Rückkehr aus der Aktionsansicht)
+    panelListHeight?: boolean;
+    // ShowMatchedLoginsPanel aus einem iframe: Größe der Liste und Lage des Felds
+    embeddedPanel?: EmbeddedPanel;
     otpFor?: { uuid: string; dbFileName: string };
     fillHow?: string;
     otpIssuer?: string;

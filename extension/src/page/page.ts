@@ -15,6 +15,7 @@ import { OtpFields } from "./OtpFields";
 import { availableFieldKinds, describeContextTarget, fillContextTarget, fillFieldKind, fillTargetField, findTargetField, trackContextTarget } from "./fieldFill";
 import { pageDiag } from "./ferryDiagPage";
 import { addWork, markInitDone, scheduleLoadReport } from "./pageLoad";
+import { setForeignEmbedded } from "./frameEmbedding";
 import { setPageDomain } from "./pageDomain";
 import { capturePageAnalysis } from "./pageAnalysis";
 import NonReactiveStore from "../store/NonReactiveStore";
@@ -273,6 +274,7 @@ if (document.body) {
             if (m.initialState) {
                 store.resetTo(m.initialState);
             }
+            if (m.embedding) setForeignEmbedded(true);
             if (m.pageDomain) setPageDomain(m.pageDomain.host, m.pageDomain.domain);
             if (m.mutation) {
                 store.onRemoteMessage(Port.raw, m.mutation);
@@ -376,7 +378,7 @@ if (document.body) {
             }
 
             if (m.action == Action.ShowMatchedLoginsPanel) {
-                formFilling.createMatchedLoginsPanelInCenter(m.frameId);
+                formFilling.createMatchedLoginsPanelForFrame(m.frameId, m.embeddedPanel);
             }
 
             if (m.action == Action.ShowSaveNotice) {
@@ -440,7 +442,7 @@ if (document.body) {
                 }
             }
             if (m.action == Action.ResizePanel) {
-                formFilling.matchedLoginsPanelStub?.resize(m.panelHeight);
+                formFilling.matchedLoginsPanelStub?.resize(m.panelHeight, m.panelListHeight);
             }
             if (m.action == Action.FillPanelTarget && m.fillValue) {
                 if (formFilling.matchedLoginsPanelStub?.fillTarget(m.fillValue, m.fillHow ?? "liste") && m.filledEntry?.uuid) {

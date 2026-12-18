@@ -108,6 +108,11 @@ export class KFCommands {
         const ports = ferry.tabStates.get(tabId)?.framePorts;
         if (!ports) return;
         if (a.kind === "login") {
+            // Fremd eingebettet: Liste mit dem Hinweis statt sofort ausfüllen
+            if (ferry.foreignEmbeddingOf(tabId, a.frameId)) {
+                ports.get(a.frameId)?.postMessage({ action: Action.Primary });
+                return;
+            }
             ports.get(a.frameId)?.postMessage({ action: Action.ManualFill, selectedEntryIndex: a.index });
             return;
         }

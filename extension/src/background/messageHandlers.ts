@@ -599,6 +599,12 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
                     this.postMessage({ action: Action.FillOtp, otpIconOnly: true } as AddonMessage);
                     return;
                 }
+                // Fremd eingebettet: Code nur auf Klick
+                if (!msg.userInitiated && ferry.foreignEmbeddingOf(this.sender.tab.id, this.sender.frameId)) {
+                    diag("hintergrund", "otp in fremder einbettung -> nur symbol");
+                    this.postMessage({ action: Action.FillOtp, otpIconOnly: true } as AddonMessage);
+                    return;
+                }
                 if (!msg.userInitiated) await rememberAutoFill(this.sender.tab.id, domain, totp.code);
                 this.postMessage({
                     action: Action.FillOtp,
@@ -670,7 +676,8 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
     if (msg.action === Action.ShowMatchedLoginsPanel) {
         ferry.tabStates.get(this.sender.tab.id).framePorts.get(0).postMessage({
             action: Action.ShowMatchedLoginsPanel,
-            frameId: this.sender.frameId
+            frameId: this.sender.frameId,
+            embeddedPanel: msg.embeddedPanel
         });
     }
     if (msg.action === Action.PageHide) {
@@ -733,7 +740,8 @@ export async function iframeMessageHandler(this: chrome.runtime.Port, msg: Addon
     }
 
     if (msg.action == Action.ResizePanel) {
-        ferry.tabStates.get(tabId)?.framePorts.get(msg.frameId || 0)?.postMessage(msg);
+        // Die Liste zu einem iframe zeichnet die oberste Seite (embeddedPanel.ts)
+        ferry.tabStates.get(tabId)?.framePorts.get(0)?.postMessage(msg);
     }
 
     // Liste am Feld: einzelnen Wert in genau dieses Feld eintragen (Einmalcode erst jetzt aus KeePass)

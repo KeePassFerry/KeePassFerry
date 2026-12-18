@@ -2916,5 +2916,13 @@
     "ferry_open_keepass_options_unavailable": {
         "message": "Dafür muss KeePass mit dem KeePassFerry-Plugin ab 1.0.17 laufen und die Datenbank entsperrt sein.",
         "description": "KeePassFerry"
+    },
+    "ferry_embedding_title": {
+        "message": "Eingebettete Anmeldung: $1",
+        "description": "KeePassFerry"
+    },
+    "ferry_embedding_text": {
+        "message": "Diese Anmeldung wird innerhalb der Website $1 angezeigt. Wähle nur dann einen Eintrag aus, wenn du $1 vertraust.",
+        "description": "KeePassFerry"
     }
 }
