@@ -4,6 +4,8 @@ import type { AddonMessage } from "../common/AddonMessage";
 import { showPasskeyDialog, type DialogItem } from "./PasskeyDialog";
 import { pageDiag } from "./ferryDiagPage";
 import { WEBAUTHN_CHANNEL } from "../common/webauthnChannel";
+import { passkeysAllowedInFrame } from "./passkeyPolicy";
+import { preselectedEntry } from "./passkeyPreselect";
 
 // Hinweise aus der Seitenwelt fürs Diagnoseprotokoll; nur bekannte Texte, die Seite kann sonst beliebiges schicken
 const NOTES = ["passkey an browser: kein es256", "passkey an browser: nur externer schlüssel verlangt"];
@@ -143,6 +145,11 @@ export class PasskeyBridge {
     }
 
     private async handle(kind: "create" | "get", payload: any): Promise<any> {
+        // Eingebettete Seite ohne Freigabe: KeePass bleibt außen vor, der Browser beantwortet die Anfrage selbst
+        if (!passkeysAllowedInFrame(kind, window)) {
+            pageDiag("passkey an browser: in dieser einbettung nicht freigegeben");
+            return { result: "fallback" };
+        }
         const prep = await this.background("prepare", { kind, payload });
         if (prep.result !== "choose") return { result: prep.result };
 
@@ -167,7 +174,11 @@ export class PasskeyBridge {
                 title: $STR("passkey_new_entry"),
                 subtitle: preferredGroup && !askGroup ? $STR("passkey_group_prefix") + " " + groupLabel(preferredGroup) : prep.rpName || prep.rpId
             });
-            let selectedKey = items[0].key;
+            let selectedKey = preselectedEntry(
+                (prep.candidates ?? []).map((c: any) => ({ key: c.dbFileName + "|" + c.uuid, username: c.username, hasPasskey: !!c.hasPasskey })),
+                prep.userName,
+                NEW_ENTRY
+            );
             let choice: any = null;
             while (!choice) {
                 const dialog = await showPasskeyDialog({
