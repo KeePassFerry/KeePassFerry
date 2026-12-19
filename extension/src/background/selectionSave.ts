@@ -1,3 +1,4 @@
+import { inWritableDatabase } from "../common/writableDatabases";
 import { ferry } from "./KF";
 import { FerryURL } from "../common/FerryURL";
 import { FerryLog } from "../common/Logger";
@@ -166,7 +167,10 @@ export async function getSelectionSaveForPopup(tabId: number) {
     const last = ferry.persistentTabStates.get(tabId)?.lastFilledEntry;
     const lastUuid = last && sameSite(last.domain, s.domain) ? last.uuid : null;
     const found: Entry[] = locked ? [] : (await ferry.rpc.findLogins(s.url, null, null, null, null, null, true)) ?? [];
-    const ordered = lastUuid ? [...found.filter(e => e.uuid === lastUuid), ...found.filter(e => e.uuid !== lastUuid)] : found;
+    // Nur Einträge, in denen gespeichert werden kann
+    const writable = inWritableDatabase(ferry.store.state.KeePassDatabases);
+    const targets = found.filter(e => writable({ dbFileName: e.database.fileName }));
+    const ordered = lastUuid ? [...targets.filter(e => e.uuid === lastUuid), ...targets.filter(e => e.uuid !== lastUuid)] : targets;
     const seen = new Set<string>();
     const candidates = [];
     for (const e of ordered) {

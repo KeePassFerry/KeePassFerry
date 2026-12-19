@@ -207,6 +207,7 @@ namespace KeePassFerry
 
             // find the database
             PwDatabase chosenDB = SelectDatabase(dbFileName);
+            BrowserAccess.RejectReadOnly(chosenDB);
 
             PwGroup parentGroup = chosenDB.RootGroup; // if in doubt we'll stick it in the root folder
 
@@ -244,6 +245,7 @@ namespace KeePassFerry
             if (!EnsureDBisOpen()) return null;
 
             References.RejectNewPlaceholder(name);
+            BrowserAccess.RejectReadOnly(_host.Database);
             PwGroup newGroup = new PwGroup(true, true);
             newGroup.Name = name;
 
@@ -306,6 +308,7 @@ namespace KeePassFerry
             if (entryToUpdate == null)
                 throw new Exception("oldLoginUUID could not be resolved to an existing entry.");
 
+            BrowserAccess.RejectReadOnly(chosenDB);
             RejectNewPlaceholders(newLoginData, entryToUpdate);
             MergeEntries(entryToUpdate, newLoginData, urlMergeMode, chosenDB);
             ApplyNewExpiry(entryToUpdate, login.NewExpiryTime);
@@ -833,6 +836,7 @@ namespace KeePassFerry
 
             // find the database
             PwDatabase chosenDb = SelectDatabase(dbFileName);
+            BrowserAccess.RejectReadOnly(chosenDb);
 
             PwGroup parentGroup = chosenDb.RootGroup; // if in doubt we'll stick it in the root folder
 
@@ -900,6 +904,7 @@ namespace KeePassFerry
             if (entryToUpdate == null)
                 throw new Exception("oldLoginUUID could not be resolved to an existing entry.");
 
+            BrowserAccess.RejectReadOnly(chosenDb);
             RejectNewPlaceholders(newPwEntryData, entryToUpdate);
             MergeEntries(entryToUpdate, newPwEntryData, urlMergeMode, chosenDb);
             _host.MainWindow.BeginInvoke(new dlgSaveDB(saveDB), chosenDb);

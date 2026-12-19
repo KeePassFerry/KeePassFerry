@@ -76,6 +76,7 @@ namespace KeePassFerry
                 : BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)));
             if (entry == null)
                 return new SetTotpResult { status = "notfound" };
+            BrowserAccess.RejectReadOnly(db);
             if (References.ContainsPlaceholder(uri) && uri != entry.Strings.ReadSafe(Totp.OtpField))
                 return new SetTotpResult { status = "invalid" };
 
@@ -140,6 +141,7 @@ namespace KeePassFerry
             if (db == null) return null;
             PwEntry entry = BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)));
             if (entry == null) return null;
+            BrowserAccess.RejectReadOnly(db);
 
             string name;
             ProtectedString text;
@@ -294,6 +296,7 @@ namespace KeePassFerry
             PwDatabase db;
             PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
             if (entry == null) return false;
+            BrowserAccess.RejectReadOnly(db);
             References.RejectNewPlaceholder(value.Trim(), entry.Strings.ReadSafe(toNotes ? PwDefs.NotesField : name ?? ""));
 
             ProtectedString text;
@@ -328,6 +331,7 @@ namespace KeePassFerry
             PwDatabase db;
             PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
             if (entry == null) return false;
+            BrowserAccess.RejectReadOnly(db);
             ProtectedString old = entry.Strings.Get(name);
             if (old == null) return false;
             if (old.IsProtected == protect) return true;
@@ -351,6 +355,7 @@ namespace KeePassFerry
             PwDatabase db;
             PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
             if (entry == null) return false;
+            BrowserAccess.RejectReadOnly(db);
             if (!RenameString(entry, name, newName, db)) return false;
             entry.Touch(true);
             _host.MainWindow.BeginInvoke(new dlgSaveDB(saveDB), db);
@@ -405,6 +410,7 @@ namespace KeePassFerry
             PwDatabase db;
             PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
             if (entry == null) return false;
+            BrowserAccess.RejectReadOnly(db);
 
             if (kind == "field")
             {
@@ -454,10 +460,11 @@ namespace KeePassFerry
         {
             if (!EnsureDBisOpen()) return "error";
             PwDatabase db;
-            PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
+            PwEntry entry = FindFerryEntry(uuid, dbFileName, out db, true);
             if (entry == null || entry.ParentGroup == null) return "notfound";
+            BrowserAccess.RejectReadOnly(db);
             if (!db.RecycleBinEnabled) return "disabled";
-            if (IsInRecycleBin(db, entry)) return "inrecyclebin";
+            if (BrowserAccess.IsInRecycleBin(db, entry)) return "inrecyclebin";
             MoveToRecycleBin(db, entry);
             _host.MainWindow.BeginInvoke(new dlgSaveDB(saveDB), db);
             return "recycled";
@@ -492,10 +499,11 @@ namespace KeePassFerry
         public string SetHibpExcluded(string uuid, string dbFileName, bool excluded)
         {
             if (!EnsureDBisOpen()) return "notfound";
-            HibpChecker hibp = _keePassRpcPlugin.Hibp;
             PwDatabase db;
             PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
-            if (entry == null || IsDatabaseReadOnly(db)) return "notfound";
+            if (entry == null) return "notfound";
+            BrowserAccess.RejectReadOnly(db);
+            HibpChecker hibp = _keePassRpcPlugin.Hibp;
             if (hibp == null || !hibp.Enabled || !hibp.IsDatabaseEnabled(db, false)) return "disabled";
             _host.MainWindow.Invoke(new Action(delegate
             {
@@ -632,11 +640,11 @@ namespace KeePassFerry
             return result;
         }
 
-        private PwEntry FindFerryEntry(string uuid, string dbFileName, out PwDatabase db)
+        private PwEntry FindFerryEntry(string uuid, string dbFileName, out PwDatabase db, bool includeDeleted = false)
         {
             db = SelectDatabase(dbFileName);
             if (db == null || string.IsNullOrEmpty(uuid)) return null;
-            return BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)));
+            return BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)), includeDeleted);
         }
 
         // Feldname ohne Steuerzeichen, höchstens 64 Zeichen; Standard- und interne Felder sind tabu
@@ -840,6 +848,7 @@ namespace KeePassFerry
             if (db == null) return null;
             PwEntry entry = BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)));
             if (entry == null) return null;
+            BrowserAccess.RejectReadOnly(db);
 
             string name = UniqueAttachmentName(entry, SafeFileName(fileName, extension));
 

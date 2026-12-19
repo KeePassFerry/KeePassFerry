@@ -308,9 +308,9 @@ namespace KeePassFerry
         /// <summary>
         /// Lokale Datei schreibgeschützt (Attribut oder keine Schreibrechte, z. B. nur lesend geteilt)? Prüft durch Öffnen
         /// zum Schreiben ohne zu schreiben; Ergebnis 60 s zwischengespeichert. Im Zweifel (gesperrt, Netzwerkpfad, URL)
-        /// beschreibbar, damit nichts fälschlich ausgeblendet wird.
+        /// beschreibbar, damit nichts fälschlich ausgeblendet wird. fresh: ohne den Zwischenspeicher prüfen (vor einer Änderung).
         /// </summary>
-        internal static bool IsDatabaseReadOnly(PwDatabase pwd)
+        internal static bool IsDatabaseReadOnly(PwDatabase pwd, bool fresh = false)
         {
             try
             {
@@ -320,7 +320,7 @@ namespace KeePassFerry
                 lock (_readOnlyCache)
                 {
                     KeyValuePair<DateTime, bool> cached;
-                    if (_readOnlyCache.TryGetValue(path, out cached) && DateTime.UtcNow - cached.Key < TimeSpan.FromSeconds(60))
+                    if (!fresh && _readOnlyCache.TryGetValue(path, out cached) && DateTime.UtcNow - cached.Key < TimeSpan.FromSeconds(60))
                         return cached.Value;
                 }
                 bool readOnly = false;

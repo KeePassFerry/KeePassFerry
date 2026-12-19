@@ -376,6 +376,13 @@ class Ferry {
         );
     }
 
+    // Plugin hat eine Änderung abgelehnt, weil die Datenbank schreibgeschützt ist
+    notifyDatabaseReadOnly() {
+        this.notifyUser(
+            new FerryNotification("ferry-database-read-only", [], utils.newGUID(), [$STR("ferry_save_read_only")], "High")
+        );
+    }
+
     notifyUser(notification: FerryNotification, nativeNotification?: NativeNotification, osNotification = true) {
         this.removeUserNotifications((n: FerryNotification) => n.name != notification.name);
         this.store.addNotification(notification);

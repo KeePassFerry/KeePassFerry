@@ -109,10 +109,12 @@
                 <span class="ferry-switch-cell">
                     <button
                         type="button" role="switch" class="ferry-switch" :class="{ on: !leakExcluded }" :aria-checked="!leakExcluded"
-                        :aria-label="leakExcluded ? $i18n('ferry_leak_include') : $i18n('ferry_leak_exclude')" :disabled="leakBusy"
+                        :aria-label="leakExcluded ? $i18n('ferry_leak_include') : $i18n('ferry_leak_exclude')" :disabled="leakBusy || readOnly"
                         @click.stop="setLeakExcluded(!leakExcluded)">
                         <span class="ferry-switch-knob" />
-                        <v-tooltip location="top" activator="parent">{{ leakExcluded ? $i18n("ferry_leak_include") : $i18n("ferry_leak_exclude") }}</v-tooltip>
+                        <v-tooltip location="top" activator="parent">
+                            {{ readOnly ? $i18n("ferry_edit_read_only") : leakExcluded ? $i18n("ferry_leak_include") : $i18n("ferry_leak_exclude") }}
+                        </v-tooltip>
                     </button>
                 </span>
             </div>

@@ -96,7 +96,7 @@ export class jsonrpcClient {
             "AddLogin",
             [jslogin, parentUUID, dbFileName]
         );
-        noticePlaceholderRejected(sessionResponses);
+        noticeRejected(sessionResponses);
         const result = sessionResponses?.[0].resultWrapper?.result;
         if (result) {
             const db = DatabaseSummary.fromPluginDatabaseSummaryDTO(result.db);
@@ -119,7 +119,7 @@ export class jsonrpcClient {
             urlMergeMode,
             dbFileName
         ]);
-        noticePlaceholderRejected(sessionResponses);
+        noticeRejected(sessionResponses);
         const result = sessionResponses?.[0].resultWrapper?.result;
         if (result) {
             const db = DatabaseSummary.fromPluginDatabaseSummaryDTO(result.db);
@@ -224,6 +224,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return null;
         const responses = await this.pluginClient.request([sessionManager], "AddImageAttachment", [uuid, dbFileName, fileName, dataBase64]);
+        noticeRejected(responses);
         return responses?.[0]?.resultWrapper?.result ?? null;
     }
 
@@ -310,6 +311,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return false;
         const responses = await this.pluginClient.request([sessionManager], "RenameEntryField", [uuid, dbFileName, name, newName]);
+        noticeRejected(responses);
         return !!responses?.[0]?.resultWrapper?.result;
     }
 
@@ -318,6 +320,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return false;
         const responses = await this.pluginClient.request([sessionManager], "SetEntryFieldProtection", [uuid, dbFileName, name, protect]);
+        noticeRejected(responses);
         return !!responses?.[0]?.resultWrapper?.result;
     }
 
@@ -378,6 +381,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return "notfound";
         const responses = await this.pluginClient.request([sessionManager], "SetHibpExcluded", [uuid, dbFileName, excluded]);
+        noticeRejected(responses);
         return responses?.[0]?.resultWrapper?.result ?? "notfound";
     }
 
@@ -385,6 +389,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return "error";
         const responses = await this.pluginClient.request([sessionManager], "MoveEntryToRecycleBin", [uuid, dbFileName]);
+        noticeRejected(responses);
         return responses?.[0]?.resultWrapper?.result ?? "error";
     }
 
@@ -393,6 +398,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return false;
         const responses = await this.pluginClient.request([sessionManager], "RemoveEntryExtra", [uuid, dbFileName, kind, name]);
+        noticeRejected(responses);
         return !!responses?.[0]?.resultWrapper?.result;
     }
 
@@ -401,7 +407,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return null;
         const responses = await this.pluginClient.request([sessionManager], "AddEntryText", [uuid, dbFileName, fieldName, value, protect, toNotes]);
-        noticePlaceholderRejected(responses);
+        noticeRejected(responses);
         return responses?.[0]?.resultWrapper?.result ?? null;
     }
 
@@ -410,7 +416,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return false;
         const responses = await this.pluginClient.request([sessionManager], "UpdateEntryText", [uuid, dbFileName, name, value, toNotes]);
-        noticePlaceholderRejected(responses);
+        noticeRejected(responses);
         return !!responses?.[0]?.resultWrapper?.result;
     }
 
@@ -537,6 +543,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return null;
         const responses = await this.pluginClient.request([sessionManager], "SetTotp", [uuid, dbFileName, otpauthUri, overwrite]);
+        noticeRejected(responses);
         return responses?.[0]?.resultWrapper?.result ?? null;
     }
 
@@ -587,6 +594,14 @@ export function isPlaceholderRejected(responses: { resultWrapper?: { error?: { m
     return !!responses?.some(r => String(r?.resultWrapper?.error?.message ?? "").startsWith(PLACEHOLDER_REJECTED));
 }
 
-function noticePlaceholderRejected(responses: { resultWrapper?: { error?: { message?: string } } }[]) {
+// Fehlercode des Plugins, wenn die Datenbank schreibgeschützt ist (DatabaseReadOnlyException)
+export const DATABASE_READ_ONLY = "DATABASE_READ_ONLY";
+
+export function isDatabaseReadOnly(responses: { resultWrapper?: { error?: { message?: string } } }[]): boolean {
+    return !!responses?.some(r => String(r?.resultWrapper?.error?.message ?? "").startsWith(DATABASE_READ_ONLY));
+}
+
+function noticeRejected(responses: { resultWrapper?: { error?: { message?: string } } }[]) {
+    if (isDatabaseReadOnly(responses)) ferry.notifyDatabaseReadOnly();
     if (isPlaceholderRejected(responses)) ferry.notifyPlaceholderRejected();
 }

@@ -10,6 +10,8 @@ English · [Deutsch](#deutsch)
 - Passkeys: when creating one, an entry that already has a passkey is no longer preselected. Replacing the existing passkey now takes a click on "Replace"; Enter and double-click no longer do it.
 - Passkeys: in pages embedded from another website, KeePassFerry only answers if the outer page allows passkeys there, as the browser requires. Otherwise the request goes to the browser.
 - Browser sign-in dialogs: with the option to sign in without asking, KeePassFerry does so on http pages only if the entry contains an address of exactly this server that is not saved for https. Otherwise the selection appears.
+- Read-only databases (e.g. shared view-only): changes from the browser are now rejected before anything in the entry changes, with a notice. Entries of such databases are no longer offered for new passkeys, two-factor keys and texts from the context menu. If only read-only databases are open, the browser or Windows handles the creation of a passkey. Filling in and signing in with existing passkeys still work.
+- Entries in the KeePass recycle bin can no longer be reached from the browser, not even if they were used there shortly before.
 - Security: the background only accepts the popup and the list at the field from the extension's own pages.
 - Entries hidden from the browser (access per group and per entry) are now also left out for passkeys, for entries looked up by their ID and in the list of leaked passwords.
 - Blocked addresses (KeePassFerry tab of an entry) apply to the address and everything below it on the same server; http and https count the same. Before, the addresses were only compared as text.
@@ -940,6 +942,8 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 - Passkeys: Beim Anlegen ist ein Eintrag, der schon einen Passkey hat, nicht mehr vorausgewählt. Den vorhandenen Passkey ersetzt nur noch ein Klick auf „Ersetzen“, nicht mehr Enter oder ein Doppelklick.
 - Passkeys: In eingebetteten Seiten einer anderen Website antwortet KeePassFerry nur, wenn die äußere Seite Passkeys dort freigibt, wie es der Browser verlangt. Sonst geht die Anfrage an den Browser.
 - Anmeldefenster des Browsers: Ist die Anmeldung ohne Rückfrage eingeschaltet, gilt sie auf http-Seiten nur noch, wenn der Eintrag eine Adresse genau dieses Servers enthält, die nicht für https gespeichert ist. Sonst erscheint die Auswahl.
+- Schreibgeschützte Datenbanken (z. B. nur lesend geteilt): Änderungen aus dem Browser werden jetzt mit einem Hinweis abgelehnt, bevor sich am Eintrag etwas ändert. Für neue Passkeys, Zwei-Faktor-Schlüssel und Texte aus dem Kontextmenü stehen Einträge solcher Datenbanken nicht mehr zur Auswahl. Sind nur schreibgeschützte Datenbanken offen, übernimmt beim Anlegen eines Passkeys der Browser bzw. Windows. Ausfüllen und Anmelden mit vorhandenen Passkeys gehen weiter.
+- Einträge im Papierkorb von KeePass sind für den Browser nicht mehr erreichbar, auch wenn sie dort kurz vorher benutzt wurden.
 - Sicherheit: Der Hintergrund nimmt das Popup und die Liste am Feld nur noch von den eigenen Seiten der Erweiterung an.
 - Für den Browser ausgeblendete Einträge (Zugriff pro Gruppe und pro Eintrag) bleiben jetzt auch bei Passkeys, bei Einträgen, die über ihre ID abgerufen werden, und in der Liste der Datenlecks außen vor.
 - Gesperrte Adressen (KeePassFerry-Reiter eines Eintrags) gelten für die Adresse und alles darunter auf demselben Server; http und https zählen gleich. Bisher wurden die Adressen nur als Text verglichen.

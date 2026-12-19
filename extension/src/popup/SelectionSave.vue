@@ -112,6 +112,7 @@
 </template>
 
 <script lang="ts">
+import { inWritableDatabase } from "../common/writableDatabases";
 import { mapActions, mapState } from "pinia";
 import useStore from "../store";
 import Save1stParty from "./components/Save1stParty.vue";
@@ -176,7 +177,7 @@ export default {
                 { KeePassDatabases: this.KeePassDatabases, ActiveKeePassDatabaseIndex: this.ActiveKeePassDatabaseIndex } as any,
                 { version: 1, searchAllDatabases: configManager.current.searchAllOpenDBs, maximumResults: 20 }
             );
-            const results = (search.execute(q, undefined, []) ?? []) as any[];
+            const results = ((search.execute(q, undefined, []) ?? []) as any[]).filter(inWritableDatabase(this.KeePassDatabases as any[]));
             return results.map(r => ({
                 uuid: r.uuid,
                 dbFileName: r.dbFileName,

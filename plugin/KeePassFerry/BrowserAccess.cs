@@ -69,10 +69,25 @@ namespace KeePassFerry
             return IsBlockedByGroup(entry) || IsEntryHiddenItself(entry);
         }
 
-        internal static PwEntry FindEntry(PwDatabase db, PwUuid uuid)
+        /// <summary>Eintrag, den der Browser sehen darf; gelöschte (Papierkorb) nur mit includeDeleted</summary>
+        internal static PwEntry FindEntry(PwDatabase db, PwUuid uuid, bool includeDeleted = false)
         {
             PwEntry entry = db.RootGroup.FindEntry(uuid, true);
-            return entry == null || IsBlocked(entry) ? null : entry;
+            if (entry == null || IsBlocked(entry)) return null;
+            return !includeDeleted && db.RecycleBinEnabled && IsInRecycleBin(db, entry) ? null : entry;
+        }
+
+        internal static bool IsInRecycleBin(PwDatabase db, PwEntry entry)
+        {
+            for (PwGroup g = entry.ParentGroup; g != null; g = g.ParentGroup)
+                if (g.Uuid.Equals(db.RecycleBinUuid)) return true;
+            return false;
+        }
+
+        /// <summary>Vor jeder Änderung aus dem Browser: schreibgeschützte Datenbank ablehnen, bevor sich etwas ändert</summary>
+        internal static void RejectReadOnly(PwDatabase db)
+        {
+            if (FerryService.IsDatabaseReadOnly(db, true)) throw new DatabaseReadOnlyException();
         }
 
         internal static PwGroup FindGroup(PwDatabase db, PwUuid uuid)
@@ -127,6 +142,19 @@ namespace KeePassFerry
             conf.RootUUID = null;
             db.SetFerryConfig(conf);
             return changed;
+        }
+    }
+
+    /// <summary>
+    /// Änderung aus dem Browser an einer schreibgeschützten Datenbank: wird nicht ausgeführt.
+    /// Die Meldung beginnt mit DATABASE_READ_ONLY, daran erkennt die Erweiterung den Grund.
+    /// </summary>
+    public class DatabaseReadOnlyException : System.InvalidOperationException
+    {
+        public const string Code = "DATABASE_READ_ONLY";
+
+        public DatabaseReadOnlyException() : base(Code + ": The database is read-only, the change was not saved.")
+        {
         }
     }
 }

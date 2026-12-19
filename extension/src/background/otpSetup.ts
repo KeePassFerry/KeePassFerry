@@ -1,3 +1,4 @@
+import { inWritableDatabase } from "../common/writableDatabases";
 import jsQR from "jsqr";
 import { ferry } from "./KF";
 import { FerryURL } from "../common/FerryURL";
@@ -529,9 +530,12 @@ export async function getOtpSetupForPopup(tabId: number) {
         if (await settleIfStored(tabId, setup)) return { stored: true };
     }
     const found: Entry[] = locked ? [] : (await ferry.rpc.findLogins(setup.url, null, null, null, null, null, true)) ?? [];
+    // Nur Einträge, in die der Schlüssel gespeichert werden kann
+    const writable = inWritableDatabase(ferry.store.state.KeePassDatabases);
+    const targets = found.filter(e => writable({ dbFileName: e.database.fileName }));
     const ordered = last && sameSite(last.domain, setup.domain)
-        ? [...found.filter(e => e.uuid === last.uuid), ...found.filter(e => e.uuid !== last.uuid)]
-        : found;
+        ? [...targets.filter(e => e.uuid === last.uuid), ...targets.filter(e => e.uuid !== last.uuid)]
+        : targets;
     for (const e of ordered.slice(0, 8)) {
         if (seen.has(e.uuid)) continue;
         seen.add(e.uuid);

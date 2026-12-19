@@ -29,7 +29,7 @@ namespace KeePassFerry
 
     public class PasskeyCreateResult
     {
-        public string status; // ok | exists | notfound | error
+        public string status; // ok | exists | notfound | placeholder | readonly | error
         public string credentialId;
         public string attestationObject;
         public string authenticatorData;
@@ -137,6 +137,7 @@ namespace KeePassFerry
 
             PwDatabase db = SelectDatabase(dbFileName);
             if (db == null) return new PasskeyCreateResult { status = "notfound" };
+            if (IsDatabaseReadOnly(db, true)) return new PasskeyCreateResult { status = "readonly" };
 
             PwEntry entry = null;
             if (!string.IsNullOrEmpty(targetUuid))
@@ -261,6 +262,7 @@ namespace KeePassFerry
             PwDatabase db;
             PwEntry entry = FindPasskeyEntry(uuid, dbFileName, rpId, credentialId, out db);
             if (entry == null) return "notfound";
+            if (IsDatabaseReadOnly(db, true)) return "readonly";
 
             string status;
             if (IsPasskeyOnly(entry) && db.RecycleBinEnabled && entry.ParentGroup != null)
@@ -294,6 +296,7 @@ namespace KeePassFerry
             PwDatabase db;
             PwEntry entry = FindPasskeyEntry(uuid, dbFileName, rpId, credentialId, out db);
             if (entry == null) return "notfound";
+            if (IsDatabaseReadOnly(db, true)) return "readonly";
             string old = entry.Strings.ReadSafe(FieldPasskeyUsername);
             if (old == name) return "unchanged";
 
@@ -347,7 +350,7 @@ namespace KeePassFerry
             db = SelectDatabase(dbFileName);
             if (db == null || string.IsNullOrEmpty(uuid)) return null;
             PwEntry e = BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)));
-            if (e == null || IsInRecycleBin(db, e)) return null;
+            if (e == null) return null;
             if (!string.Equals(e.Strings.ReadSafe(FieldRelyingParty), rpId, StringComparison.OrdinalIgnoreCase)) return null;
             if (NormalizeB64Url(e.Strings.ReadSafe(FieldCredentialId)) != NormalizeB64Url(credentialId)) return null;
             return e;
@@ -381,20 +384,9 @@ namespace KeePassFerry
         {
             foreach (PwEntry e in db.RootGroup.GetEntries(true))
             {
-                if (!matches(e) || (db.RecycleBinEnabled && IsInRecycleBin(db, e)) || IsHiddenExpired(e)) continue;
+                if (!matches(e) || (db.RecycleBinEnabled && BrowserAccess.IsInRecycleBin(db, e)) || IsHiddenExpired(e)) continue;
                 if (!BrowserAccess.IsBlocked(e)) yield return e;
             }
-        }
-
-        private static bool IsInRecycleBin(PwDatabase db, PwEntry e)
-        {
-            PwGroup g = e.ParentGroup;
-            while (g != null)
-            {
-                if (g.Uuid.Equals(db.RecycleBinUuid)) return true;
-                g = g.ParentGroup;
-            }
-            return false;
         }
 
         // RP-ID passt zum Host der URL (gleich oder Subdomain davon)
