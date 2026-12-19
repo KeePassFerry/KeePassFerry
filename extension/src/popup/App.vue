@@ -215,6 +215,7 @@ import PasswordGenerator from "../common/components/PasswordGenerator.vue";
 import NewsView from "./components/NewsView.vue";
 import EmptyState from "./components/EmptyState.vue";
 import LeaksView, { Leak } from "./components/LeaksView.vue";
+import { LEAKS_CHANGED_EVENT } from "./leaksChanged";
 
 // Zeitpunkt, bis zu dem neu gefundene Lecks gesehen sind (Karte "… in Datenlecks gefunden")
 const LEAKS_SEEN_KEY = "ferryHibpLeaksSeenAt";
@@ -540,6 +541,7 @@ export default {
 
         unseenNews().then(n => (this.news = n));
         this.loadNewLeaks();
+        window.addEventListener(LEAKS_CHANGED_EVENT, () => this.loadNewLeaks());
         this.refreshOpenTips();
 
         // Wurde die Schlüssel-Auswahl ohne Speichern geschlossen, hier erneut anbieten
