@@ -391,14 +391,36 @@ namespace KeePassFerry
             return bestMatchSoFar;
         }
 
-        // hostname-wide blocks are not natively supported but can be emulated using an appropriate regex
         private bool matchesAnyBlockedURL(PwEntry pwe, EntryConfigv2 conf, string url)
         {
-            if (conf.BlockedUrls != null)
-                foreach (string altURL in conf.BlockedUrls)
-                    if (altURL.Contains(url))
-                        return true;
-            return false;
+            return conf.BlockedUrls != null && conf.BlockedUrls.Any(rule => IsUrlBlockedBy(rule, url));
+        }
+
+        /// <summary>
+        /// Gesperrte Adresse: derselbe Server samt Port (Subdomains zählen nicht), die Adresse selbst und alles darunter.
+        /// http und https gelten gleich, in der Sperre darf das Protokoll fehlen.
+        /// </summary>
+        internal static bool IsUrlBlockedBy(string rule, string url)
+        {
+            if (string.IsNullOrWhiteSpace(rule) || string.IsNullOrEmpty(url)) return false;
+            Uri blocked, page;
+            if (!Uri.TryCreate(rule.Contains("://") ? rule.Trim() : "https://" + rule.Trim(), UriKind.Absolute, out blocked)
+                || !Uri.TryCreate(url, UriKind.Absolute, out page))
+                return rule == url;
+
+            if (!(IsHttp(blocked) && IsHttp(page)) && blocked.Scheme != page.Scheme) return false;
+            if (!string.Equals(blocked.IdnHost, page.IdnHost, StringComparison.OrdinalIgnoreCase)) return false;
+            if (blocked.Port != page.Port && !(blocked.IsDefaultPort && page.IsDefaultPort)) return false;
+
+            string start = (blocked.PathAndQuery + blocked.Fragment).TrimEnd('/');
+            string rest = page.PathAndQuery + page.Fragment;
+            if (!rest.StartsWith(start, StringComparison.Ordinal)) return false;
+            return rest.Length == start.Length || "/?#&".IndexOf(rest[start.Length]) >= 0;
+        }
+
+        private static bool IsHttp(Uri uri)
+        {
+            return uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps;
         }
 
         /// <summary>
