@@ -164,6 +164,10 @@ export async function getManifest() {
 
         // required in Chromium until bug 40252021/40738001 is fixed. Prohibited in Firefox
         manifest.permissions?.push("offscreen");
+
+        // Panel-Seiten nur unter einer Adresse, die je Browsersitzung wechselt: Websites erkennen die Erweiterung nicht an
+        // der festen ID (wie Bitwarden). Firefox vergibt von sich aus eine zufällige
+        (manifest.web_accessible_resources as any[]).forEach(entry => (entry.use_dynamic_url = true));
     } else {
         delete manifest.version_name;
         (manifest as any).background = {

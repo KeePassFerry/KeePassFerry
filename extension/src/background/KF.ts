@@ -60,8 +60,9 @@ function pageDomainOf(url: string): { host: string; domain: string } {
 }
 
 // Kommt die Verbindung laut Browser von einer Seite der Erweiterung in diesem Ordner? Den Namen wählt der Absender selbst
+// (verglichen mit der festen Grundadresse: getURL("dist/panels/") liefert in Chromium die wechselnde, use_dynamic_url)
 function isExtensionPage(sender: chrome.runtime.MessageSender | undefined, folder: string): boolean {
-    return !!sender?.url?.startsWith(chrome.runtime.getURL(folder));
+    return !!sender?.url?.startsWith(chrome.runtime.getURL("") + folder);
 }
 
 class Ferry {

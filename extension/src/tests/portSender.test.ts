@@ -34,7 +34,9 @@ describe("Absender einer Verbindung", () => {
 
     beforeEach(() => {
         f = ferry as any;
-        (chrome.runtime as any).getURL = (p: string) => EXT + p.replace(/^\//, "");
+        // Wie Chromium mit use_dynamic_url: die Panel-Seiten bekommen eine wechselnde Adresse, der Absender nennt die feste
+        (chrome.runtime as any).getURL = (p: string) =>
+            (p.startsWith("dist/panels/") ? "chrome-extension://wechselnd/" : EXT) + p.replace(/^\//, "");
         f.siteEntriesForPopup = vi.fn(async () => []);
         f.configureBrowserActionIcon = vi.fn();
         f.foregroundTabId = 7;
