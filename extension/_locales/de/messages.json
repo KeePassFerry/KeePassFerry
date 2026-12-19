@@ -1159,8 +1159,12 @@
         "message": "Hinzufügen",
         "description": "KeePassFerry"
     },
+    "ferry_placeholder_field": {
+        "message": "KeePass-Platzhalter wie {REF:…} sind hier nicht möglich. Trage sie direkt in KeePass ein.",
+        "description": "KeePassFerry"
+    },
     "ferry_placeholder_rejected": {
-        "message": "Nicht gespeichert: Ein Wert enthält einen KeePass-Platzhalter wie {REF:…}. Solche Verweise kannst du nur direkt in KeePass anlegen.",
+        "message": "Nicht gespeichert: Ein Wert enthält einen KeePass-Platzhalter wie {REF:…}. Trage Platzhalter direkt in KeePass ein.",
         "description": "KeePassFerry"
     },
     "ferry_add_failed": {

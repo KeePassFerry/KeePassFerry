@@ -8,6 +8,7 @@
             :type="renderType"
             :readonly="removed"
             :hint="removed ? $i18n('ferry_extras_removed') : undefined"
+            :error-messages="error && !removed ? [error] : []"
             :persistent-hint="removed"
             @update:model-value="valueChanged"
             @focus="onFocus"
@@ -63,7 +64,8 @@ export default {
         PasswordGenerator
     },
     // removed: zum Entfernen vorgemerkt; "field-deleted" schaltet die Vormerkung um
-    props: ["field", "removed"],
+    // error: Meldung unter dem Feld (z. B. KeePass-Platzhalter), Feld rot umrahmt
+    props: ["field", "removed", "error"],
     emits: ["field-value-changed", "field-deleted"],
     data: () => ({
         revealed: false,

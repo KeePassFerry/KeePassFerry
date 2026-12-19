@@ -16,7 +16,7 @@
                 <div class="ferry-group-title">{{ $i18n("ferry_edit_entry_heading") }}</div>
                 <v-text-field
                     :label="$i18n('title')" :model-value="saveState.newEntry.title"
-                    hide-details="auto" type="text" autofocus class="mb-2"
+                    hide-details="auto" type="text" autofocus class="mb-2" :error-messages="titlePlaceholder ? [placeholderMessage] : []"
                     @update:model-value="setTitle" @focus="onTitleFocus" @blur="onTitleBlur">
                     <template v-if="titleFocussed && resettableTitle" #append-inner>
                         <button type="button" class="ferry-ib" :aria-label="$i18n('ferry_reset_value')" @click="resetTitle">
@@ -42,15 +42,18 @@
                 </div>
                 <FieldEditor
                     v-for="f of topFields" :key="f.uuid" :field="f" :removed="pendingRemoval.includes(f.uuid)"
+                    :error="fieldPlaceholder(f) ? placeholderMessage : null"
                     @field-value-changed="fieldValueChanged" @field-deleted="fieldDeleted" />
                 <!-- Hauptadresse (KeePass "URL") und weitere Adressen (KP2A_URL_n), wie Bitwarden "Website (URI)" und
                      KeePassXC "Zusätzliche URLs"; beim neuen Eintrag die Adresse des Tabs -->
                 <v-text-field
-                    :label="$i18n('ferry_website')" :model-value="website" type="url" spellcheck="false" hide-details class="mt-2"
+                    :label="$i18n('ferry_website')" :model-value="website" type="url" spellcheck="false" hide-details="auto" class="mt-2"
+                    :error-messages="urlPlaceholder(website) ? [placeholderMessage] : []"
                     @update:model-value="setUrl(0, $event)" />
                 <v-text-field
                     v-for="(u, i) of extraUrls" :key="i" :label="$i18n('ferry_website_more_label')" :model-value="u"
-                    type="url" spellcheck="false" hide-details class="mt-2" @update:model-value="setUrl(i + 1, $event)">
+                    type="url" spellcheck="false" hide-details="auto" class="mt-2" :error-messages="urlPlaceholder(u) ? [placeholderMessage] : []"
+                    @update:model-value="setUrl(i + 1, $event)">
                     <template #append-inner>
                         <button type="button" class="ferry-ib" :aria-label="$i18n('ferry_website_remove')" @click="removeUrl(i + 1)">
                             <tabler-x class="ferry-ico" />
@@ -136,16 +139,16 @@
             <v-btn variant="text" @click="cancel">
                 {{ $i18n("cancel") }}
             </v-btn>
-            <v-btn v-if="!loading && !editingExisting && !skipWhere" color="primary" variant="flat" :disabled="additionEditing" @click="nextClicked">
+            <v-btn v-if="!loading && !editingExisting && !skipWhere" color="primary" variant="flat" :disabled="additionEditing || hasNewPlaceholder" @click="nextClicked">
                 {{ $i18n("next") }}
             </v-btn>
-            <v-btn v-if="!loading && !editingExisting && skipWhere" color="primary" variant="flat" :disabled="additionEditing" @click="saveEntry">
+            <v-btn v-if="!loading && !editingExisting && skipWhere" color="primary" variant="flat" :disabled="additionEditing || hasNewPlaceholder" @click="saveEntry">
                 {{ $i18n("save") }}
             </v-btn>
             <v-btn v-if="loading && !editingExisting" loading color="primary" variant="flat"> ......... </v-btn>
             <v-btn
                 v-if="editingExisting"
-                :disabled="!hasChanges || additionEditing || (showURLMismatchWarning && !differentSiteConfirmation)"
+                :disabled="!hasChanges || additionEditing || hasNewPlaceholder || (showURLMismatchWarning && !differentSiteConfirmation)"
                 :loading="saving" color="primary" variant="flat" @click="saveAll">
                 {{ $i18n("save") }}
             </v-btn>
@@ -176,6 +179,7 @@ import { FerryLog } from "~/common/Logger";
 import GroupSelectorTree from "./GroupSelectorTree.vue";
 import { EXPIRY_PRESETS, ExpiryChoice, addPreset, defaultExpiryChoice, formatExpiryDate, newExpiryTime } from "../../common/expiry";
 import { GroupListItem } from "./TreeItem.vue";
+import { isNewPlaceholder } from "../../common/placeholders";
 
 // Benutzername und Passwort des Eintrags (Namen wie vom Plugin bzw. withStandardFields)
 function isStandardField(f: Field): boolean {
@@ -266,6 +270,26 @@ export default {
                 JSON.stringify(e.URLs ?? []) !== this.originalUrls ||
                 e.fields.some(f => f.resetValue !== undefined && f.resetValue !== f.value) ||
                 !!e.newExpiryTime
+            );
+        },
+        // Neue KeePass-Platzhalter ({REF:…} usw.) lehnt das Plugin ab: schon hier am Feld melden und Speichern sperren.
+        // Ein bereits so gespeicherter Wert eines vorhandenen Eintrags bleibt erlaubt
+        placeholderMessage: function (): string {
+            return this.$i18n("ferry_placeholder_field");
+        },
+        keepsStoredValues: function (): boolean {
+            return !!this.editingExisting && !this.createOnSave;
+        },
+        titlePlaceholder: function (): boolean {
+            const ss = this.saveState as SaveState;
+            return isNewPlaceholder(ss.newEntry.title, this.keepsStoredValues ? ss.titleResetValue : null);
+        },
+        hasNewPlaceholder: function (): boolean {
+            const e = (this.saveState as SaveState).newEntry;
+            return (
+                this.titlePlaceholder ||
+                (e.URLs ?? []).some(u => this.urlPlaceholder(u)) ||
+                (e.fields as Field[]).some(f => !this.pendingRemoval.includes(f.uuid) && this.fieldPlaceholder(f))
             );
         },
         website: function (): string {
@@ -439,6 +463,12 @@ export default {
                 updated.pendingCreate = { ...updated.pendingCreate, groupUuid: item.id };
                 this.updateSaveState(updated);
             }
+        },
+        fieldPlaceholder: function (f: Field): boolean {
+            return isNewPlaceholder(f.value, this.keepsStoredValues ? f.resetValue : null);
+        },
+        urlPlaceholder: function (url: string): boolean {
+            return isNewPlaceholder(url, ...(this.keepsStoredValues ? (JSON.parse(this.originalUrls || "[]") as string[]) : []));
         },
         nextClicked: function () {
             this.applyPendingRemovals();
