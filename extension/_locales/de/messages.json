@@ -1164,7 +1164,7 @@
         "description": "KeePassFerry"
     },
     "ferry_setting_clearClipboard_hint": {
-        "message": "Gilt für Passwörter, geschützte Felder und Einmalcodes. Gelöscht wird nur, wenn noch derselbe Wert in der Zwischenablage steht. Dafür fragt der Browser einmal nach der Erlaubnis, die Zwischenablage zu lesen. Den Windows-Zwischenablageverlauf (Win+V) kann KeePassFerry nicht leeren.",
+        "message": "Gilt für Passwörter und geschützte Felder. Gelöscht wird nur, wenn noch derselbe Wert in der Zwischenablage steht. Dafür fragt der Browser einmal nach der Erlaubnis, die Zwischenablage zu lesen. Den Windows-Zwischenablageverlauf (Win+V) kann KeePassFerry nicht leeren.",
         "description": "KeePassFerry"
     },
     "ferry_clear_clipboard_never": {
@@ -1188,19 +1188,19 @@
         "description": "KeePassFerry"
     },
     "ferry_clipboard_note_30s": {
-        "message": "Wird nach 30 Sekunden automatisch aus der Zwischenablage gelöscht.",
+        "message": "Wird nach 30 s gelöscht",
         "description": "KeePassFerry"
     },
     "ferry_clipboard_note_1m": {
-        "message": "Wird nach 1 Minute automatisch aus der Zwischenablage gelöscht.",
+        "message": "Wird nach 1 min gelöscht",
         "description": "KeePassFerry"
     },
     "ferry_clipboard_note_2m": {
-        "message": "Wird nach 2 Minuten automatisch aus der Zwischenablage gelöscht.",
+        "message": "Wird nach 2 min gelöscht",
         "description": "KeePassFerry"
     },
     "ferry_clipboard_note_5m": {
-        "message": "Wird nach 5 Minuten automatisch aus der Zwischenablage gelöscht.",
+        "message": "Wird nach 5 min gelöscht",
         "description": "KeePassFerry"
     },
     "ferry_placeholder_field": {

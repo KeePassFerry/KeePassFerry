@@ -1164,7 +1164,7 @@
     "description": "KeePassFerry"
   },
   "ferry_setting_clearClipboard_hint": {
-    "message": "Applies to passwords, protected fields and one-time codes. The clipboard is only cleared if it still contains the same value. For this, the browser asks once for permission to read the clipboard. KeePassFerry cannot clear the Windows clipboard history (Win+V).",
+    "message": "Applies to passwords and protected fields. The clipboard is only cleared if it still contains the same value. For this, the browser asks once for permission to read the clipboard. KeePassFerry cannot clear the Windows clipboard history (Win+V).",
     "description": "KeePassFerry"
   },
   "ferry_clear_clipboard_never": {
@@ -1188,19 +1188,19 @@
     "description": "KeePassFerry"
   },
   "ferry_clipboard_note_30s": {
-    "message": "Automatically cleared from the clipboard after 30 seconds.",
+    "message": "Cleared after 30 s",
     "description": "KeePassFerry"
   },
   "ferry_clipboard_note_1m": {
-    "message": "Automatically cleared from the clipboard after 1 minute.",
+    "message": "Cleared after 1 min",
     "description": "KeePassFerry"
   },
   "ferry_clipboard_note_2m": {
-    "message": "Automatically cleared from the clipboard after 2 minutes.",
+    "message": "Cleared after 2 min",
     "description": "KeePassFerry"
   },
   "ferry_clipboard_note_5m": {
-    "message": "Automatically cleared from the clipboard after 5 minutes.",
+    "message": "Cleared after 5 min",
     "description": "KeePassFerry"
   },
   "ferry_placeholder_field": {

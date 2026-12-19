@@ -41,7 +41,7 @@
                             <tabler-eye v-else class="ferry-ico"/>
                         </v-btn>
                         <v-btn variant="text" icon size="small" :disabled="disabled" :color="copied ? 'success' : undefined" @click="copyOnly">
-                            <v-tooltip location="top" activator="parent">{{ $i18n("copy_value_to_clipboard") }}<template v-if="clearNote()"><br />{{ clearNote() }}</template></v-tooltip>
+                            <v-tooltip location="top" activator="parent">{{ $i18n("copy_value_to_clipboard") }}<template v-if="clearNote()"><span class="ferry-tip-note">{{ clearNote() }}</span></template></v-tooltip>
                             <tabler-check v-if="copied" class="ferry-ico"/>
                             <tabler-copy v-else class="ferry-ico"/>
                         </v-btn>

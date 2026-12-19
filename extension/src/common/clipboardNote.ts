@@ -1,4 +1,4 @@
-// Hinweis im Tooltip der Kopieren-Knöpfe für Passwörter, geschützte Werte und Einmalcodes: wann die Zwischenablage
+// Hinweis im Tooltip der Kopieren-Knöpfe für Passwörter und geschützte Werte: wann die Zwischenablage
 // geleert wird (Einstellung ferryClearClipboardSeconds); leer, wenn nicht geleert wird
 import { configManager } from "./ConfigManager";
 import { $STR } from "./DollarPolyfills";

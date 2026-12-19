@@ -179,6 +179,15 @@ body,
     padding: 5px 8px;
     border-radius: 6px;
 }
+
+/* Zweite, leisere Zeile im Tooltip (z. B. wann die Zwischenablage geleert wird) */
+.ferry-tip-note {
+    display: block;
+    margin-top: 1px;
+    font-size: 11px;
+    opacity: 0.75;
+    white-space: nowrap;
+}
 /* Hinweiskästen (v-alert): Schrift wie .ferry-note */
 .v-alert {
     font-family: var(--ferry-font);

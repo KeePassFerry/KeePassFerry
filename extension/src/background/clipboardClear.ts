@@ -1,4 +1,4 @@
-// Kopierte Passwörter, geschützte Werte und Einmalcodes nach der eingestellten Zeit aus der Zwischenablage löschen
+// Kopierte Passwörter und geschützte Werte nach der eingestellten Zeit aus der Zwischenablage löschen
 // (Einstellung ferryClearClipboardSeconds, 0 = nie). Wie Bitwarden (libs/common/src/platform/services/system.service.ts):
 // geleert wird nur, wenn noch genau der kopierte Wert drinsteht. Dafür ist die Berechtigung clipboardRead nötig; ohne sie
 // wird nichts geleert. Gemerkt wird nur der Hashwert, in der Sitzungsablage des Browsers (nicht auf der Festplatte).

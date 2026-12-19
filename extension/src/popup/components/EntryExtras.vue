@@ -30,7 +30,7 @@
             <button type="button" class="ferry-ib" :class="{ ok: copied === f.name }" :aria-label="$i18n('copy_value_to_clipboard')" @click="copyField(f)">
                 <tabler-check v-if="copied === f.name" class="ferry-ico" />
                 <tabler-copy v-else class="ferry-ico" />
-                <v-tooltip location="start" activator="parent">{{ $i18n("copy_value_to_clipboard") }}<template v-if="f.isProtected && clearNote()"><br />{{ clearNote() }}</template></v-tooltip>
+                <v-tooltip location="start" activator="parent">{{ $i18n("copy_value_to_clipboard") }}<template v-if="f.isProtected && clearNote()"><span class="ferry-tip-note">{{ clearNote() }}</span></template></v-tooltip>
             </button>
         </div>
         <div v-for="a of attachments" :key="'a:' + a.name" class="ferry-row ferry-extra-row">

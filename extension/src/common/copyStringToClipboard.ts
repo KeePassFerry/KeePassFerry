@@ -5,7 +5,7 @@ import { isChrome, isExtensionContext } from "webext-detect";
 // https://developer.chrome.com/docs/extensions/reference/api/offscreen
 // https://issues.chromium.org/issues/40252021
 
-// Passwörter, geschützte Werte und Einmalcodes: nach dem Kopieren dem Hintergrund melden, der die Zwischenablage nach der
+// Passwörter und geschützte Werte (Einmalcodes nicht, die laufen ohnehin ab): nach dem Kopieren dem Hintergrund melden, der die Zwischenablage nach der
 // eingestellten Zeit leert (clipboardClear.ts). Gemeldet wird nur ein Hashwert, nie der Wert selbst
 let secretCopiedHandler: ((hash: string) => Promise<void>) | null = null;
 

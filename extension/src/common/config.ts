@@ -91,7 +91,7 @@ export class Config {
     ferryDiagnostics: boolean;
     // KeePassFerry-Funktionen (Einstellungen > KeePassFerry)
     ferryAutoFillOtp: boolean;
-    // Kopierte Passwörter, geschützte Werte und Einmalcodes nach so vielen Sekunden aus der Zwischenablage löschen (0 = nie)
+    // Kopierte Passwörter und geschützte Werte nach so vielen Sekunden aus der Zwischenablage löschen (0 = nie)
     ferryClearClipboardSeconds: number;
     ferryDetectOtpSetup: boolean;
     ferryPasskeys: boolean;

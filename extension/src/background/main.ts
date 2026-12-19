@@ -255,7 +255,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             // ihrem iframe hängen
             work = ferry.rpc.getTotp(msg.uuid, msg.dbFileName).then(async totp => {
                 if (!totp?.code) return false;
-                await copySecretToClipboard(totp.code);
+                await copyStringToClipboard(totp.code);
                 return true;
             });
             break;
