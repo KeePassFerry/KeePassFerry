@@ -40,6 +40,7 @@ import { Mutation } from "~/store/Mutation";
 import { FerryBrowserActionIconConfiguration } from "../common/FerryBrowserActionIconConfiguration";
 import { manualRecoveryPromptTimeMs } from "../common/Timings";
 import { takePanelToken } from "./panelTokens";
+import { httpsEntryOnHttpPage } from "../common/insecurePage";
 
 // Speichern-Hinweis auf einer anderen Website nur so lange nach dem Absenden (Weiterleitung nach der Anmeldung)
 const CROSS_SITE_SAVE_NOTICE_MS = 2 * 60 * 1000;
@@ -638,7 +639,11 @@ class Ferry {
     // Sucht den passenden Eintrag mit TOTP für eine Seite und liefert den aktuellen Code.
     // Ist der zuletzt im Tab ausgefüllte Eintrag bekannt (gleiche Domain, < 15 min), zählt nur dieser.
     // Sonst nur, wenn genau ein passender Eintrag der Seite ein TOTP hat (mehrere Konten = nicht eindeutig).
-    async findTotpCode(tabId: number, url: string): Promise<{ code: string; remainingSeconds: number; period: number }> {
+    // insecurePage: Seite über http, Eintrag aber nur für https gespeichert (wie beim Passwort, insecurePage.ts)
+    async findTotpCode(
+        tabId: number,
+        url: string
+    ): Promise<{ code: string; remainingSeconds: number; period: number; insecurePage: boolean }> {
         const domain = FerryURL.fromString(url)?.domainOrIPAddress;
         if (!domain) return null;
 
@@ -655,10 +660,16 @@ class Ferry {
 
         let chosen: { uuid: string; dbFileName: string } = null;
         let result: { code: string; remainingSeconds: number; period: number } = null;
+        let insecurePage = false;
         const last = this.persistentTabStates.get(tabId)?.lastFilledEntry;
         if (last && sameSite(last.domain, domain) && last.at > Date.now() - 15 * 60 * 1000) {
             chosen = { uuid: last.uuid, dbFileName: last.dbFileName };
             result = await getTotp(chosen);
+            if (result && /^http:/i.test(url)) {
+                const entries: Entry[] =
+                    (await this.rpc.findLogins(null, null, last.uuid, last.dbFileName, null, null, true).catch((): Entry[] => null)) ?? [];
+                insecurePage = entries.length === 0 || httpsEntryOnHttpPage(url, entries[0].URLs);
+            }
             diag("hintergrund", "otp kandidaten", {
                 domain,
                 zuletztBenutzt: { uuid: last.uuid, alterSek: Math.round((Date.now() - last.at) / 1000) },
@@ -666,11 +677,11 @@ class Ferry {
             });
         } else {
             const found = await this.rpc.findLogins(url, null, null, null, null, null);
-            const withTotp: { candidate: { uuid: string; dbFileName: string }; result: typeof result }[] = [];
+            const withTotp: { candidate: { uuid: string; dbFileName: string }; result: typeof result; urls: string[] }[] = [];
             for (const entry of (found ?? []).slice(0, 10)) {
                 const candidate = { uuid: entry.uuid, dbFileName: entry.database.fileName };
                 const r = await getTotp(candidate);
-                if (r) withTotp.push({ candidate, result: r });
+                if (r) withTotp.push({ candidate, result: r, urls: entry.URLs });
                 if (withTotp.length > 1) break;
             }
             diag("hintergrund", "otp kandidaten", {
@@ -682,6 +693,7 @@ class Ferry {
             if (withTotp.length === 1) {
                 chosen = withTotp[0].candidate;
                 result = withTotp[0].result;
+                insecurePage = httpsEntryOnHttpPage(url, withTotp[0].urls);
             }
         }
         if (!result) return null;
@@ -691,7 +703,9 @@ class Ferry {
             await new Promise(resolve => self.setTimeout(resolve, (result.remainingSeconds + 1) * 1000));
             result = await getTotp(chosen);
         }
-        return result ? { code: result.code, remainingSeconds: result.remainingSeconds, period: result.period || 30 } : null;
+        return result
+            ? { code: result.code, remainingSeconds: result.remainingSeconds, period: result.period || 30, insecurePage }
+            : null;
     }
 
 

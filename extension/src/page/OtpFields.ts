@@ -540,8 +540,14 @@ export class OtpFields {
         this.scanSoon();
     }
 
-    // Derselbe Code wurde hier schon von selbst eingetragen: nichts eintragen, nur das Symbol (Klick trägt ein)
+    // Nichts von selbst eintragen, nur das Symbol (Klick trägt ein): derselbe Code stand hier schon, fremde Einbettung oder
+    // unverschlüsselte Seite. Ein abgelaufener Zeitkreis wird wieder zum normalen Symbol
     public showIconOnly() {
+        this.forceNextFill = false;
+        if (this.iconField?.isConnected) {
+            this.icons.setImage(this.iconField, FerryFieldIcon.FERRY_ICON_32, 16);
+            this.icons.setLabel(this.iconField, $STR("ferry_otp_icon_label"));
+        }
         const target = this.target && document.contains(this.target[0]) ? this.target : findOtpTarget(true);
         if (!target) return;
         this.target = target;

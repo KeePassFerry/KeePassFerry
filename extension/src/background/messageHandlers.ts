@@ -602,6 +602,12 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
             diag("hintergrund", "otp angefragt", { code: totp ? "gefunden" : "keiner", rest: totp?.remainingSeconds });
             if (totp) {
                 const domain = FerryURL.fromString(frameUrl)?.domainOrIPAddress;
+                // Eintrag nur für https, Seite über http: Code nur auf Klick
+                if (!msg.userInitiated && totp.insecurePage) {
+                    diag("hintergrund", "otp auf http-seite -> nur symbol");
+                    this.postMessage({ action: Action.FillOtp, otpIconOnly: true } as AddonMessage);
+                    return;
+                }
                 // Derselbe Code schon von selbst eingetragen (Seite hat neu geladen, z. B. nach "ungültig"): nur das Symbol
                 if (!msg.userInitiated && (await isRepeatedAutoFill(this.sender.tab.id, domain, totp.code))) {
                     diag("hintergrund", "otp schon eingetragen -> nur symbol");
