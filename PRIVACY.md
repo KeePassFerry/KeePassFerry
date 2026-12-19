@@ -36,6 +36,8 @@ to the following, and none of them contains passwords or other content of your K
   standard address `/.well-known/change-password` (without cookies), to show a button that opens the right page.
   For many websites the address comes from a built-in list instead (Apple's Password Manager Resources) and no
   request is made.
+- Passkeys: when a website uses a passkey of another domain, the extension asks that domain at the standard address
+  `/.well-known/webauthn` whether the website is allowed to do so (without cookies and without naming the website).
 
 **KeePass plugin: checking passwords for data breaches (optional, off by default).** Only if you turn on "Check
 passwords for data breaches", the plugin in KeePass checks your passwords at "Have I Been Pwned"
@@ -72,7 +74,9 @@ Computer** verbindet. Es gibt keine Server; es werden keine Daten an die Entwick
   anderen Adressen ohne Cookies); beim Aufklappen eines Eintrags ggf. eine Anfrage an dessen Website, ob sie die
   Standardadresse `/.well-known/change-password` unterstützt (ohne Cookies), für den Knopf „Passwort ändern“. Für viele
   Websites stammt die Adresse stattdessen aus einer mitgelieferten Liste (Apples „Password Manager Resources“), dann
-  gibt es keine Anfrage.
+  gibt es keine Anfrage. Nutzt eine Website einen Passkey einer anderen Domain, fragt die Erweiterung bei dieser Domain
+  unter der Standardadresse `/.well-known/webauthn` ab, ob die Website das darf (ohne Cookies und ohne Angabe der
+  aufrufenden Website).
 - **KeePass-Plugin, Prüfung auf Datenlecks (optional, standardmäßig aus):** Nur wenn du „Passwörter auf Datenlecks
   prüfen“ einschaltest, prüft das Plugin in KeePass deine Passwörter bei „Have I Been Pwned“
   (`api.pwnedpasswords.com`, k-Anonymität): Für jedes Passwort wird lokal eine SHA-1-Prüfsumme berechnet und nur deren
