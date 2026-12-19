@@ -557,14 +557,12 @@ namespace KeePassFerry
             foreach (PwDatabase db in OpenDatabases())
             {
                 if (!IsDatabaseEnabled(db, false)) continue;
-                PwGroup bin = db.RecycleBinEnabled ? db.RootGroup.FindGroup(db.RecycleBinUuid, true) : null;
                 Dictionary<string, DateTime> seen = Seen(db);
                 bool seenChanged = false;
-                foreach (PwEntry e in db.RootGroup.GetEntries(true))
+                foreach (PwEntry e in LeakedForBrowser(db))
                 {
-                    if (bin != null && (e.ParentGroup == bin || e.ParentGroup.IsContainedIn(bin))) continue;
                     int count;
-                    if (!HibpStatus.IsLeaked(e, out count)) continue;
+                    HibpStatus.IsLeaked(e, out count);
                     // Von einem anderen Konto oder HIBP Offline Check eingetragen: ab jetzt als gesehen
                     DateTime leakedAt;
                     if (!seen.TryGetValue(EntryId(e), out leakedAt))
@@ -587,6 +585,22 @@ namespace KeePassFerry
                 if (seenChanged) SaveSeen(db, seen);
             }
             return result;
+        }
+
+        /// <summary>
+        /// Geleakte Einträge, die der Browser sehen darf: nicht im Papierkorb, nicht für den Browser gesperrt (eigene
+        /// Einstellung oder gesperrte Gruppe). KeePass selbst zeigt den Status weiter bei allen Einträgen.
+        /// </summary>
+        internal static IEnumerable<PwEntry> LeakedForBrowser(PwDatabase db)
+        {
+            PwGroup bin = db.RecycleBinEnabled ? db.RootGroup.FindGroup(db.RecycleBinUuid, true) : null;
+            foreach (PwEntry e in db.RootGroup.GetEntries(true))
+            {
+                if (bin != null && (e.ParentGroup == bin || e.ParentGroup.IsContainedIn(bin))) continue;
+                int count;
+                if (!HibpStatus.IsLeaked(e, out count) || BrowserAccess.IsBlocked(e)) continue;
+                yield return e;
+            }
         }
 
         /// <summary>Adresse einer Website; andere Adressen (z. B. der Dateipfad eines AutoOpen-Eintrags) ergeben ""</summary>
@@ -743,7 +757,7 @@ namespace KeePassFerry
         /// Durchlaufs, sobald einmal komplett geprüft wurde), davon geleakt, läuft gerade, letzte Prüfung, letzter Fehler
         /// </summary>
         internal void Progress(out int total, out int done, out int leaked, out bool running, out DateTime lastPass,
-            out DateTime lastFailure)
+            out DateTime lastFailure, bool forBrowser = false)
         {
             total = done = leaked = 0;
             lastPass = DateTime.MinValue;
@@ -764,7 +778,9 @@ namespace KeePassFerry
                 {
                     total++;
                     if (fresh && checkedStates.Contains(StateOf(e))) done++;
-                    if (HibpStatus.StatusIsLeaked(e.Strings.ReadSafe(HibpStatus.ColumnName))) leaked++;
+                    // Für den Browser nur, was er sehen darf
+                    if (HibpStatus.StatusIsLeaked(e.Strings.ReadSafe(HibpStatus.ColumnName)) && !(forBrowser && BrowserAccess.IsBlocked(e)))
+                        leaked++;
                 }
             }
         }

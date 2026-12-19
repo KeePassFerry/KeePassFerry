@@ -575,7 +575,7 @@ namespace KeePassFerry
             // gleichzeitig Einträge, fehlt die Anzeige eben dieses eine Mal
             try
             {
-                hibp.Progress(out total, out done, out leaked, out running, out lastPass, out lastFailure);
+                hibp.Progress(out total, out done, out leaked, out running, out lastPass, out lastFailure, true);
             }
             catch (InvalidOperationException)
             {
