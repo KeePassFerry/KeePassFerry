@@ -28,6 +28,8 @@ permissions:
 
 env:
   KEEPASS_VERSION: "2.61.1"
+  # SHA-256 von KeePass-<Version>.zip laut https://keepass.info/integrity.html, mit der Version zusammen ändern
+  KEEPASS_SHA256: "3952354db9b117e906f7cd4f9f5591065b95186472370da47f46f3e246fea864"
 
 jobs:
   test:
@@ -42,6 +44,8 @@ jobs:
           $url = "https://downloads.sourceforge.net/project/keepass/KeePass%202.x/$env:KEEPASS_VERSION/KeePass-$env:KEEPASS_VERSION.zip"
           curl.exe -L --fail --retry 3 -A "Wget/1.21" -o keepass.zip $url
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $hash = (Get-FileHash keepass.zip -Algorithm SHA256).Hash
+          if ($hash -ne $env:KEEPASS_SHA256) { throw "Prüfsumme von KeePass $env:KEEPASS_VERSION falsch: $hash" }
           Expand-Archive keepass.zip -DestinationPath $dir -Force
           New-Item -ItemType Directory -Force (Join-Path $dir "Plugins") | Out-Null
           if (-not (Test-Path (Join-Path $dir "KeePass.exe"))) { throw "KeePass.exe fehlt" }
