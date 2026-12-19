@@ -21,6 +21,7 @@ import { Action } from "../common/Action";
 import { configManager } from "../common/ConfigManager";
 import { Entry } from "../common/model/Entry";
 import { secretsAllowedFor } from "../common/secrets";
+import { confirmedPageUrl } from "../common/senderUrl";
 import { entryWithNewPassword } from "../common/passwordUpdate";
 import { tabFaviconPng } from "./tabFavicon";
 import { copyStringToClipboard } from "../common/copyStringToClipboard";
@@ -381,25 +382,21 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
     }
 
     if (msg.fieldHints) {
-        this.postMessage({ fieldHintsResult: await entryFieldHints(msg.fieldHints.uri) } as AddonMessage);
+        this.postMessage({ fieldHintsResult: await entryFieldHints(confirmedPageUrl(this.sender.url, msg.fieldHints.uri)) } as AddonMessage);
     }
 
     if (msg.findMatches) {
         // Gesperrt: die Seite zeigt das Gesperrt-Symbol, erst ein Klick darauf (oder aufs Erweiterungssymbol)
         // entsperrt. Kein Entsperren beim bloßen Öffnen einer Seite (Option dafür in 1.0.15 entfernt, Issue #11)
-        ferry.tabStates.get(this.sender.tab.id).frames.get(this.sender.frameId).entries = [];
+        const frameState = ferry.tabStates.get(this.sender.tab.id).frames.get(this.sender.frameId);
+        frameState.entries = [];
+        // Nur für die Adresse, die auch der Browser für diesen Frame nennt; sonst keine Einträge
+        const uri = confirmedPageUrl(this.sender.url, msg.findMatches.uri);
+        if (!uri) diag("hintergrund", "gemeldete adresse passt nicht zum frame -> keine suche");
         // Ohne Passwörter (#56): die Seite holt die Werte des gewählten Eintrags erst beim Ausfüllen (RequestEntrySecrets)
-        const result = await ferry.findLogins(
-            msg.findMatches.uri,
-            null,
-            null,
-            null,
-            null,
-            null,
-            true
-        );
-        const frameState = ferry.tabStates.get(this.sender.tab.id)?.frames.get(this.sender.frameId);
-        if (frameState) frameState.urlEntries = result ?? [];
+        const result = uri ? await ferry.findLogins(uri, null, null, null, null, null, true) : [];
+        // An den Frame-Zustand von vor der Suche: hat der Frame inzwischen eine neue Seite, gehören ihr die Treffer nicht
+        frameState.urlEntries = result ?? [];
         if (this.sender.tab.id === ferry.foregroundTabId) commandManager.scheduleContextMenuUpdate();
         // Mehrseitige Anmeldung: auf Folgeseiten derselben Domain den Eintrag zum zuletzt abgeschickten Benutzernamen
         // nehmen, sonst den eben im Tab gewählten Eintrag. Passt kein Eintrag zum Benutzernamen (neues Konto), füllt
@@ -407,7 +404,7 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
         let preferredUuid: string;
         let previousUsernameUnknown = false;
         const tabState = ferry.persistentTabStates.get(this.sender.tab.id);
-        const domain = FerryURL.fromString(this.sender.url ?? msg.findMatches.uri ?? "")?.domainOrIPAddress;
+        const domain = FerryURL.fromString(this.sender.url ?? "")?.domainOrIPAddress;
         const last = tabState?.lastFilledEntry;
         const validLast = last && sameSite(last.domain, domain) && last.at > Date.now() - 10 * 60 * 1000 ? last : null;
         const pending = pendingUsernameFor(tabState, domain);
@@ -584,9 +581,9 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
     if (msg.action === Action.DismissExpiryNotice) {
         snoozeExpiryNotice(this.sender.tab.id);
     }
-    if (msg.action === Action.RequestOtp && msg.url) {
+    if (msg.action === Action.RequestOtp && this.sender.url) {
         // Nur für die eigene URL des Frames, nicht für eine von der Seite behauptete
-        const frameUrl = this.sender.url ?? msg.url;
+        const frameUrl = this.sender.url;
         try {
             if (ferry.store.state.connected && ferry.store.state.KeePassDatabases.length === 0) {
                 // Nur nach einem Klick (Symbol am Codefeld) entsperren, nie beim bloßen Erkennen des Felds
