@@ -20,6 +20,21 @@ describe("mayAnswerWithoutAsking", () => {
         expect(mayAnswerWithoutAsking(request({ type: "image", initiator: "null" }))).toBe(false);
         expect(mayAnswerWithoutAsking(request({ type: "xmlhttprequest" }))).toBe(false);
     });
+    it("http-Seite: nur mit einem Eintrag für genau diesen Server, der nicht nur für https gespeichert ist", () => {
+        const page = request({ type: "main_frame", url: "http://nas.example.de:8080/" });
+        const entry = (...URLs: string[]) => ({ URLs }) as Entry;
+        expect(mayAnswerWithoutAsking(page, entry("http://nas.example.de:8080/"))).toBe(true);
+        expect(mayAnswerWithoutAsking(page, entry("http://nas.example.de/"))).toBe(true);
+        expect(mayAnswerWithoutAsking(page, entry("NAS.example.de"))).toBe(true);
+        expect(mayAnswerWithoutAsking(page, entry("https://nas.example.de/", "http://nas.example.de/"))).toBe(true);
+        expect(mayAnswerWithoutAsking(page, entry("https://nas.example.de:8080/"))).toBe(false);
+        expect(mayAnswerWithoutAsking(page, entry("https://nas.example.de/", "http://router.example.de/"))).toBe(false);
+        expect(mayAnswerWithoutAsking(page, entry("http://example.de/"))).toBe(false);
+        expect(mayAnswerWithoutAsking(page, entry("http://router.example.de/"))).toBe(false);
+        expect(mayAnswerWithoutAsking(page, entry())).toBe(false);
+        expect(mayAnswerWithoutAsking(request({ type: "main_frame", url: "http://192.168.1.5/" }), entry("192.168.1.5"))).toBe(true);
+        expect(mayAnswerWithoutAsking(request({ type: "main_frame", url: "http://müller.example/" }), entry("http://xn--mller-kva.example"))).toBe(true);
+    });
     it("eingestellter Proxy: nur mit einem Eintrag für genau diesen Proxy", () => {
         const proxy = request({ type: "main_frame", isProxy: true, challenger: { host: "proxy.firma.example", port: 3128 } });
         const entry = (...URLs: string[]) => ({ URLs }) as Entry;
@@ -66,6 +81,11 @@ describe("Automatische Anmeldung bei genau einem Treffer", () => {
         const { response, asked } = await run({ type: "main_frame" });
         expect(response.authCredentials).toEqual({ username: "u", password: "p" });
         expect(asked).toBe(false);
+    });
+    it("https-Eintrag auf http-Seite: Fenster", async () => {
+        const { response, asked } = await run({ type: "main_frame", url: "http://router.example/status" });
+        expect(response.authCredentials).toBeUndefined();
+        expect(asked).toBe(true);
     });
     it("Proxy: sucht nach dem Proxy und meldet nur mit dessen Eintrag sofort an", async () => {
         const proxy = { type: "main_frame", isProxy: true, challenger: { host: "proxy.firma.example", port: 3128 } };

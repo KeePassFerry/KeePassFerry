@@ -9,6 +9,7 @@ English · [Deutsch](#deutsch)
 - Security: if an entry is only saved for https and the page is opened via http, its one-time code is no longer filled in automatically, as already applies to the password. The icon appears in the field, and a click on it fills in the code.
 - Passkeys: when creating one, an entry that already has a passkey is no longer preselected. Replacing the existing passkey now takes a click on "Replace"; Enter and double-click no longer do it.
 - Passkeys: in pages embedded from another website, KeePassFerry only answers if the outer page allows passkeys there, as the browser requires. Otherwise the request goes to the browser.
+- Browser sign-in dialogs: with the option to sign in without asking, KeePassFerry does so on http pages only if the entry contains an address of exactly this server that is not saved for https. Otherwise the selection appears.
 - Security: the background only accepts the popup and the list at the field from the extension's own pages.
 - Entries hidden from the browser (access per group and per entry) are now also left out for passkeys, for entries looked up by their ID and in the list of leaked passwords.
 - Blocked addresses (KeePassFerry tab of an entry) apply to the address and everything below it on the same server; http and https count the same. Before, the addresses were only compared as text.
@@ -938,6 +939,7 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 - Sicherheit: Ist ein Eintrag nur für https gespeichert und die Seite über http geöffnet, wird auch der Einmalcode nicht mehr von selbst eingetragen, wie bisher schon das Passwort. Im Feld erscheint das Symbol, ein Klick darauf trägt den Code ein.
 - Passkeys: Beim Anlegen ist ein Eintrag, der schon einen Passkey hat, nicht mehr vorausgewählt. Den vorhandenen Passkey ersetzt nur noch ein Klick auf „Ersetzen“, nicht mehr Enter oder ein Doppelklick.
 - Passkeys: In eingebetteten Seiten einer anderen Website antwortet KeePassFerry nur, wenn die äußere Seite Passkeys dort freigibt, wie es der Browser verlangt. Sonst geht die Anfrage an den Browser.
+- Anmeldefenster des Browsers: Ist die Anmeldung ohne Rückfrage eingeschaltet, gilt sie auf http-Seiten nur noch, wenn der Eintrag eine Adresse genau dieses Servers enthält, die nicht für https gespeichert ist. Sonst erscheint die Auswahl.
 - Sicherheit: Der Hintergrund nimmt das Popup und die Liste am Feld nur noch von den eigenen Seiten der Erweiterung an.
 - Für den Browser ausgeblendete Einträge (Zugriff pro Gruppe und pro Eintrag) bleiben jetzt auch bei Passkeys, bei Einträgen, die über ihre ID abgerufen werden, und in der Liste der Datenlecks außen vor.
 - Gesperrte Adressen (KeePassFerry-Reiter eines Eintrags) gelten für die Adresse und alles darunter auf demselben Server; http und https zählen gleich. Bisher wurden die Adressen nur als Text verglichen.

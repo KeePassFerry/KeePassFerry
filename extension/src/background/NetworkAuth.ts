@@ -34,10 +34,10 @@ export function challengeUrl(details: any): URL | null {
     }
 }
 
-function hasExactHost(entry: Entry | undefined, server: URL | null): boolean {
-    return !!server && (entry?.URLs ?? []).some(address => {
+function hasAddress(entry: Entry | undefined, matches: (address: URL) => boolean): boolean {
+    return (entry?.URLs ?? []).some(address => {
         try {
-            return new URL(address.includes("://") ? address : "http://" + address).host === server.host;
+            return matches(new URL(address.includes("://") ? address : "http://" + address));
         } catch (e) {
             return false;
         }
@@ -45,10 +45,17 @@ function hasExactHost(entry: Entry | undefined, server: URL | null): boolean {
 }
 
 // Ohne Rückfrage anmelden (Option): nur für die aufgerufene Seite selbst oder mit einem Eintrag für genau den
-// eingestellten Proxy. Verlangt ein eingebetteter Inhalt eines fremden Servers eine Anmeldung, erscheint das Fenster
+// eingestellten Proxy. Über http zusätzlich nur mit einer Adresse im Eintrag für genau diesen Server (Port egal), die nicht
+// https verlangt. Verlangt ein eingebetteter Inhalt eines fremden Servers eine Anmeldung, erscheint das Fenster
 // (wie Kee 4.2, networkAuthTrust.ts)
 export function mayAnswerWithoutAsking(details: any, entry?: Entry): boolean {
-    return details.isProxy ? hasExactHost(entry, challengeUrl(details)) : isPageRequest(details);
+    const server = challengeUrl(details);
+    if (!server) return false;
+    if (details.isProxy) return hasAddress(entry, address => address.host === server.host);
+    if (!isPageRequest(details)) return false;
+    return (
+        server.protocol !== "http:" || hasAddress(entry, address => address.protocol !== "https:" && address.hostname === server.hostname)
+    );
 }
 
 // Eigene Eingabe nur bei Basic und Digest; NTLM/Kerberos (Windows-Anmeldung im Firmennetz) bleiben beim Browser
