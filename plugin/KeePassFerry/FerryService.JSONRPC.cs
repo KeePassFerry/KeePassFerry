@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
-using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using Jayrock.JsonRpc;
 using KeePass;
@@ -705,8 +704,7 @@ namespace KeePassFerry
                             {
                                 try
                                 {
-                                    if (!string.IsNullOrEmpty(regexPattern) &&
-                                        Regex.IsMatch(url, regexPattern))
+                                    if (IsPatternMatch(url, regexPattern, false))
                                     {
                                         entryIsAMatch = true;
                                         bestMatchAccuracy = MatchAccuracy.Best;
@@ -756,8 +754,7 @@ namespace KeePassFerry
                                 {
                                     try
                                     {
-                                        if (!string.IsNullOrEmpty(pattern) &&
-                                            Regex.IsMatch(URL, pattern))
+                                        if (IsPatternMatch(URL, pattern, true))
                                         {
                                             entryIsAMatch = false;
                                             break;
@@ -1176,8 +1173,7 @@ namespace KeePassFerry
                             {
                                 try
                                 {
-                                    if (!string.IsNullOrEmpty(regexPattern) &&
-                                        Regex.IsMatch(url, regexPattern))
+                                    if (IsPatternMatch(url, regexPattern, false))
                                     {
                                         entryIsAMatch = true;
                                         bestMatchAccuracy = MatchAccuracy.Best;
@@ -1227,8 +1223,7 @@ namespace KeePassFerry
                                 {
                                     try
                                     {
-                                        if (!string.IsNullOrEmpty(pattern) &&
-                                            Regex.IsMatch(url, pattern))
+                                        if (IsPatternMatch(url, pattern, true))
                                         {
                                             entryIsAMatch = false;
                                             break;

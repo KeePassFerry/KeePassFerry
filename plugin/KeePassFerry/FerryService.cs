@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using KeePass;
 using KeePass.Forms;
@@ -394,6 +395,25 @@ namespace KeePassFerry
         private bool matchesAnyBlockedURL(PwEntry pwe, EntryConfigv2 conf, string url)
         {
             return conf.BlockedUrls != null && conf.BlockedUrls.Any(rule => IsUrlBlockedBy(rule, url));
+        }
+
+        private static readonly TimeSpan PatternTimeout = TimeSpan.FromMilliseconds(250);
+
+        /// <summary>
+        /// Passt die Adresse zum Muster (regulärer Ausdruck) des Eintrags? Rechnet das Muster zu lange, gilt onTimeout.
+        /// Ungültiges Muster: ArgumentException.
+        /// </summary>
+        internal static bool IsPatternMatch(string url, string pattern, bool onTimeout)
+        {
+            if (string.IsNullOrEmpty(pattern)) return false;
+            try
+            {
+                return Regex.IsMatch(url, pattern, RegexOptions.None, PatternTimeout);
+            }
+            catch (RegexMatchTimeoutException)
+            {
+                return onTimeout;
+            }
         }
 
         /// <summary>
