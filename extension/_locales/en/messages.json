@@ -2015,6 +2015,30 @@
   "ferry_news_1_0_53_3_text": {
     "message": "\"Recommended\" creates a secure password right away; under \"Custom\" you set length and characters yourself. The generator no longer uses profiles from KeePass and also works while KeePass is locked."
   },
+  "ferry_news_1_0_55_1_title": {
+    "message": "More protection against other sites",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_55_1_text": {
+    "message": "KeePassFerry checks more strictly which page a request comes from and what is saved to your entries. An existing passkey is only replaced by a click on \"Replace\".",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_55_2_title": {
+    "message": "Clear the clipboard",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_55_2_text": {
+    "message": "If you like, KeePassFerry clears copied passwords from the clipboard after 30 seconds to 5 minutes. You turn it on in the settings under \"Security\".",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_55_3_title": {
+    "message": "Read-only databases",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_55_3_text": {
+    "message": "When saving passkeys and two-factor keys, only entries that can be changed are offered. Filling in still works with all of them.",
+    "description": "KeePassFerry"
+  },
   "ferry_news_1_0_54_1_title": {
     "message": "Protection for embedded sign-ins",
     "description": "KeePassFerry"

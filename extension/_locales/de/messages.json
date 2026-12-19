@@ -2015,6 +2015,30 @@
     "ferry_news_1_0_53_3_text": {
         "message": "„Empfohlen“ erzeugt sofort ein sicheres Passwort, unter „Manuell“ bestimmst du Länge und Zeichen selbst. Der Generator verwendet keine Profile aus KeePass mehr und funktioniert auch, wenn KeePass gesperrt ist."
     },
+    "ferry_news_1_0_55_1_title": {
+        "message": "Mehr Schutz vor fremden Seiten",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_55_1_text": {
+        "message": "KeePassFerry prüft strenger, von welcher Seite eine Anfrage kommt und was in deine Einträge gespeichert wird. Einen vorhandenen Passkey ersetzt nur noch ein Klick auf „Ersetzen“.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_55_2_title": {
+        "message": "Zwischenablage leeren",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_55_2_text": {
+        "message": "Auf Wunsch löscht KeePassFerry kopierte Passwörter nach 30 Sekunden bis 5 Minuten aus der Zwischenablage. Du schaltest es in den Einstellungen unter „Sicherheit“ ein.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_55_3_title": {
+        "message": "Schreibgeschützte Datenbanken",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_55_3_text": {
+        "message": "Beim Speichern von Passkeys und Zwei-Faktor-Schlüsseln stehen nur noch Einträge zur Auswahl, die sich ändern lassen. Ausfüllen geht weiterhin mit allen.",
+        "description": "KeePassFerry"
+    },
     "ferry_news_1_0_54_1_title": {
         "message": "Schutz bei eingebetteten Anmeldungen",
         "description": "KeePassFerry"
