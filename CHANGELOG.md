@@ -2,7 +2,7 @@
 
 English · [Deutsch](#deutsch)
 
-## Unreleased
+## 1.0.54 – 2026-12-19
 
 - Security: if a website embeds the sign-in form of another website, KeePassFerry no longer fills it in automatically, including one-time codes. You choose the entry in the list yourself; a notice above it names both websites. Related domains such as iCloud and Apple are not affected.
 - The list at the field can be used with the keyboard again (arrow keys, Enter). Chrome and Edge from version 158 on no longer let it take the focus.
@@ -913,7 +913,7 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 
 # Deutsch
 
-## Unveröffentlicht
+## 1.0.54 – 2026-12-19
 
 - Sicherheit: Bettet eine Website die Anmeldung einer anderen Website ein, füllt KeePassFerry sie nicht mehr automatisch aus, auch keine Einmalcodes. Du wählst den Eintrag in der Liste selbst aus; ein Hinweis darüber nennt beide Websites. Zusammengehörige Domains wie iCloud und Apple sind nicht betroffen.
 - Die Liste am Feld lässt sich wieder mit der Tastatur bedienen (Pfeiltasten, Enter). Chrome und Edge ließen sie ab Version 158 den Fokus nicht mehr übernehmen.

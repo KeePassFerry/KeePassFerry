@@ -1975,6 +1975,30 @@
   "ferry_news_1_0_53_3_text": {
     "message": "\"Recommended\" creates a secure password right away; under \"Custom\" you set length and characters yourself. The generator no longer uses profiles from KeePass and also works while KeePass is locked."
   },
+  "ferry_news_1_0_54_1_title": {
+    "message": "Protection for embedded sign-ins",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_54_1_text": {
+    "message": "If a website embeds the sign-in form of another one, KeePassFerry no longer fills it in automatically. You choose the entry yourself; a notice names both websites.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_54_2_title": {
+    "message": "Restart KeePass",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_54_2_text": {
+    "message": "If KeePassFerry was updated in another Windows account, the popup tells you and restarts KeePass with one click. This applies from the next update on.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_54_3_title": {
+    "message": "More sign-in pages",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_54_3_text": {
+    "message": "ANTON and KiTaPLUS are filled in correctly. The list at the field can be used with the arrow keys and Enter again.",
+    "description": "KeePassFerry"
+  },
   "ferry_news_1_0_53_1_title": {
     "message": "A plugin that matches the extension",
     "description": "KeePassFerry"

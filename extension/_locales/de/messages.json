@@ -1975,6 +1975,30 @@
     "ferry_news_1_0_53_3_text": {
         "message": "„Empfohlen“ erzeugt sofort ein sicheres Passwort, unter „Manuell“ bestimmst du Länge und Zeichen selbst. Der Generator verwendet keine Profile aus KeePass mehr und funktioniert auch, wenn KeePass gesperrt ist."
     },
+    "ferry_news_1_0_54_1_title": {
+        "message": "Schutz bei eingebetteten Anmeldungen",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_54_1_text": {
+        "message": "Bindet eine Website das Anmeldeformular einer anderen ein, füllt KeePassFerry es nicht mehr automatisch aus. Du wählst den Eintrag selbst; ein Hinweis nennt beide Websites.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_54_2_title": {
+        "message": "KeePass neu starten",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_54_2_text": {
+        "message": "Wurde KeePassFerry in einem anderen Windows-Konto aktualisiert, meldet das Popup es und startet KeePass auf Klick neu. Das gilt ab dem nächsten Update.",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_54_3_title": {
+        "message": "Mehr Anmeldeseiten",
+        "description": "KeePassFerry"
+    },
+    "ferry_news_1_0_54_3_text": {
+        "message": "ANTON und KiTaPLUS werden richtig ausgefüllt. Die Liste am Feld lässt sich wieder mit Pfeiltasten und Enter bedienen.",
+        "description": "KeePassFerry"
+    },
     "ferry_news_1_0_53_1_title": {
         "message": "Plugin passend zur Erweiterung",
         "description": "KeePassFerry"
