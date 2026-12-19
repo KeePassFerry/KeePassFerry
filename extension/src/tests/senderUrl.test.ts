@@ -97,6 +97,20 @@ describe("von der Seite gemeldete Adresse", () => {
         expect(port.postMessage.mock.calls[0][0].fieldHintsResult).toEqual({ ids: [], names: [] });
     });
 
+    it.each([
+        ["eigene Adresse", "https://bank.example/login", true],
+        ["Seitenwechsel ohne Neuladen", "https://bank.example/konto", true],
+        ["fremde Adresse", "https://boese.example/", false]
+    ])("abgeschickte Anmeldung, %s: Speichern-Hinweis nur mit Adresse vom Browser", async (_name, reported, offered) => {
+        f.classifySubmittedData = vi.fn(async () => ({ kind: "new" }));
+        f.configureBrowserActionIcon = vi.fn();
+        connect("https://bank.example/login");
+        const fields = [{ type: "text", value: "alice" }, { type: "password", value: "geheim" }];
+        await send({ submittedData: { url: reported, fields, title: "Bank" } });
+        expect(f.classifySubmittedData).toHaveBeenCalledTimes(offered ? 1 : 0);
+        expect(f.persistentTabStates.get(7)?.items?.length ?? 0).toBe(offered ? 1 : 0);
+    });
+
     it("Einmalcode nur mit Adresse vom Browser", async () => {
         f.store.state.connected = true;
         f.store.state.KeePassDatabases = [{ fileName: "a.kdbx" }];
