@@ -49,8 +49,6 @@ function loadInitialConfig() {
         .current.saveFavicons
         ? configManager.current.saveFavicons
         : null;
-    (document.getElementById("pref_rememberMRUGroup_label") as HTMLInputElement).checked =
-        configManager.current.rememberMRUGroup ? configManager.current.rememberMRUGroup : null;
     (document.getElementById("pref_showConfirmationAfterSave_label") as HTMLInputElement).checked =
         !configManager.current.hideConfirmationAfterSave ? true : null;
 
@@ -98,9 +96,6 @@ function setupInputListeners() {
 
 
     document.getElementById("pref_saveFavicons_label").addEventListener("change", saveSaveFavicons);
-    document
-        .getElementById("pref_rememberMRUGroup_label")
-        .addEventListener("change", saveRememberMRUGroup);
     document
         .getElementById("pref_showConfirmationAfterSave_label")
         .addEventListener("change", saveShowConfirmationAfterSaveUpdated);
@@ -354,15 +349,6 @@ function saveSaveFavicons(e) {
     configManager.setASAP({
         saveFavicons: (document.getElementById("pref_saveFavicons_label") as HTMLInputElement)
             .checked
-    });
-}
-
-function saveRememberMRUGroup(e) {
-    e.preventDefault();
-    configManager.setASAP({
-        rememberMRUGroup: (
-            document.getElementById("pref_rememberMRUGroup_label") as HTMLInputElement
-        ).checked
     });
 }
 

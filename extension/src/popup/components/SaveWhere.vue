@@ -16,8 +16,6 @@
             <div class="ferry-where-tree">
                 <Tree :items="items" :filter-text="search ?? ''" @set-group="(item: GroupListItem) => handleSelect(item)"></Tree>
             </div>
-            <v-checkbox v-model="skipInFuture" :label="$i18n('skip_where_enable_context')" hide-details class="mt-2" />
-            <div v-if="displayReason" class="ferry-add-note">{{ displayReason }}</div>
         </div>
         <div class="ferry-actionbar ferry-edit-actions">
             <v-spacer />
@@ -82,7 +80,7 @@ export default {
     components: {
         Tree: GroupSelectorTree
     },
-    props: ["preferredGroupUuid", "displayReason"],
+    props: ["preferredGroupUuid"],
     emits: ["back"],
     setup() {
         const { updateSaveState } = useStore();
@@ -92,8 +90,6 @@ export default {
         return {
             search: "",
             debounceTimeout: null,
-            updatingConfig: false,
-            skipInFuture: configManager.current.rememberMRUGroup,
             lastSelectedGroupUuid: this.$props.preferredGroupUuid, // caller has already checked that this uuid is present in list of DBs and groups
             initialSelectedGroupId: JSON.parse(JSON.stringify(this.$props.preferredGroupUuid)) // really do not want this to be reactive!
         };
@@ -104,7 +100,7 @@ export default {
             return this.KeePassDatabases[this.ActiveKeePassDatabaseIndex].root;
         },
         saveEnabled: function () {
-            return !this.updatingConfig && this.lastSelectedGroupUuid?.length > 0;
+            return this.lastSelectedGroupUuid?.length > 0;
         },
         debouncedSearchValue: {
             get() {
@@ -152,16 +148,6 @@ export default {
                 return result;
             };
             return reactive(groups.map(mapItem));
-        }
-    },
-    watch: {
-        skipInFuture: async function (newValue: boolean, oldValue: boolean) {
-            if (newValue !== oldValue) {
-                this.updatingConfig = true;
-                configManager.current.rememberMRUGroup = newValue;
-                await configManager.save();
-                this.updatingConfig = false;
-            }
         }
     },
     mounted() {

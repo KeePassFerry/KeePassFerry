@@ -66,7 +66,6 @@ defaultConfig.notifyWhenLateDiscovery = false;
 defaultConfig.notifyWhenLoggedOut = false;
 defaultConfig.overWriteFieldsAutomatically = false;
 // Neue Einträge: standardmäßig nach der Gruppe fragen (nur für neue Installationen; gespeicherte Werte bleiben)
-defaultConfig.rememberMRUGroup = false;
 defaultConfig.saveFavicons = true;
 defaultConfig.searchAllOpenDBs = true;
 defaultConfig.config = null;

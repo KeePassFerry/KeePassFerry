@@ -109,8 +109,7 @@ v-if="news && !newLeaks.length && !otpPending && !showSaveRecovery" class="ferry
 v-if="showSaveStart && !showSaveWhere" @save-where-clicked="saveWhere"
                     @cancel-clicked="saveCanceled" @saved-additions-only="onEditorSaved" />
                 <SaveWhere
-v-if="showSaveWhere" :display-reason="displayWhereReason"
-                    :preferred-group-uuid="preferredGroupUuid" @back="showSaveWhere = false" />
+v-if="showSaveWhere" :preferred-group-uuid="preferredGroupUuid" @back="showSaveWhere = false" />
             </main>
 
             <footer v-show="!showSaveStart && !showSaveWhere" class="ferry-foot">
@@ -298,7 +297,6 @@ export default {
             // Handshake läuft (z. B. KeePass wartet auf die Entsperr-Abfrage)
             connecting: false,
             now: Date.now(),
-            displayWhereReason: null,
             preferredGroupUuid: "",
 
             cachedMatchedEntries: this.matchedEntries,
@@ -859,8 +857,7 @@ export default {
             this.updateSaveState(updatedSaveState);
             //this.saveLastActiveAt = updatedSaveState.lastActiveAt;
         },
-        saveWhere: function (displayWhereReason: string, preferredGroupUuid: string) {
-            this.displayWhereReason = displayWhereReason;
+        saveWhere: function (preferredGroupUuid: string) {
             this.preferredGroupUuid = preferredGroupUuid;
             this.showSaveWhere = true;
         },

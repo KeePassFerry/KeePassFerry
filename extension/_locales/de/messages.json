@@ -215,10 +215,6 @@
         "message": "Speichern neuer Passwörter anbieten",
         "description": ""
     },
-    "pref_preferToSkipWhere_label": {
-        "message": "Neue Einträge ohne Nachfrage in der zuletzt verwendeten Gruppe speichern",
-        "description": "Whether KeePassFerry will save new entries to the group most recently chosen by the user without presenting them with the usual Where group chooser interface"
-    },
     "pref_saveFavicons_label": {
         "message": "Website-Symbol (Favicon) mitspeichern",
         "description": "Whether or not KeePassFerry will save the website's icon when a new entry is saved"
@@ -522,18 +518,6 @@
     "generator_action_apply_and_copy": {
         "message": "Weiter und kopieren",
         "description": "Action button to both copy and apply a change such as a newly generated password. Resulting alterations are not persisted immediately."
-    },
-    "skip_where_reason_domain_entry_exists": {
-        "message": "Diese Frage wird angezeigt, weil bereits ein Eintrag für diese Domain vorhanden ist",
-        "description": "Explains why user is being asked where to save a new entry despite having previously requested to not be asked."
-    },
-    "skip_where_reason_group_not_found": {
-        "message": "Diese Frage erscheint, weil die Gruppe, in der du zuletzt gespeichert hast, nicht gefunden wurde. Sie wurde vielleicht gelöscht oder ausgeblendet, oder die Datenbank ist gerade gesperrt.",
-        "description": "Explains why user is being asked where to save a new entry despite having previously requested to not be asked."
-    },
-    "skip_where_enable_context": {
-        "message": "Neue Einträge immer hier speichern",
-        "description": "Description of checkbox that when enabled will change a setting such that the user is not prompted where to save future entries they create."
     },
     "theme": {
         "message": "Hell oder dunkel",

@@ -219,8 +219,7 @@ async function preparePasskeyRequest(sender: chrome.runtime.MessageSender, kind:
                 ? passkeyGroupChoices(
                       ferry.store.state.KeePassDatabases as any,
                       ferry.store.state.ActiveKeePassDatabaseIndex,
-                      configManager.current.mruGroup,
-                      configManager.current.rememberMRUGroup
+                      configManager.current.mruGroup
                   )
                 : { groups: [], preferredKey: "", ask: false };
             ctx.allowedGroups = new Set(choices.groups.map(g => g.key));
