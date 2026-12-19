@@ -239,7 +239,7 @@ import { autoRecoveryTimeMs, manualRecoveryPromptTimeMs, tooltipDelay } from "..
 import { SaveEntryResult } from "../common/SaveEntryResult";
 import { Field } from "../common/model/Field";
 import { Locator } from "../common/model/Locator";
-import { copyStringToClipboard } from "../common/copyStringToClipboard";
+import { copySecretToClipboard } from "../common/copyStringToClipboard";
 import { configManager } from "../common/ConfigManager";
 import { AddonMessage } from "../common/AddonMessage";
 import useStore from "../store";
@@ -911,7 +911,8 @@ export default {
             this.showPasswordGenerator = false;
         },
         copyToClipboard: async function (payload) {
-            if (payload?.value) await copyStringToClipboard(payload.value);
+            // Vom Passwortgenerator
+            if (payload?.value) await copySecretToClipboard(payload.value);
         },
         prefEntryToggle: async function (payload: any) {
             if (payload?.uuid) {

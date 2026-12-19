@@ -27,7 +27,10 @@ import { appleChangePasswordUrl, changePasswordUrl } from "./changePassword";
 import { forgetExpiryNotice } from "./expiryNotice";
 import { discardSubmission, restartKeePass, startPluginUpdate, updatePasswordDirectly } from "./messageHandlers";
 import { WELCOME_PAGE } from "../common/pluginDownload";
-import { copyStringToClipboard } from "../common/copyStringToClipboard";
+import { copySecretToClipboard, copyStringToClipboard, onSecretCopied } from "../common/copyStringToClipboard";
+import { CLEAR_CLIPBOARD_ALARM, clearClipboardIfUnchanged, scheduleClipboardClear } from "./clipboardClear";
+
+onSecretCopied(scheduleClipboardClear);
 import { checkSubmissionBeforeSave } from "./submissions";
 
 function appleChangePasswordUrlFor(entryUrl: string): string {
@@ -252,13 +255,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             // ihrem iframe hängen
             work = ferry.rpc.getTotp(msg.uuid, msg.dbFileName).then(async totp => {
                 if (!totp?.code) return false;
-                await copyStringToClipboard(totp.code);
+                await copySecretToClipboard(totp.code);
                 return true;
             });
             break;
         case "copyText":
             // Liste am Feld: Benutzername, Passwort oder Feld kopieren (aus demselben Grund hier wie der Einmalcode)
-            work = typeof msg.text === "string" && msg.text ? copyStringToClipboard(msg.text).then(() => true) : Promise.resolve(false);
+            work =
+                typeof msg.text === "string" && msg.text
+                    ? (msg.secret ? copySecretToClipboard(msg.text) : copyStringToClipboard(msg.text)).then(() => true)
+                    : Promise.resolve(false);
+            break;
+        case "secretCopied":
+            // Popup hat ein Passwort o. Ä. kopiert: Zwischenablage nach der eingestellten Zeit leeren
+            work = scheduleClipboardClear(msg.hash).then(() => true);
             break;
         case "getOtpSetup":
             work = getOtpSetupForPopup(ferry.foregroundTabId);
@@ -571,6 +581,10 @@ chrome.alarms.onAlarm.addListener(alarm => {
 
         case "ensureActive":
             ensureStarted();
+            break;
+
+        case CLEAR_CLIPBOARD_ALARM:
+            clearClipboardIfUnchanged().catch(() => undefined);
             break;
     }
 });

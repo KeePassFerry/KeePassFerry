@@ -24,7 +24,7 @@ import { secretsAllowedFor } from "../common/secrets";
 import { confirmedPageUrl } from "../common/senderUrl";
 import { entryWithNewPassword } from "../common/passwordUpdate";
 import { tabFaviconPng } from "./tabFavicon";
-import { copyStringToClipboard } from "../common/copyStringToClipboard";
+import { copySecretToClipboard } from "../common/copyStringToClipboard";
 import { ferry } from "./KF";
 import { pageStateOf } from "./pageState";
 import { commandManager } from "./commands";
@@ -788,6 +788,7 @@ export async function iframeMessageHandler(this: chrome.runtime.Port, msg: Addon
         }
     }
     if (msg.copyToClipboard) {
-        await copyStringToClipboard(msg.copyToClipboard);
+        // Kommt vom Passwortgenerator der Liste am Feld
+        await copySecretToClipboard(msg.copyToClipboard);
     }
 }

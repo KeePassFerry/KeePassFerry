@@ -40,7 +40,7 @@
     "description": "KeePassFerry"
   },
   "ferry_setting_clipboardRead_hint": {
-    "message": "Enables the “Paste from clipboard” button when editing an entry. KeePassFerry only reads the clipboard when you click it. Ctrl+V works without this permission as well.",
+    "message": "Enables the “Paste from clipboard” button when editing an entry. KeePassFerry only reads the clipboard when you click it or when “Clear copied passwords from the clipboard” is turned on. Ctrl+V works without this permission as well.",
     "description": "KeePassFerry"
   },
   "ferry_setting_clipboardRead": {
@@ -1157,6 +1157,34 @@
   },
   "ferry_add_button": {
     "message": "Add",
+    "description": "KeePassFerry"
+  },
+  "ferry_setting_clearClipboard": {
+    "message": "Clear copied passwords from the clipboard",
+    "description": "KeePassFerry"
+  },
+  "ferry_setting_clearClipboard_hint": {
+    "message": "Applies to passwords, protected fields and one-time codes. The clipboard is only cleared if it still contains the same value. For this, the browser asks once for permission to read the clipboard. KeePassFerry cannot clear the Windows clipboard history (Win+V).",
+    "description": "KeePassFerry"
+  },
+  "ferry_clear_clipboard_never": {
+    "message": "Never",
+    "description": "KeePassFerry"
+  },
+  "ferry_clear_clipboard_30s": {
+    "message": "After 30 seconds",
+    "description": "KeePassFerry"
+  },
+  "ferry_clear_clipboard_1m": {
+    "message": "After 1 minute",
+    "description": "KeePassFerry"
+  },
+  "ferry_clear_clipboard_2m": {
+    "message": "After 2 minutes",
+    "description": "KeePassFerry"
+  },
+  "ferry_clear_clipboard_5m": {
+    "message": "After 5 minutes",
     "description": "KeePassFerry"
   },
   "ferry_placeholder_field": {

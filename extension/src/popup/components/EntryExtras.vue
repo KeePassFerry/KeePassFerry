@@ -53,7 +53,7 @@
 import ExtraPreview from "./ExtraPreview.vue";
 import { mapState } from "pinia";
 import useStore from "../../store";
-import { copyStringToClipboard } from "../../common/copyStringToClipboard";
+import { copySecretToClipboard, copyStringToClipboard } from "../../common/copyStringToClipboard";
 import {
     canOpenExternally, formatSize, isImageName, loadAttachment, loadFieldValue, openAttachmentExternally, saveBlob
 } from "../extras";
@@ -112,8 +112,8 @@ export default {
         isImage: isImageName,
         canOpenExternally,
         size: formatSize,
-        copy: async function (key: string, value: string) {
-            await copyStringToClipboard(value);
+        copy: async function (key: string, value: string, secret = false) {
+            await (secret ? copySecretToClipboard(value) : copyStringToClipboard(value));
             this.copied = key;
             setTimeout(() => (this.copied = null), 1500);
         },
@@ -133,7 +133,7 @@ export default {
                 this.error = this.$i18n("ferry_extras_load_failed");
                 return;
             }
-            await this.copy(f.name, value);
+            await this.copy(f.name, value, f.isProtected);
         },
         // Das Plugin öffnet eine temporäre Kopie und löscht sie selbst wieder
         openExternal: async function (name: string) {

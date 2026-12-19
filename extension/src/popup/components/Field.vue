@@ -36,7 +36,7 @@
 </template>
 
 <script lang="ts">
-import { copyStringToClipboard } from "../../common/copyStringToClipboard";
+import { copySecretToClipboard, copyStringToClipboard } from "../../common/copyStringToClipboard";
 import { Field } from "../../common/model/Field";
 import { tooltipDelay } from "../../common/Timings";
 import { pageFieldKinds, fillPageField } from "../pageFields";
@@ -105,7 +105,8 @@ export default {
             this.revealed = !this.revealed;
         },
         copyValue: async function () {
-            await copyStringToClipboard(Field.getDisplayValue(this.field, true));
+            const value = Field.getDisplayValue(this.field, true);
+            await (this.field.type === "password" || this.field.isProtected ? copySecretToClipboard(value) : copyStringToClipboard(value));
             this.copied = true;
             setTimeout(() => (this.copied = false), 1500);
         },

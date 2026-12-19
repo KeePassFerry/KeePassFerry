@@ -40,7 +40,7 @@
         "description": "KeePassFerry"
     },
     "ferry_setting_clipboardRead_hint": {
-        "message": "Erlaubt beim Bearbeiten eines Eintrags den Knopf „Aus Zwischenablage einfügen“. KeePassFerry liest die Zwischenablage nur, wenn du darauf klickst. Strg+V funktioniert auch ohne diese Erlaubnis.",
+        "message": "Erlaubt beim Bearbeiten eines Eintrags den Knopf „Aus Zwischenablage einfügen“. KeePassFerry liest die Zwischenablage nur, wenn du darauf klickst oder wenn „Kopierte Passwörter aus der Zwischenablage löschen“ eingeschaltet ist. Strg+V funktioniert auch ohne diese Erlaubnis.",
         "description": "KeePassFerry"
     },
     "ferry_setting_clipboardRead": {
@@ -1157,6 +1157,34 @@
     },
     "ferry_add_button": {
         "message": "Hinzufügen",
+        "description": "KeePassFerry"
+    },
+    "ferry_setting_clearClipboard": {
+        "message": "Kopierte Passwörter aus der Zwischenablage löschen",
+        "description": "KeePassFerry"
+    },
+    "ferry_setting_clearClipboard_hint": {
+        "message": "Gilt für Passwörter, geschützte Felder und Einmalcodes. Gelöscht wird nur, wenn noch derselbe Wert in der Zwischenablage steht. Dafür fragt der Browser einmal nach der Erlaubnis, die Zwischenablage zu lesen. Den Windows-Zwischenablageverlauf (Win+V) kann KeePassFerry nicht leeren.",
+        "description": "KeePassFerry"
+    },
+    "ferry_clear_clipboard_never": {
+        "message": "Nie",
+        "description": "KeePassFerry"
+    },
+    "ferry_clear_clipboard_30s": {
+        "message": "Nach 30 Sekunden",
+        "description": "KeePassFerry"
+    },
+    "ferry_clear_clipboard_1m": {
+        "message": "Nach 1 Minute",
+        "description": "KeePassFerry"
+    },
+    "ferry_clear_clipboard_2m": {
+        "message": "Nach 2 Minuten",
+        "description": "KeePassFerry"
+    },
+    "ferry_clear_clipboard_5m": {
+        "message": "Nach 5 Minuten",
         "description": "KeePassFerry"
     },
     "ferry_placeholder_field": {

@@ -82,18 +82,40 @@ async function setupTheme() {
 
 // "Aus Zwischenablage einfügen" im Popup: optionale Berechtigung clipboardRead hier erteilen oder entziehen.
 // Im Popup selbst würde die Abfrage das Popup schließen; dieser Tab bleibt offen.
+// "Zwischenablage leeren" braucht dieselbe Berechtigung: ohne sie steht die Auswahl auf "Nie".
 async function setupClipboardPermission() {
     const input = document.getElementById("ferryClipboardRead") as HTMLInputElement;
-    if (!input) return;
+    const clear = document.getElementById("ferryClearClipboardSeconds") as HTMLSelectElement;
     const perm = { permissions: ["clipboardRead"] } as chrome.permissions.Permissions;
-    input.checked = await chrome.permissions.contains(perm);
-    input.addEventListener("change", async () => {
+    const granted = await chrome.permissions.contains(perm).catch(() => false);
+    await configManager.load();
+    const saveClear = (seconds: number) => {
+        if (clear) clear.value = String(seconds);
+        configManager.setASAP({ ferryClearClipboardSeconds: seconds });
+    };
+    if (input) input.checked = granted;
+    if (clear) {
+        const stored = Number(configManager.current.ferryClearClipboardSeconds) || 0;
+        clear.value = granted ? String(stored) : "0";
+        if (!granted && stored > 0) saveClear(0);
+        clear.addEventListener("change", async () => {
+            const seconds = Number(clear.value) || 0;
+            if (seconds > 0) {
+                const ok = await chrome.permissions.request(perm).catch(() => false);
+                if (input) input.checked = ok;
+                if (!ok) return saveClear(0);
+            }
+            saveClear(seconds);
+        });
+    }
+    input?.addEventListener("change", async () => {
         try {
             if (input.checked) input.checked = await chrome.permissions.request(perm);
             else await chrome.permissions.remove(perm);
         } catch (e) {
             input.checked = await chrome.permissions.contains(perm);
         }
+        if (!input.checked) saveClear(0);
     });
 }
 

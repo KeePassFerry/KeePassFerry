@@ -56,7 +56,7 @@
 <script lang="ts">
 import { Field } from "../../common/model/Field";
 import PasswordGenerator from "../../common/components/PasswordGenerator.vue";
-import { copyStringToClipboard } from "../../common/copyStringToClipboard";
+import { copySecretToClipboard } from "../../common/copyStringToClipboard";
 import { FerryLog } from "~/common/Logger";
 
 export default {
@@ -113,7 +113,8 @@ export default {
             this.focussed = false;
         },
         copyToClipboard: async function (payload) {
-            if (payload?.value) await copyStringToClipboard(payload.value);
+            // Vom Passwortgenerator
+            if (payload?.value) await copySecretToClipboard(payload.value);
         }
     }
 };

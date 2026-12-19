@@ -87,6 +87,7 @@ defaultConfig.hideConfirmationAfterSave = true;
 defaultConfig.mustShowReleaseNotesAtStartup = false;
 defaultConfig.ferryDiagnostics = false;
 defaultConfig.ferryAutoFillOtp = true;
+defaultConfig.ferryClearClipboardSeconds = 0;
 defaultConfig.ferryDetectOtpSetup = true;
 defaultConfig.ferryPasskeys = true;
 defaultConfig.ferryShowFieldIcons = true;
@@ -192,6 +193,7 @@ export class ConfigManager {
         // Neue KeePassFerry-Einstellungen fehlen in gespeicherten Konfigurationen älterer Versionen
         const ferryDefaults = {
             ferryAutoFillOtp: true,
+            ferryClearClipboardSeconds: 0,
             ferryDetectOtpSetup: true,
             ferryPasskeys: true,
             ferryShowFieldIcons: true,

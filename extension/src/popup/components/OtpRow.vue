@@ -22,7 +22,7 @@
 </template>
 
 <script lang="ts">
-import { copyStringToClipboard } from "../../common/copyStringToClipboard";
+import { copySecretToClipboard } from "../../common/copyStringToClipboard";
 import { tooltipDelay } from "../../common/Timings";
 import { pageFieldKinds, fillPageField } from "../pageFields";
 
@@ -86,7 +86,7 @@ export default {
                 await this.refresh();
             }
             if (this.code) {
-                await copyStringToClipboard(this.code);
+                await copySecretToClipboard(this.code);
                 this.copied = true;
                 setTimeout(() => (this.copied = false), 1500);
             }
