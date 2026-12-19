@@ -1159,6 +1159,10 @@
     "message": "Add",
     "description": "KeePassFerry"
   },
+  "ferry_placeholder_rejected": {
+    "message": "Not saved: a value contains a KeePass placeholder such as {REF:…}. You can only create such references directly in KeePass.",
+    "description": "KeePassFerry"
+  },
   "ferry_add_failed": {
     "message": "Could not save. Please check that KeePass is unlocked.",
     "description": "KeePassFerry"

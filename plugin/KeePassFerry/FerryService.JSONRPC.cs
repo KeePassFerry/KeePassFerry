@@ -201,6 +201,7 @@ namespace KeePassFerry
             PwEntry newLogin = new PwEntry(true, true);
 
             setPwEntryFromEntry(newLogin, login);
+            RejectNewPlaceholders(newLogin, null);
             MoveNewEntryFieldsToStrings(newLogin);
             ApplyNewExpiry(newLogin, login.NewExpiryTime);
 
@@ -242,6 +243,7 @@ namespace KeePassFerry
             // Make sure there is an active database
             if (!EnsureDBisOpen()) return null;
 
+            References.RejectNewPlaceholder(name);
             PwGroup newGroup = new PwGroup(true, true);
             newGroup.Name = name;
 
@@ -304,6 +306,7 @@ namespace KeePassFerry
             if (entryToUpdate == null)
                 throw new Exception("oldLoginUUID could not be resolved to an existing entry.");
 
+            RejectNewPlaceholders(newLoginData, entryToUpdate);
             MergeEntries(entryToUpdate, newLoginData, urlMergeMode, chosenDB);
             ApplyNewExpiry(entryToUpdate, login.NewExpiryTime);
 
@@ -825,6 +828,7 @@ namespace KeePassFerry
             PwEntry newLogin = new PwEntry(true, true);
 
             setPwEntryFromEntry2(newLogin, entry);
+            RejectNewPlaceholders(newLogin, null);
             MoveNewEntryFieldsToStrings(newLogin);
 
             // find the database
@@ -896,6 +900,7 @@ namespace KeePassFerry
             if (entryToUpdate == null)
                 throw new Exception("oldLoginUUID could not be resolved to an existing entry.");
 
+            RejectNewPlaceholders(newPwEntryData, entryToUpdate);
             MergeEntries(entryToUpdate, newPwEntryData, urlMergeMode, chosenDb);
             _host.MainWindow.BeginInvoke(new dlgSaveDB(saveDB), chosenDb);
             return (Entry2)GetEntry2FromPwEntry(entryToUpdate, MatchAccuracy.Best, true, chosenDb, true);

@@ -368,6 +368,13 @@ class Ferry {
     }
 
     // osNotification false: der Aufrufer zeigt schon eine eigene Windows-Benachrichtigung (z. B. Kopplungscode)
+    // Plugin hat einen Wert mit KeePass-Platzhalter abgelehnt: Hinweis im Popup statt stillem Fehlschlag
+    notifyPlaceholderRejected() {
+        this.notifyUser(
+            new FerryNotification("ferry-placeholder-rejected", [], utils.newGUID(), [$STR("ferry_placeholder_rejected")], "High")
+        );
+    }
+
     notifyUser(notification: FerryNotification, nativeNotification?: NativeNotification, osNotification = true) {
         this.removeUserNotifications((n: FerryNotification) => n.name != notification.name);
         this.store.addNotification(notification);

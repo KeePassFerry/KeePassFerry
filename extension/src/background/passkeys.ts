@@ -327,6 +327,7 @@ async function finishPasskeyRequest(sender: chrome.runtime.MessageSender, prepar
                 ? await ferry.rpc.passkeyCreateInGroup(ctx.rpId, ctx.rpName, ctx.user.id, userName, ctx.origin, "", dbFileName, false, choice.groupUuid)
                 : await ferry.rpc.passkeyCreate(ctx.rpId, ctx.rpName, ctx.user.id, userName, ctx.origin, choice?.uuid ?? "", dbFileName, !!choice?.overwrite);
             if (res?.status === "exists") return { result: "exists" };
+            if (res?.status === "placeholder") ferry.notifyPlaceholderRejected();
             if (res?.status !== "ok") return { result: "error" };
             contexts.delete(prepareId);
             // Gruppe als Vorauswahl merken wie beim Speichern einer neuen Anmeldung

@@ -96,6 +96,7 @@ export class jsonrpcClient {
             "AddLogin",
             [jslogin, parentUUID, dbFileName]
         );
+        noticePlaceholderRejected(sessionResponses);
         const result = sessionResponses?.[0].resultWrapper?.result;
         if (result) {
             const db = DatabaseSummary.fromPluginDatabaseSummaryDTO(result.db);
@@ -118,6 +119,7 @@ export class jsonrpcClient {
             urlMergeMode,
             dbFileName
         ]);
+        noticePlaceholderRejected(sessionResponses);
         const result = sessionResponses?.[0].resultWrapper?.result;
         if (result) {
             const db = DatabaseSummary.fromPluginDatabaseSummaryDTO(result.db);
@@ -399,6 +401,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return null;
         const responses = await this.pluginClient.request([sessionManager], "AddEntryText", [uuid, dbFileName, fieldName, value, protect, toNotes]);
+        noticePlaceholderRejected(responses);
         return responses?.[0]?.resultWrapper?.result ?? null;
     }
 
@@ -407,6 +410,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return false;
         const responses = await this.pluginClient.request([sessionManager], "UpdateEntryText", [uuid, dbFileName, name, value, toNotes]);
+        noticePlaceholderRejected(responses);
         return !!responses?.[0]?.resultWrapper?.result;
     }
 
@@ -573,4 +577,15 @@ export class jsonrpcClient {
             ferry.requestBackgroundUnlock(ferry.foregroundTabId, "", true).catch(() => undefined);
         }
     }
+}
+
+// Fehlercode des Plugins, wenn ein Wert einen KeePass-Platzhalter wie {REF:…} enthält (PlaceholderRejectedException)
+export const PLACEHOLDER_REJECTED = "PLACEHOLDER_REJECTED";
+
+export function isPlaceholderRejected(responses: { resultWrapper?: { error?: { message?: string } } }[]): boolean {
+    return !!responses?.some(r => String(r?.resultWrapper?.error?.message ?? "").startsWith(PLACEHOLDER_REJECTED));
+}
+
+function noticePlaceholderRejected(responses: { resultWrapper?: { error?: { message?: string } } }[]) {
+    if (isPlaceholderRejected(responses)) ferry.notifyPlaceholderRejected();
 }

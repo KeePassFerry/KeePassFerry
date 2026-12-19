@@ -1159,6 +1159,10 @@
         "message": "Hinzufügen",
         "description": "KeePassFerry"
     },
+    "ferry_placeholder_rejected": {
+        "message": "Nicht gespeichert: Ein Wert enthält einen KeePass-Platzhalter wie {REF:…}. Solche Verweise kannst du nur direkt in KeePass anlegen.",
+        "description": "KeePassFerry"
+    },
     "ferry_add_failed": {
         "message": "Speichern nicht möglich. Bitte prüfe, ob KeePass entsperrt ist.",
         "description": "KeePassFerry"

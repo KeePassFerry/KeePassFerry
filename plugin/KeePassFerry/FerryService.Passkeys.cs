@@ -131,6 +131,8 @@ namespace KeePassFerry
         {
             if (!EnsureDBisOpen()) return new PasskeyCreateResult { status = "error" };
             if (string.IsNullOrEmpty(rpId) || string.IsNullOrEmpty(userIdB64Url)) return new PasskeyCreateResult { status = "error" };
+            foreach (string value in new[] { rpId, rpName, userIdB64Url, userName, origin })
+                if (References.ContainsPlaceholder(value)) return new PasskeyCreateResult { status = "placeholder" };
 
             PwDatabase db = SelectDatabase(dbFileName);
             if (db == null) return new PasskeyCreateResult { status = "notfound" };
@@ -285,6 +287,7 @@ namespace KeePassFerry
         public string PasskeyUpdateUser(string uuid, string dbFileName, string rpId, string credentialId, string name)
         {
             if (!EnsureDBisOpen() || string.IsNullOrEmpty(name)) return "error";
+            if (References.ContainsPlaceholder(name)) return "rejected";
             PwDatabase db;
             PwEntry entry = FindPasskeyEntry(uuid, dbFileName, rpId, credentialId, out db);
             if (entry == null) return "notfound";

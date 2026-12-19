@@ -76,6 +76,8 @@ namespace KeePassFerry
                 : BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)));
             if (entry == null)
                 return new SetTotpResult { status = "notfound" };
+            if (References.ContainsPlaceholder(uri) && uri != entry.Strings.ReadSafe(Totp.OtpField))
+                return new SetTotpResult { status = "invalid" };
 
             if (Totp.HasTotp(entry) && !overwrite)
                 return new SetTotpResult { status = "exists" };
@@ -131,7 +133,8 @@ namespace KeePassFerry
         {
             if (!EnsureDBisOpen()) return null;
             if (string.IsNullOrEmpty(uuid) || string.IsNullOrEmpty(value) || value.Length > MaxEntryTextLength) return null;
-            if (References.ContainsReference(value)) return null;
+            References.RejectNewPlaceholder(value);
+            if (toNotes) References.RejectNewPlaceholder(fieldName);
 
             PwDatabase db = SelectDatabase(dbFileName);
             if (db == null) return null;
@@ -288,10 +291,10 @@ namespace KeePassFerry
         public bool UpdateEntryText(string uuid, string dbFileName, string name, string value, bool toNotes)
         {
             if (!EnsureDBisOpen() || value == null || value.Length > MaxEntryTextLength) return false;
-            if (References.ContainsReference(value)) return false;
             PwDatabase db;
             PwEntry entry = FindFerryEntry(uuid, dbFileName, out db);
             if (entry == null) return false;
+            References.RejectNewPlaceholder(value.Trim(), entry.Strings.ReadSafe(toNotes ? PwDefs.NotesField : name ?? ""));
 
             ProtectedString text;
             if (toNotes)

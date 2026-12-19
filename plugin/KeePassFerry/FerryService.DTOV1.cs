@@ -364,9 +364,6 @@ namespace KeePassFerry
             // Go through each form field, mostly just making a copy but with occasional tweaks such as default username and password selection
             // by convention, we'll always have the first text field as the username when both reading and writing from the EntryConfig
             foreach (FormField kpff in login.FormFieldList)
-                References.RejectFromBrowser(kpff.Value);
-
-            foreach (FormField kpff in login.FormFieldList)
             {
                 if (kpff.Type == FormFieldType.FFTpassword && !firstPasswordFound)
                 {

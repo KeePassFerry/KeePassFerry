@@ -82,17 +82,58 @@ namespace KeePassFerry
             return Resolve(pwe, value, db) != value;
         }
 
-        // Vom Browser kommende Werte dürfen keine Referenz enthalten: Sonst könnte eine Seite z. B. den Benutzernamen
-        // "{REF:P@T:Bank}" speichern lassen und bekäme beim nächsten Ausfüllen das Passwort eines anderen Eintrags
-        public static bool ContainsReference(string value)
+        // {Name} oder {Name:…} mit einem Namen, den KeePass als Platzhalter kennt; Groß-/Kleinschreibung egal
+        private static readonly Regex KnownPlaceholder = new Regex(
+            @"\{(?:(?:REF|S|C|CMD|T-[A-Z0-9_-]+|CLIPBOARD-SET|PICKCHARS|PICKFIELD|NEWPASSWORD|HMACOTP|URL|BASE|VKEY|VKEY-NX|VKEY-EX"
+            + @"|DELAY|APPACTIVATE|BEEP)\:[^}]*\}"
+            + @"|(?:TITLE|USERNAME|PASSWORD|PASSWORD_ENC|URL|NOTES|BASE|UUID|TIMEOTP|HMACOTP|TOTP|NEWPASSWORD|PICKCHARS|PICKFIELD"
+            + @"|CLIPBOARD|APPDIR|DOCDIR|INTERNETEXPLORER|FIREFOX|GOOGLECHROME|EDGE|SAFARI|OPERA|GROUP[A-Z_]*|DT_[A-Z_]+|DB_[A-Z_]+"
+            + @"|ENV_[A-Z0-9_]+|EXPIRYTIME[A-Z_]*|CREATIONTIME[A-Z_]*|LASTMODIFICATIONTIME[A-Z_]*|LASTACCESSTIME[A-Z_]*|TAGS|HOSTNAME"
+            + @"|USERDOMAIN|USERNAME_ENC)\})",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        private static PwDatabase _probeDb;
+        private static PwEntry _probeEntry;
+
+        /// <summary>
+        /// Wert enthält einen KeePass-Platzhalter, den KeePass beim Ausfüllen ersetzen würde, auch wenn er heute noch ins
+        /// Leere zeigt ({REF:…} ohne Treffer, {S:…} ohne Feld). Gewöhnliche geschweifte Klammern ("a{b}c") gelten nicht.
+        /// Zusätzlich zur Namensliste: Auflösen an einem leeren Eintrag, damit auch künftige Platzhalter erkannt werden.
+        /// </summary>
+        public static bool ContainsPlaceholder(string value)
         {
-            return value != null && value.IndexOf("{REF:", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (string.IsNullOrEmpty(value) || value.IndexOf('{') < 0) return false;
+            if (KnownPlaceholder.IsMatch(value)) return true;
+            try
+            {
+                if (_probeDb == null)
+                {
+                    var db = new PwDatabase();
+                    db.New(new KeePassLib.Serialization.IOConnectionInfo { Path = "probe.kdbx" }, new KeePassLib.Keys.CompositeKey());
+                    var entry = new PwEntry(true, true);
+                    db.RootGroup.AddEntry(entry, true);
+                    _probeEntry = entry;
+                    _probeDb = db;
+                }
+                return SprEngine.Compile(value, new SprContext(_probeEntry, _probeDb, BrowserFlags, false, false)) != value;
+            }
+            catch (Exception)
+            {
+                return true;
+            }
         }
 
-        public static void RejectFromBrowser(string value)
+        /// <summary>
+        /// Neuer Wert aus dem Browser: Platzhalter sind nur erlaubt, wenn genau dieser Wert schon so gespeichert ist (die
+        /// Erweiterung schickt gespeicherte Werte beim Bearbeiten unverändert zurück). Sonst PlaceholderRejectedException.
+        /// </summary>
+        public static void RejectNewPlaceholder(string value, params string[] storedValues)
         {
-            if (ContainsReference(value))
-                throw new ArgumentException("Values from the browser must not contain a KeePass field reference ({REF:…}).");
+            if (!ContainsPlaceholder(value)) return;
+            if (storedValues != null)
+                foreach (string stored in storedValues)
+                    if (stored != null && stored == value) return;
+            throw new PlaceholderRejectedException();
         }
 
         /// <summary>
@@ -150,6 +191,20 @@ namespace KeePassFerry
             if (targetField == PwDefs.PasswordField) HibpChecker.Invalidate(target);
             target.Touch(true, false);
             return true;
+        }
+    }
+
+    /// <summary>
+    /// Wert aus dem Browser enthält einen KeePass-Platzhalter ({REF:…}, {S:…}, {TITLE} …): wird nicht gespeichert.
+    /// Die Meldung beginnt mit PLACEHOLDER_REJECTED, daran erkennt die Erweiterung den Grund.
+    /// </summary>
+    public class PlaceholderRejectedException : ArgumentException
+    {
+        public const string Code = "PLACEHOLDER_REJECTED";
+
+        public PlaceholderRejectedException()
+            : base(Code + ": Values from the browser must not contain KeePass placeholders such as {REF:…}.")
+        {
         }
     }
 }

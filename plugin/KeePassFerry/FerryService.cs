@@ -548,6 +548,49 @@ namespace KeePassFerry
                 destination.Strings.Set(PwDefs.PasswordField, new ProtectedString(protectPassword, password));
         }
 
+        /// <summary>
+        /// Prüft einen aus Browserdaten gebauten Eintrag vor dem Speichern: Kein Wert darf einen neuen KeePass-Platzhalter
+        /// enthalten. Erlaubt ist ein Platzhalter nur, wenn derselbe Wert schon an derselben Stelle im Zieleintrag steht
+        /// (destination null: neuer Eintrag, dann gar nicht). Wirft PlaceholderRejectedException, bevor sich etwas ändert.
+        /// </summary>
+        internal static void RejectNewPlaceholders(PwEntry source, PwEntry destination)
+        {
+            EntryConfigv2 destConfig = destination == null ? null : destination.GetFerryConfigNormalised(MatchAccuracySettings.Default);
+            var storedUrls = new List<string>();
+            if (destination != null)
+            {
+                storedUrls.Add(destination.Strings.ReadSafe(PwDefs.UrlField));
+                storedUrls.AddRange(Extensions.AllAdditionalUrls(destination.Strings, destConfig));
+            }
+
+            foreach (KeyValuePair<string, ProtectedString> kv in source.Strings)
+            {
+                bool isUrl = kv.Key == PwDefs.UrlField || kv.Key.StartsWith(Extensions.AdditionalUrlFieldPrefix, StringComparison.OrdinalIgnoreCase);
+                string[] stored = destination == null ? null
+                    : isUrl ? storedUrls.ToArray()
+                    : new[] { destination.Strings.Exists(kv.Key) ? destination.Strings.ReadSafe(kv.Key) : null };
+                References.RejectNewPlaceholder(kv.Value.ReadString(), stored);
+            }
+
+            EntryConfigv2 sourceConfig = source.GetFerryConfigNormalised(MatchAccuracySettings.Default);
+            if (sourceConfig == null) return;
+            References.RejectNewPlaceholder(sourceConfig.HttpRealm, destConfig == null ? null : destConfig.HttpRealm);
+            if (sourceConfig.Fields == null) return;
+            foreach (Field field in sourceConfig.Fields)
+            {
+                if (field == null || string.IsNullOrEmpty(field.Value)) continue;
+                string name = null;
+                if (destination != null)
+                {
+                    if (!string.IsNullOrEmpty(field.ValuePath) && field.ValuePath != "." && destination.Strings.Exists(field.ValuePath))
+                        name = field.ValuePath;
+                    else if (destConfig != null)
+                        name = KnownStringOfField(field, destConfig.Fields, destination);
+                }
+                References.RejectNewPlaceholder(field.Value, name == null ? null : destination.Strings.ReadSafe(name));
+            }
+        }
+
         private void MergeEntries(PwEntry destination, PwEntry source, int urlMergeMode, PwDatabase db)
         {
             // We're updating the entry so can always convert the entry to v2 config format
