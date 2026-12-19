@@ -2,6 +2,21 @@
 
 English · [Deutsch](#deutsch)
 
+## 1.0.55 – 2026-12-19
+
+- Security: values that come from the browser are no longer saved if they contain a KeePass placeholder such as `{REF:…}`. This applies to saving and updating logins, the edit window, added fields, two-factor keys, passkeys and new groups. Placeholders that are already in an entry stay and keep working, also when the entry is updated from the browser. In the edit window, the field shows a notice and "Next" or "Save" stays disabled until the placeholder is removed. Placeholders can still be entered in KeePass directly.
+- Security: the search for matching entries, field hints, one-time codes and the offer to save a login only use the page address the browser reports for the frame.
+- Security: the background only accepts the popup and the list at the field from the extension's own pages.
+- Entries hidden from the browser (access per group and per entry) are now also left out for passkeys, for entries looked up by their ID and in the list of leaked passwords.
+- Blocked addresses (KeePassFerry tab of an entry) apply to the address and everything below it on the same server; http and https count the same. Before, the addresses were only compared as text.
+- Browser sign-in dialogs via a proxy: with the option to sign in without asking, KeePassFerry does so only with an entry for exactly that proxy.
+- New setting under "Security": clear copied passwords from the clipboard after 30 seconds, 1, 2 or 5 minutes (default: never). It applies to passwords, protected fields and generated passwords, not to one-time codes. As in Bitwarden, the clipboard is only cleared if it still contains the copied value. This needs the permission to read the clipboard; if it has not been granted yet, the browser asks once. The tooltip of the copy button shows when the value is cleared. The Windows clipboard history (Win+V) cannot be cleared.
+- Passkeys: the flag "user verified" is no longer set if the website states that it does not want a verification (`userVerification: "discouraged"`). Otherwise it stays set as before, since the unlocked database counts as verification, as in KeePassXC.
+- Popup: switching the leak check of an entry on or off updates the notice, the counter at the bottom and the warning at the entry right away. Before, this needed the popup to be reopened.
+- Removed the option "Save new entries in the last used group without asking" and the check box "Always save new entries here". New entries always show the group selection, with the last used group preselected; this also applies to passkeys.
+- The plugin no longer offers the unused calls `RemoveEntry` and `RemoveGroup`.
+- Privacy policy: mentions the request of passkey sign-ins to `/.well-known/webauthn`.
+
 ## 1.0.54 – 2026-12-19
 
 - Security: if a website embeds the sign-in form of another website, KeePassFerry no longer fills it in automatically, including one-time codes. You choose the entry in the list yourself; a notice above it names both websites. Related domains such as iCloud and Apple are not affected.
@@ -912,6 +927,21 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## 1.0.55 – 2026-12-19
+
+- Sicherheit: Werte aus dem Browser werden nicht mehr gespeichert, wenn sie einen KeePass-Platzhalter wie `{REF:…}` enthalten. Das gilt für das Speichern und Aktualisieren von Anmeldungen, das Bearbeiten-Fenster, hinzugefügte Felder, Zwei-Faktor-Schlüssel, Passkeys und neue Gruppen. Platzhalter, die schon in einem Eintrag stehen, bleiben erhalten und funktionieren weiter, auch wenn der Eintrag aus dem Browser aktualisiert wird. Im Bearbeiten-Fenster zeigt das Feld einen Hinweis, und „Weiter“ bzw. „Speichern“ bleibt gesperrt, bis der Platzhalter entfernt ist. Platzhalter lassen sich weiterhin direkt in KeePass eintragen.
+- Sicherheit: Die Suche nach passenden Einträgen, Feldhinweise, Einmalcodes und das Angebot zum Speichern verwenden nur noch die Seitenadresse, die der Browser für den Frame meldet.
+- Sicherheit: Der Hintergrund nimmt das Popup und die Liste am Feld nur noch von den eigenen Seiten der Erweiterung an.
+- Für den Browser ausgeblendete Einträge (Zugriff pro Gruppe und pro Eintrag) bleiben jetzt auch bei Passkeys, bei Einträgen, die über ihre ID abgerufen werden, und in der Liste der Datenlecks außen vor.
+- Gesperrte Adressen (KeePassFerry-Reiter eines Eintrags) gelten für die Adresse und alles darunter auf demselben Server; http und https zählen gleich. Bisher wurden die Adressen nur als Text verglichen.
+- Anmeldefenster des Browsers über einen Proxy: Mit der Option, ohne Rückfrage anzumelden, tut KeePassFerry das nur mit einem Eintrag für genau diesen Proxy.
+- Neue Einstellung unter „Sicherheit“: Kopierte Passwörter nach 30 Sekunden, 1, 2 oder 5 Minuten aus der Zwischenablage löschen (Standard: nie). Das gilt für Passwörter, geschützte Felder und erzeugte Passwörter, nicht für Einmalcodes. Wie bei Bitwarden wird nur gelöscht, wenn noch derselbe Wert in der Zwischenablage steht. Dafür braucht KeePassFerry die Erlaubnis, die Zwischenablage zu lesen; ist sie noch nicht erteilt, fragt der Browser einmalig danach. Der Tooltip des Kopieren-Knopfs nennt, wann der Wert gelöscht wird. Den Windows-Zwischenablageverlauf (Win+V) kann KeePassFerry nicht leeren.
+- Passkeys: Das Kennzeichen „Nutzer geprüft“ wird nicht mehr gesetzt, wenn die Website ausdrücklich keine Prüfung möchte (`userVerification: "discouraged"`). Sonst bleibt es wie bisher gesetzt, weil die entsperrte Datenbank als Prüfung gilt, wie bei KeePassXC.
+- Popup: Wird die Datenleck-Prüfung für einen Eintrag ein- oder ausgeschaltet, aktualisieren sich der Hinweis, der Zähler unten und die Warnung am Eintrag sofort. Bisher musste man das Popup dafür neu öffnen.
+- Die Option „Neue Einträge ohne Nachfrage in der zuletzt verwendeten Gruppe speichern“ und das Ankreuzfeld „Neue Einträge immer hier speichern“ sind entfallen. Neue Einträge zeigen immer die Gruppenauswahl, die zuletzt verwendete Gruppe ist vorausgewählt; das gilt auch für Passkeys.
+- Das Plugin bietet die ungenutzten Aufrufe `RemoveEntry` und `RemoveGroup` nicht mehr an.
+- Datenschutzerklärung: nennt die Abfrage von `/.well-known/webauthn` bei Passkey-Anmeldungen.
 
 ## 1.0.54 – 2026-12-19
 
