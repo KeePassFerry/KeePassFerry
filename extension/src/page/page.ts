@@ -110,7 +110,7 @@ if (document.body) {
         // Nur mit Verbindung zu KeePass; auch bei gesperrter DB, damit nachgeladene Formulare das Gesperrt-Symbol bekommen
         if (!store?.state.connected) return;
 
-        let rescan = shadowFieldsAdded;
+        let rescan = shadowFieldsAdded || formFilling.siteFieldChanged();
         const interestingNodes = ["form", "input", "select"];
         mutations.forEach(mutation => {
             if (rescan) return;

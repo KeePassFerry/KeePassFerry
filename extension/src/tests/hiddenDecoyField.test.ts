@@ -23,7 +23,7 @@ beforeAll(() => {
 });
 
 function fill(dataFields: Field[]) {
-    const formFields = new FormUtils(logger).getFormFields(document.forms[0], false, 50).otherFields;
+    const { otherFields: formFields, actualUsernameIndex } = new FormUtils(logger).getFormFields(document.forms[0], false, 50);
     const self = {
         Logger: logger,
         formUtils: new FormUtils(logger),
@@ -33,7 +33,7 @@ function fill(dataFields: Field[]) {
         getFormFieldCurrentValue: (FormFilling.prototype as any).getFormFieldCurrentValue,
         fillASingleField: (el: HTMLInputElement, _type: string, value: string) => (el.value = value)
     };
-    (FormFilling.prototype as any).fillManyFormFields.call(self, formFields, dataFields, -1, { punishWrongIDAndName: false }, false);
+    (FormFilling.prototype as any).fillManyFormFields.call(self, formFields, dataFields, -1, { punishWrongIDAndName: false }, false, false, actualUsernameIndex);
 }
 
 const valueOf = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
@@ -56,5 +56,26 @@ describe("Unsichtbares Köderfeld vor dem Benutzerfeld", () => {
             '<form><input type="text" id="kdnr" name="kdnr" data-off-page><input type="text" id="email" name="email" autocomplete="username"></form>';
         fill([new Field({ type: "text", value: "4711", name: "kdnr", locators: [new Locator({ id: "kdnr", name: "kdnr", type: "text" })] })]);
         expect(valueOf("kdnr")).toBe("4711");
+    });
+});
+
+// eltern.kitaplus.de: Auswahlfeld "Standard" (ein Textfeld mit Wert) steht im selben Formular vor der E-Mail-Adresse
+describe("Anderes sichtbares Textfeld vor dem Benutzerfeld", () => {
+    const form =
+        '<form><input type="text" id="auswahl" autocomplete="off" value="Standard">' +
+        '<input type="text" id="mail" name="username" autocomplete="username webauthn"><input type="password" id="pw"></form>';
+
+    it("trägt den Benutzernamen ins erkannte Benutzerfeld ein", () => {
+        document.body.innerHTML = form;
+        fill([new Field({ type: "text", value: "test@example.com", name: "", locators: [new Locator({ id: "", name: "", type: "text" })] })]);
+        expect(valueOf("mail")).toBe("test@example.com");
+        expect(valueOf("auswahl")).toBe("Standard");
+    });
+
+    it("eine gespeicherte Kennung des anderen Felds hat weiterhin Vorrang", () => {
+        document.body.innerHTML = form;
+        fill([new Field({ type: "text", value: "4711", name: "", locators: [new Locator({ id: "auswahl", name: "", type: "text" })] })]);
+        expect(valueOf("auswahl")).toBe("4711");
+        expect(valueOf("mail")).toBe("");
     });
 });

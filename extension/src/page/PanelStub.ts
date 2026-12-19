@@ -1,6 +1,7 @@
 import { configManager } from "../common/ConfigManager";
 import { fieldFrameRect } from "./fieldFrame";
 import { setValue } from "./OtpFields";
+import { setEditableText } from "./siteFields";
 import { shieldFromPage } from "./pageShield";
 
 export class PanelStubOptions {
@@ -268,6 +269,10 @@ export class PanelStub {
     // Wert in das Feld eintragen, an dem die Liste hängt (wie "Einmalcode" im Rechtsklick-Menü)
     public fillTarget(value: string, how: string): boolean {
         const target = this.target as HTMLInputElement;
+        if (target?.isContentEditable && target.isConnected) {
+            setEditableText(target, value, how);
+            return true;
+        }
         if (!(target instanceof HTMLInputElement) || !target.isConnected) return false;
         setValue(target, value, how);
         return true;
