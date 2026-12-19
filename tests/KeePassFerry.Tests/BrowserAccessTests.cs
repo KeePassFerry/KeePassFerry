@@ -1,4 +1,6 @@
+using System.Linq;
 using KeePassLib;
+using KeePassLib.Security;
 using KeePassLib.Utility;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -72,6 +74,40 @@ namespace KeePassFerry.Tests
             int offered = 0;
             foreach (PwEntry e in entries) if (Offered(db, e)) offered++;
             Assert.AreEqual(8, offered);
+        }
+
+        [TestMethod]
+        public void AusgeblendeterEintrag_WirdAuchUeberSeineKennungNichtGefunden()
+        {
+            PwDatabase db = Db();
+            PwEntry e = Entry(db.RootGroup);
+
+            BrowserAccess.SetEntryHidden(e, true);
+            Assert.IsNull(BrowserAccess.FindEntry(db, e.Uuid));
+
+            BrowserAccess.SetEntryHidden(e, false);
+            Assert.AreSame(e, BrowserAccess.FindEntry(db, e.Uuid));
+        }
+
+        [TestMethod]
+        public void AusgeblendeterEintrag_StehtNichtInDenPasskeyListen()
+        {
+            PwDatabase db = Db();
+            PwEntry visible = PasskeyEntry(db.RootGroup);
+            PwEntry hidden = PasskeyEntry(db.RootGroup);
+            PwGroup blocked = Group(db.RootGroup, "Bank");
+            PasskeyEntry(blocked);
+            BrowserAccess.SetEntryHidden(hidden, true);
+            BrowserAccess.SetGroupHidden(blocked, true);
+
+            CollectionAssert.AreEqual(new[] { visible }, FerryService.OfferedEntries(db, e => true).ToArray());
+        }
+
+        private static PwEntry PasskeyEntry(PwGroup parent)
+        {
+            PwEntry e = Entry(parent);
+            e.Strings.Set("KPEX_PASSKEY_RELYING_PARTY", new ProtectedString(false, "example.com"));
+            return e;
         }
 
         [TestMethod]

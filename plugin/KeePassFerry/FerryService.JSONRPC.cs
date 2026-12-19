@@ -620,7 +620,7 @@ namespace KeePassFerry
 
                     foreach (PwEntry pwe in output)
                     {
-                        if (IsHiddenExpired(pwe) || BrowserAccess.IsBlockedByGroup(pwe)) continue;
+                        if (IsHiddenExpired(pwe) || BrowserAccess.IsBlocked(pwe)) continue;
                         Entry kpe = (Entry)GetEntryFromPwEntry(pwe, MatchAccuracy.None, true, db);
                         if (kpe != null)
                         {
@@ -1088,6 +1088,7 @@ namespace KeePassFerry
 
                     foreach (PwEntry pwe in output)
                     {
+                        if (IsHiddenExpired(pwe) || BrowserAccess.IsBlocked(pwe)) continue;
                         Entry2 kpe = (Entry2)GetEntry2FromPwEntry(pwe, MatchAccuracy.None, true, db, true);
                         if (kpe != null)
                         {

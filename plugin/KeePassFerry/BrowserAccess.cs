@@ -40,7 +40,9 @@ namespace KeePassFerry
 
         internal static bool IsEntryHiddenItself(PwEntry entry)
         {
-            var conf = entry.GetFerryConfigNormalised(MatchAccuracySettings.Default);
+            // Fehlerhafte Einstellungen meldet die Suche nach Adressen, hier kein Hinweisfenster
+            var configErrors = new List<string>();
+            var conf = entry.GetFerryConfigNormalised(ref configErrors, MatchAccuracySettings.Default);
             return conf != null && conf.MatcherConfigs != null
                 && conf.MatcherConfigs.Any(mc => mc != null && mc.MatcherType == EntryMatcherType.Hide);
         }
@@ -61,10 +63,16 @@ namespace KeePassFerry
             return BlockingGroup(entry.ParentGroup) != null;
         }
 
+        /// <summary>Für den Browser gesperrt: durch eine Gruppe oder durch die eigene Einstellung des Eintrags</summary>
+        internal static bool IsBlocked(PwEntry entry)
+        {
+            return IsBlockedByGroup(entry) || IsEntryHiddenItself(entry);
+        }
+
         internal static PwEntry FindEntry(PwDatabase db, PwUuid uuid)
         {
             PwEntry entry = db.RootGroup.FindEntry(uuid, true);
-            return entry == null || IsBlockedByGroup(entry) ? null : entry;
+            return entry == null || IsBlocked(entry) ? null : entry;
         }
 
         internal static PwGroup FindGroup(PwDatabase db, PwUuid uuid)

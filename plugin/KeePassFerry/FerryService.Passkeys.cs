@@ -73,14 +73,8 @@ namespace KeePassFerry
             var result = new List<PasskeyInfo>();
             foreach (PwDatabase db in _host.MainWindow.DocumentManager.GetOpenDatabases())
             {
-                foreach (PwEntry e in db.RootGroup.GetEntries(true))
-                {
-                    if ((db.RecycleBinEnabled && IsInRecycleBin(db, e)) || IsHiddenExpired(e) || BrowserAccess.IsBlockedByGroup(e)) continue;
-                    bool rpMatch = string.Equals(e.Strings.ReadSafe(FieldRelyingParty), rpId, StringComparison.OrdinalIgnoreCase);
-                    bool hostMatch = UrlHostMatchesRpId(e.Strings.ReadSafe(PwDefs.UrlField), rpId);
-                    if (!rpMatch && !hostMatch) continue;
-                    result.Add(ToInfo(e, db, rpMatch));
-                }
+                foreach (PwEntry e in OfferedEntries(db, c => IsPasskeyOf(c, rpId) || UrlHostMatchesRpId(c.Strings.ReadSafe(PwDefs.UrlField), rpId)))
+                    result.Add(ToInfo(e, db, IsPasskeyOf(e, rpId)));
             }
             // Passkey dieser RP zuerst
             // Stabil: innerhalb gleicher Treffer die Reihenfolge aus KeePass (List.Sort wäre nicht stabil)
@@ -99,10 +93,8 @@ namespace KeePassFerry
             var result = new List<PasskeyInfo>();
             foreach (PwDatabase db in _host.MainWindow.DocumentManager.GetOpenDatabases())
             {
-                foreach (PwEntry e in db.RootGroup.GetEntries(true))
+                foreach (PwEntry e in OfferedEntries(db, c => IsPasskeyOf(c, rpId)))
                 {
-                    if ((db.RecycleBinEnabled && IsInRecycleBin(db, e)) || IsHiddenExpired(e) || BrowserAccess.IsBlockedByGroup(e)) continue;
-                    if (!string.Equals(e.Strings.ReadSafe(FieldRelyingParty), rpId, StringComparison.OrdinalIgnoreCase)) continue;
                     string credId = e.Strings.ReadSafe(FieldCredentialId);
                     if (string.IsNullOrEmpty(credId) || string.IsNullOrEmpty(e.Strings.ReadSafe(FieldPrivateKey))) continue;
                     if (allowed.Count > 0 && !allowed.Contains(NormalizeB64Url(credId))) continue;
@@ -371,6 +363,21 @@ namespace KeePassFerry
             entry.ParentGroup.Entries.Remove(entry);
             recycleBin.AddEntry(entry, true, true);
             entry.Touch(false);
+        }
+
+        private static bool IsPasskeyOf(PwEntry e, string rpId)
+        {
+            return string.Equals(e.Strings.ReadSafe(FieldRelyingParty), rpId, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Passende Einträge, die der Browser sehen darf: nicht im Papierkorb, nicht ausgeblendet oder gesperrt</summary>
+        internal static IEnumerable<PwEntry> OfferedEntries(PwDatabase db, Func<PwEntry, bool> matches)
+        {
+            foreach (PwEntry e in db.RootGroup.GetEntries(true))
+            {
+                if (!matches(e) || (db.RecycleBinEnabled && IsInRecycleBin(db, e)) || IsHiddenExpired(e)) continue;
+                if (!BrowserAccess.IsBlocked(e)) yield return e;
+            }
         }
 
         private static bool IsInRecycleBin(PwDatabase db, PwEntry e)
