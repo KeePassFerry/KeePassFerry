@@ -1,4 +1,5 @@
 import { ferry } from "./KF";
+import { userVerifiedFor } from "../common/passkeyUserVerification";
 import { beginPasskeyRequest, dropSubmissionAfterPasskey, endPasskeyRequest } from "./submissions";
 import { configManager } from "../common/ConfigManager";
 import { FerryURL } from "../common/FerryURL";
@@ -26,6 +27,9 @@ interface PasskeyContext {
     rpId: string;
     rpName: string;
     challenge: string;
+    // Kennzeichen UV ("Nutzer geprüft"): wie KeePassXC gilt die entsperrte Datenbank als Prüfung; nur wenn die Website
+    // die Prüfung mit userVerification "discouraged" ausdrücklich nicht will, wird keine gemeldet
+    userVerified: boolean;
     user?: { id: string; name: string; displayName: string };
     allowedUuids?: Set<string>;
     // Gruppen, in denen ein neuer Eintrag angelegt werden darf (Datei|UUID); leer: Plugin ohne Gruppenwahl
@@ -198,6 +202,7 @@ async function preparePasskeyRequest(sender: chrome.runtime.MessageSender, kind:
         rpId,
         rpName: kind === "create" ? String(payload?.rp?.name ?? "") : "",
         challenge: String(payload?.challenge ?? ""),
+        userVerified: userVerifiedFor(payload?.userVerification),
         at: Date.now()
     };
 
@@ -323,8 +328,8 @@ async function finishPasskeyRequest(sender: chrome.runtime.MessageSender, prepar
             const userName = ctx.user.name || ctx.user.displayName;
             const dbFileName = choice?.dbFileName ?? ferry.store.state.KeePassDatabases[0]?.fileName ?? "";
             const res = group
-                ? await ferry.rpc.passkeyCreateInGroup(ctx.rpId, ctx.rpName, ctx.user.id, userName, ctx.origin, "", dbFileName, false, choice.groupUuid)
-                : await ferry.rpc.passkeyCreate(ctx.rpId, ctx.rpName, ctx.user.id, userName, ctx.origin, choice?.uuid ?? "", dbFileName, !!choice?.overwrite);
+                ? await ferry.rpc.passkeyCreateInGroup(ctx.rpId, ctx.rpName, ctx.user.id, userName, ctx.origin, "", dbFileName, false, choice.groupUuid, ctx.userVerified)
+                : await ferry.rpc.passkeyCreate(ctx.rpId, ctx.rpName, ctx.user.id, userName, ctx.origin, choice?.uuid ?? "", dbFileName, !!choice?.overwrite, ctx.userVerified);
             if (res?.status === "exists") return { result: "exists" };
             if (res?.status === "placeholder") ferry.notifyPlaceholderRejected();
             if (res?.status !== "ok") return { result: "error" };
@@ -343,7 +348,7 @@ async function finishPasskeyRequest(sender: chrome.runtime.MessageSender, prepar
         const key = (choice?.dbFileName ?? "") + "|" + (choice?.uuid ?? "");
         if (!ctx.allowedUuids?.has(key)) return { result: "error" };
         const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", clientDataBytes));
-        const res = await ferry.rpc.passkeyGetAssertion(choice.uuid, choice.dbFileName, ctx.rpId, b64url(hash));
+        const res = await ferry.rpc.passkeyGetAssertion(choice.uuid, choice.dbFileName, ctx.rpId, b64url(hash), ctx.userVerified);
         if (res?.status !== "ok") return { result: "error" };
         contexts.delete(prepareId);
         rememberEntry(ctx, choice.uuid, choice.dbFileName);

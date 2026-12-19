@@ -193,10 +193,10 @@ namespace KeePassFerry.Tests
                 PwDatabase db = Db();
                 PwEntry e = Add(db, "Shop", "", "");
                 string status = null;
-                Try(() => status = Service(db).PasskeyCreate("example.com", v[0], "dXNlcg", v[1], v[2], "", "", false).status);
+                Try(() => status = Service(db).PasskeyCreate("example.com", v[0], "dXNlcg", v[1], v[2], "", "", false, true).status);
                 Assert.AreEqual("placeholder", status);
                 status = null;
-                Try(() => status = Service(db).PasskeyCreate("example.com", v[0], "dXNlcg", v[1], v[2], e.Uuid.ToHexString(), "", false).status);
+                Try(() => status = Service(db).PasskeyCreate("example.com", v[0], "dXNlcg", v[1], v[2], e.Uuid.ToHexString(), "", false, true).status);
                 Assert.AreEqual("placeholder", status);
                 Assert.AreEqual(1u, db.RootGroup.Entries.UCount);
                 Assert.AreEqual(0u, db.RootGroup.Groups.UCount);
@@ -303,7 +303,7 @@ namespace KeePassFerry.Tests
         }
 
         /// <summary>KeePass ohne Fenster mit einer offenen Testdatenbank im Speicher</summary>
-        private sealed class DatabaseHost : IPluginHost
+        internal sealed class DatabaseHost : IPluginHost
         {
             public DatabaseHost(PwDatabase db) { Database = db; }
             public PwDatabase Database { get; }

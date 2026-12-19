@@ -197,7 +197,8 @@ import { WEBAUTHN_CHANNEL } from "../common/webauthnChannel";
                 rp: { id: pk.rp?.id ?? null, name: pk.rp?.name ?? "" },
                 user: { id: b64url(pk.user.id), name: pk.user.name ?? "", displayName: pk.user.displayName ?? "" },
                 challenge: b64url(pk.challenge),
-                excludeCredentials: (pk.excludeCredentials ?? []).map(c => b64url(c.id))
+                excludeCredentials: (pk.excludeCredentials ?? []).map(c => b64url(c.id)),
+                userVerification: pk.authenticatorSelection?.userVerification ?? "preferred"
             }, options.signal);
             if (res.result === "ok") return attestationCredential(res.credential);
             if (res.result === "excluded") throw new DOMException("The authenticator already contains a credential for this account.", "InvalidStateError");
@@ -251,7 +252,8 @@ import { WEBAUTHN_CHANNEL } from "../common/webauthnChannel";
             const res = await ask("get", {
                 rpId: pk.rpId ?? null,
                 challenge: b64url(pk.challenge),
-                allowCredentials: (pk.allowCredentials ?? []).map(c => b64url(c.id))
+                allowCredentials: (pk.allowCredentials ?? []).map(c => b64url(c.id)),
+                userVerification: pk.userVerification ?? "preferred"
             }, options.signal);
             if (res.result === "ok") return assertionCredential(res.credential);
             if (res.result === "cancel") throw notAllowed();

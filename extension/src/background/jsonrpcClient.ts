@@ -481,17 +481,18 @@ export class jsonrpcClient {
         return this.passkeyRpc("PasskeyFind", [rpId, allowCredentialIds ?? []]);
     }
 
-    passkeyCreate(rpId: string, rpName: string, userId: string, userName: string, origin: string, targetUuid: string, dbFileName: string, overwrite: boolean) {
-        return this.passkeyRpc("PasskeyCreate", [rpId, rpName, userId, userName, origin, targetUuid, dbFileName, overwrite]);
+    // userVerified: Kennzeichen UV im Passkey setzen
+    passkeyCreate(rpId: string, rpName: string, userId: string, userName: string, origin: string, targetUuid: string, dbFileName: string, overwrite: boolean, userVerified: boolean) {
+        return this.passkeyRpc("PasskeyCreate", [rpId, rpName, userId, userName, origin, targetUuid, dbFileName, overwrite, userVerified]);
     }
 
     // Plugin mit PASSKEY_GROUP_FEATURE: neuer Eintrag in der Gruppe groupUuid
-    passkeyCreateInGroup(rpId: string, rpName: string, userId: string, userName: string, origin: string, targetUuid: string, dbFileName: string, overwrite: boolean, groupUuid: string) {
-        return this.passkeyRpc("PasskeyCreateInGroup", [rpId, rpName, userId, userName, origin, targetUuid, dbFileName, overwrite, groupUuid]);
+    passkeyCreateInGroup(rpId: string, rpName: string, userId: string, userName: string, origin: string, targetUuid: string, dbFileName: string, overwrite: boolean, groupUuid: string, userVerified: boolean) {
+        return this.passkeyRpc("PasskeyCreateInGroup", [rpId, rpName, userId, userName, origin, targetUuid, dbFileName, overwrite, groupUuid, userVerified]);
     }
 
-    passkeyGetAssertion(uuid: string, dbFileName: string, rpId: string, clientDataHash: string) {
-        return this.passkeyRpc("PasskeyGetAssertion", [uuid, dbFileName, rpId, clientDataHash]);
+    passkeyGetAssertion(uuid: string, dbFileName: string, rpId: string, clientDataHash: string, userVerified: boolean) {
+        return this.passkeyRpc("PasskeyGetAssertion", [uuid, dbFileName, rpId, clientDataHash, userVerified]);
     }
 
     // Eigene Kopplung in KeePass entfernen; ältere Plugins kennen die Methode nicht. Höchstens 3 s warten

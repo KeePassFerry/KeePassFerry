@@ -48,7 +48,7 @@ namespace KeePassFerry
 
     /// <summary>
     /// Passkeys (WebAuthn) im KeePassXC-Format KPEX_PASSKEY_*, kompatibel mit KeePassXC, KeePassium und KeePassPasskey.
-    /// Algorithmus ES256 (P-256), Attestation "none", Zähler 0, Flags UP|UV|BE|BS.
+    /// Algorithmus ES256 (P-256), Attestation "none", Zähler 0, Flags UP|BE|BS, UV außer bei userVerification "discouraged".
     /// Private Schlüssel verlassen KeePass nie.
     /// </summary>
     public partial class FerryService
@@ -107,12 +107,13 @@ namespace KeePassFerry
         /// <summary>
         /// Erzeugt einen Passkey. targetUuid leer → neuer Eintrag in der Gruppe "Passkeys" der gewählten Datenbank.
         /// Vorhandener Passkey im Ziel → status "exists", außer overwrite ist gesetzt (alter Stand in der Historie).
+        /// userVerified: Kennzeichen UV setzen (die Website hat die Nutzerprüfung nicht mit "discouraged" abgelehnt)
         /// </summary>
         [JsonRpcMethod]
         public PasskeyCreateResult PasskeyCreate(string rpId, string rpName, string userIdB64Url, string userName,
-            string origin, string targetUuid, string dbFileName, bool overwrite)
+            string origin, string targetUuid, string dbFileName, bool overwrite, bool userVerified)
         {
-            return CreatePasskey(rpId, rpName, userIdB64Url, userName, origin, targetUuid, dbFileName, overwrite, null);
+            return CreatePasskey(rpId, rpName, userIdB64Url, userName, origin, targetUuid, dbFileName, overwrite, null, userVerified);
         }
 
         /// <summary>
@@ -121,13 +122,13 @@ namespace KeePassFerry
         /// </summary>
         [JsonRpcMethod]
         public PasskeyCreateResult PasskeyCreateInGroup(string rpId, string rpName, string userIdB64Url, string userName,
-            string origin, string targetUuid, string dbFileName, bool overwrite, string groupUuid)
+            string origin, string targetUuid, string dbFileName, bool overwrite, string groupUuid, bool userVerified)
         {
-            return CreatePasskey(rpId, rpName, userIdB64Url, userName, origin, targetUuid, dbFileName, overwrite, groupUuid);
+            return CreatePasskey(rpId, rpName, userIdB64Url, userName, origin, targetUuid, dbFileName, overwrite, groupUuid, userVerified);
         }
 
         private PasskeyCreateResult CreatePasskey(string rpId, string rpName, string userIdB64Url, string userName,
-            string origin, string targetUuid, string dbFileName, bool overwrite, string groupUuid)
+            string origin, string targetUuid, string dbFileName, bool overwrite, string groupUuid, bool userVerified)
         {
             if (!EnsureDBisOpen()) return new PasskeyCreateResult { status = "error" };
             if (string.IsNullOrEmpty(rpId) || string.IsNullOrEmpty(userIdB64Url)) return new PasskeyCreateResult { status = "error" };
@@ -162,7 +163,8 @@ namespace KeePassFerry
             byte[] rawPub = FerryCrypto.RawFromCngPublicBlob(key.Export(CngKeyBlobFormat.EccPublicBlob));
             key.Dispose();
 
-            byte[] authData = PasskeyCrypto.BuildAuthData(rpId, 0x5D, credentialId, PasskeyCrypto.CoseKeyEs256(rawPub)); // UP|UV|BE|BS|AT
+            byte flags = (byte)(0x59 | (userVerified ? 0x04 : 0)); // UP|BE|BS|AT, UV
+            byte[] authData = PasskeyCrypto.BuildAuthData(rpId, flags, credentialId, PasskeyCrypto.CoseKeyEs256(rawPub));
             byte[] attestationObject = PasskeyCrypto.AttestationObjectNone(authData);
 
             if (entry == null)
@@ -207,10 +209,11 @@ namespace KeePassFerry
         }
 
         /// <summary>
-        /// Anmeldung: signiert authenticatorData || clientDataHash mit dem Passkey des Eintrags (ES256, DER)
+        /// Anmeldung: signiert authenticatorData || clientDataHash mit dem Passkey des Eintrags (ES256, DER).
+        /// userVerified: Kennzeichen UV setzen (die Website hat die Nutzerprüfung nicht mit "discouraged" abgelehnt)
         /// </summary>
         [JsonRpcMethod]
-        public PasskeyAssertionResult PasskeyGetAssertion(string uuid, string dbFileName, string rpId, string clientDataHashB64Url)
+        public PasskeyAssertionResult PasskeyGetAssertion(string uuid, string dbFileName, string rpId, string clientDataHashB64Url, bool userVerified)
         {
             if (!EnsureDBisOpen()) return new PasskeyAssertionResult { status = "error" };
             PwDatabase db = SelectDatabase(dbFileName);
@@ -223,7 +226,7 @@ namespace KeePassFerry
 
             bool be = entry.Strings.ReadSafe(FieldFlagBe) != "0";
             bool bs = be && entry.Strings.ReadSafe(FieldFlagBs) != "0";
-            byte flags = (byte)(0x01 | 0x04 | (be ? 0x08 : 0) | (bs ? 0x10 : 0)); // UP|UV|BE|BS
+            byte flags = (byte)(0x01 | (userVerified ? 0x04 : 0) | (be ? 0x08 : 0) | (bs ? 0x10 : 0)); // UP|UV|BE|BS
             byte[] authData = PasskeyCrypto.BuildAuthData(rpId, flags, null, null);
 
             byte[] signature;
