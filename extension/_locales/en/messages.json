@@ -1148,7 +1148,7 @@
     "description": "KeePassFerry"
   },
   "ferry_setting_clearClipboard_hint": {
-    "message": "Applies to passwords and protected fields. The clipboard is only cleared if it still contains the same value. For this, the browser asks once for permission to read the clipboard. KeePassFerry cannot clear the Windows clipboard history (Win+V).",
+    "message": "Applies to passwords and protected fields. The clipboard is only cleared if it still contains the same value. This requires permission to read the clipboard. If it has not been granted yet, the browser asks for it once when you choose a time. KeePassFerry cannot clear the Windows clipboard history (Win+V).",
     "description": "KeePassFerry"
   },
   "ferry_clear_clipboard_never": {

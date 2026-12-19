@@ -1148,7 +1148,7 @@
         "description": "KeePassFerry"
     },
     "ferry_setting_clearClipboard_hint": {
-        "message": "Gilt für Passwörter und geschützte Felder. Gelöscht wird nur, wenn noch derselbe Wert in der Zwischenablage steht. Dafür fragt der Browser einmal nach der Erlaubnis, die Zwischenablage zu lesen. Den Windows-Zwischenablageverlauf (Win+V) kann KeePassFerry nicht leeren.",
+        "message": "Gilt für Passwörter und geschützte Felder. Gelöscht wird nur, wenn noch derselbe Wert in der Zwischenablage steht. Dafür braucht KeePassFerry die Erlaubnis, die Zwischenablage zu lesen. Ist sie noch nicht erteilt, fragt der Browser beim Auswählen einer Zeit einmalig danach. Den Windows-Zwischenablageverlauf (Win+V) kann KeePassFerry nicht leeren.",
         "description": "KeePassFerry"
     },
     "ferry_clear_clipboard_never": {
