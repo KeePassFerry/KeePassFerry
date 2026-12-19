@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.IO;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace KeePassFerry.Tests
@@ -44,6 +45,44 @@ namespace KeePassFerry.Tests
             finally
             {
                 NativeHostRegistration.AllowDevExtension = false;
+            }
+        }
+
+        [TestMethod]
+        public void ReplacedHost_OnlyTheNameGivenBySetup()
+        {
+            const string host = @"C:\KeePass\Plugins\KeePassFerry\KeePassFerryHost.exe";
+            Assert.IsTrue(HostProcessInfo.IsReplacedHost(host + ".20261219152429.old", host));
+            foreach (string other in new[] { host, host + ".old", host + ".2026.old", host + ".20261219152429.old.exe",
+                host + @".20261219152429.old\x.exe", @"C:\Temp\KeePassFerryHost.exe.20261219152429.old", null })
+                Assert.IsFalse(HostProcessInfo.IsReplacedHost(other, host), other);
+        }
+
+        // Wie beim Update aus einem anderen Windows-Konto: Programm läuft, seine Datei wird umbenannt
+        [TestMethod]
+        public void ReplacedHost_RunningProcessIsRecognizedAndEnded()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "KeePassFerryTest-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            string host = Path.Combine(dir, "KeePassFerryHost.exe");
+            string old = host + ".20261219152429.old";
+            File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), host);
+            using (Process child = Process.Start(new ProcessStartInfo(host, "-n 30 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true }))
+            {
+                try
+                {
+                    File.Move(host, old);
+                    string running = HostProcessInfo.ImagePathOf(child.Handle);
+                    Assert.IsTrue(HostProcessInfo.IsReplacedHost(running, Path.Combine(Path.GetDirectoryName(running), "KeePassFerryHost.exe")), running);
+                    Assert.IsTrue(HostProcessInfo.Terminate((uint)child.Id));
+                    Assert.IsTrue(child.WaitForExit(5000));
+                }
+                finally
+                {
+                    if (!child.HasExited) child.Kill();
+                    File.Delete(old);
+                    Directory.Delete(dir);
+                }
             }
         }
 

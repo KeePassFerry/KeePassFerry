@@ -120,6 +120,7 @@ namespace KeePassFerryHost
                 lock (PipeLock) _pipe = pipe;
                 announcedDisconnected = false;
                 SendStatus("connected");
+                DateTime connectedAt = DateTime.UtcNow;
 
                 try
                 {
@@ -135,6 +136,8 @@ namespace KeePassFerryHost
                 pipe.Dispose();
                 SendStatus("disconnected");
                 announcedDisconnected = true;
+                // Vom Plugin abgewiesen: nicht ohne Pause erneut verbinden
+                if (DateTime.UtcNow - connectedAt < TimeSpan.FromSeconds(1)) Thread.Sleep(1000);
             }
         }
 

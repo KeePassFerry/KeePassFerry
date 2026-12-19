@@ -20,6 +20,17 @@ namespace KeePassFerry.Tests
         }
 
         [TestMethod]
+        public void RestartPending_OnlyForNewerVersionOnDisk()
+        {
+            Assert.AreEqual("1.0.54", FerryRestart.Pending("1.0.54", "1.0.53"));
+            Assert.AreEqual("1.0.100", FerryRestart.Pending("1.0.100", "1.0.99"));
+            foreach (string same in new[] { "1.0.53", "1.0.52", "", null, "x" })
+                Assert.AreEqual("", FerryRestart.Pending(same, "1.0.53"), same);
+            // Laufendes Plugin und Datei stammen aus demselben Build
+            Assert.AreEqual("", FerryRestart.PendingVersion());
+        }
+
+        [TestMethod]
         public void ParseSums_ReadsPluginVersionAndChecksum()
         {
             FerryUpdater.Release r = Parse("AA11  KeePassFerry-Setup.exe\nAA11  KeePassFerry-Setup-1.0.53.exe\nBB  KeePassFerry-Extension-1.0.54.zip\n");

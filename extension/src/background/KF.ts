@@ -1260,6 +1260,10 @@ class Ferry {
                 this.allOpenedListeners.forEach(listener => listener());
                 refresh = true;
                 break;
+            case "15":
+                FerryLog.info("A newer plugin version is installed; KeePass needs a restart.");
+                this.rpc.pluginClient.refreshPluginNotice();
+                break;
             default:
                 FerryLog.error("Invalid signal received by FerryListener (" + sig + ")");
                 break;

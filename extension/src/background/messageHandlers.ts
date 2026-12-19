@@ -75,6 +75,13 @@ export async function startPluginUpdate(): Promise<string> {
     return result;
 }
 
+// "KeePass neu starten" (Popup-Hinweis, Einstellungen)
+export async function restartKeePass(): Promise<string> {
+    const result = await ferry.rpc.restartKeePass().catch(() => null);
+    diag("hintergrund", "keepass neu starten", { ergebnis: result });
+    return result;
+}
+
 export async function browserPopupMessageHandler(this: chrome.runtime.Port, msg: AddonMessage) {
     if (msg.mutation) {
         ferry.store.onRemoteMessage(this, msg.mutation);
@@ -90,6 +97,10 @@ export async function browserPopupMessageHandler(this: chrome.runtime.Port, msg:
     if (msg.startPluginUpdate) {
         const result = await startPluginUpdate();
         this.postMessage({ pluginUpdateResult: result } as AddonMessage);
+        return;
+    }
+    if (msg.restartKeePass) {
+        this.postMessage({ keePassRestartResult: await restartKeePass() } as AddonMessage);
         return;
     }
     if (msg.action === Action.CreateEntry || msg.action === Action.UpdateEntry) {

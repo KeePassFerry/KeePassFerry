@@ -21,6 +21,7 @@ type Status = {
     databases: string[];
     pluginVersion?: string;
     pluginOutdated?: boolean;
+    restartNeeded?: boolean;
     optionsDialog?: boolean;
     diagFolder?: boolean;
 };
@@ -160,6 +161,10 @@ async function refreshStatus() {
         tone = "warn";
         t = $STR("ferry_plugin_update_title");
         d = $STR("ferry_plugin_update_message");
+    } else if (s.connected && s.restartNeeded) {
+        tone = "warn";
+        t = $STR("ferry_plugin_restart_title");
+        d = restartProblem || $STR("ferry_plugin_restart_message");
     } else if (s.connected && s.databases.length > 0) {
         tone = "ok";
         t = $STR("ferry_status_connected");
@@ -198,6 +203,8 @@ async function refreshStatus() {
     if (diagFolderRow) diagFolderRow.hidden = !s?.diagFolder;
     const update = document.getElementById("ferryPluginUpdate");
     if (update) update.hidden = !(s?.connected && s?.pluginOutdated);
+    const restart = document.getElementById("ferryKeePassRestart");
+    if (restart) restart.hidden = !(s?.connected && s?.restartNeeded);
     dot.className = "status-dot " + tone;
     title.textContent = t;
     detail.textContent = d;
@@ -217,6 +224,23 @@ function setupPluginUpdate() {
         // Abgebrochen oder fehlgeschlagen: gleich wieder klickbar; sonst läuft das Setup und KeePass startet neu
         if (result !== "started") done();
         else setTimeout(done, 60000);
+    });
+}
+
+// "KeePass neu starten" neben dem Hinweis, dass das neue Plugin schon installiert ist (wie im Popup)
+let restartProblem = "";
+function setupKeePassRestart() {
+    const button = document.getElementById("ferryKeePassRestart") as HTMLButtonElement;
+    button?.addEventListener("click", async () => {
+        button.disabled = true;
+        button.classList.add("busy");
+        const result = await chrome.runtime.sendMessage({ keepassferry: "restartKeePass" }).catch(() => null);
+        restartProblem = result === "started" ? "" : $STR(result === "busy" ? "ferry_plugin_restart_busy" : "ferry_plugin_restart_failed");
+        setTimeout(() => {
+            button.disabled = false;
+            button.classList.remove("busy");
+        }, result === "started" ? 15000 : 0);
+        refreshStatus();
     });
 }
 
@@ -277,6 +301,7 @@ setupTheme();
 setupClipboardPermission();
 setupResetPairing();
 setupPluginUpdate();
+setupKeePassRestart();
 setupNav();
 // Version neben dem Namen (Issue #38)
 const versionLabel = document.getElementById("ferryVersion");

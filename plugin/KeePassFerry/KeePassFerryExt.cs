@@ -167,6 +167,9 @@ Technical detail: " + ex.Message);
                 _registrationTimer = new System.Windows.Forms.Timer { Interval = 15 * 60 * 1000 };
                 _registrationTimer.Tick += delegate { EnsureHostRegistration(); };
                 _registrationTimer.Start();
+                _restartTimer = new System.Windows.Forms.Timer { Interval = 60 * 1000 };
+                _restartTimer.Tick += delegate { CheckRestartPending(); };
+                _restartTimer.Start();
                 if (logger != null) logger.WriteLine("RPC server started.");
 
                 // Reste geöffneter Anhang-Kopien (z. B. nach einem Absturz)
@@ -197,6 +200,19 @@ Technical detail: " + ex.Message);
         }
 
         private System.Windows.Forms.Timer _registrationTimer;
+
+        // Jede Minute: Hat ein anderes Windows-Konto das Plugin aktualisiert? Einmal je Version an die Erweiterung melden
+        private System.Windows.Forms.Timer _restartTimer;
+        private string _reportedRestartVersion = "";
+
+        private void CheckRestartPending()
+        {
+            string pending = FerryRestart.PendingVersion();
+            if (pending == "" || pending == _reportedRestartVersion) return;
+            _reportedRestartVersion = pending;
+            FerryUpdater.Log("neustart nötig für " + pending);
+            SignalAllManagedRPCClients(Signal.RESTART_PENDING);
+        }
 
         // Passwortprüfung bei "Have I Been Pwned" (nur wenn eingeschaltet)
         internal HibpChecker Hibp { get; private set; }
@@ -543,6 +559,7 @@ Technical detail: " + ex.Message);
         {
             terminating = true;
             if (_registrationTimer != null) _registrationTimer.Dispose();
+            if (_restartTimer != null) _restartTimer.Dispose();
             if (Hibp != null) Hibp.Dispose();
             FerryTempFiles.CleanUp();
             UnlockStatus.Disconnect();

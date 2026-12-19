@@ -13,7 +13,7 @@ import { ferry } from "./KF";
 import { FerryURL } from "../common/FerryURL";
 import { hostInDomains, relatedDomains } from "../common/relatedDomains";
 import { FIND_WITHOUT_SECRETS_FEATURE, omitSecrets } from "../common/secrets";
-import { UNLOCK_STATUS_FEATURE, pluginUpdateParams } from "../common/FeatureFlags";
+import { RESTART_FEATURE, UNLOCK_STATUS_FEATURE, pluginUpdateParams } from "../common/FeatureFlags";
 
 /*
 jsonrpcClient provides a JSON-RPC client and method proxies for
@@ -233,6 +233,24 @@ export class jsonrpcClient {
         // KeePass darf nach vorne: sonst erscheint die Windows-Abfrage (UAC) für das Setup nur in der Taskleiste
         this.pluginClient.allowKeePassForeground();
         const responses = await this.pluginClient.request([sessionManager], "StartPluginUpdate", pluginUpdateParams(sessionManager.features()));
+        return responses?.[0]?.resultWrapper?.result ?? null;
+    }
+
+    // Schon installierte neuere Plugin-Version, die erst nach einem Neustart von KeePass läuft, sonst ""
+    async getRestartPendingVersion(): Promise<string> {
+        const sessionManager = this.pluginClient.getUpdateSessionManager();
+        if (!sessionManager || !(sessionManager.features() ?? []).includes(RESTART_FEATURE)) return "";
+        const responses = await this.pluginClient.request([sessionManager], "GetRestartPendingVersion", []);
+        return responses?.[0]?.resultWrapper?.result ?? "";
+    }
+
+    // KeePass neu starten: "started", "busy" (Fenster mit möglichen Eingaben offen), "uptodate", "failed" oder null
+    async restartKeePass(): Promise<string> {
+        const sessionManager = this.pluginClient.getUpdateSessionManager();
+        if (!sessionManager) return null;
+        // KeePass darf nach vorne: es fragt beim Beenden nach ungespeicherten Änderungen
+        this.pluginClient.allowKeePassForeground();
+        const responses = await this.pluginClient.request([sessionManager], "RestartKeePass", []);
         return responses?.[0]?.resultWrapper?.result ?? null;
     }
 

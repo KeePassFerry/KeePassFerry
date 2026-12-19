@@ -11,6 +11,8 @@ English · [Deutsch](#deutsch)
 - After cancelling a passkey sign-in, the icons in the sign-in fields are refreshed. On PayPal the one in the user name field was missing until you switched tabs.
 - Sign-in forms with another text field before the user name (e.g. a selection list on eltern.kitaplus.de): the user name now goes into the recognised user name field. Before, only the password was filled in.
 - Sign-in to the learning platform ANTON (anton.app): its sign-in field is an editable text area instead of an input field. KeePassFerry now shows its icon there and fills in the entry you choose: the user name or, for entries without one, the password (sign-in code).
+- Several Windows accounts on one computer: if KeePassFerry was updated in another account while KeePass was running here, KeePass keeps using the old version until it is restarted. The extension now detects this, shows a notice with the orange dot and offers "Restart KeePass". KeePass asks about unsaved changes first. This applies to updates installed after this version.
+- After such an update, the browser connects again once KeePass has been restarted. Previously the extension reported "KeePass is not running" until the browser was restarted.
 
 ## 1.0.53 – 2026-12-18
 
@@ -920,6 +922,8 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 - Nach dem Abbrechen einer Passkey-Anmeldung werden die Symbole in den Anmeldefeldern aktualisiert. Bei PayPal fehlte das im Benutzerfeld, bis man den Tab gewechselt hat.
 - Anmeldeformulare mit einem weiteren Textfeld vor dem Benutzernamen (z. B. einer Auswahlliste auf eltern.kitaplus.de): Der Benutzername kommt jetzt in das erkannte Benutzerfeld. Bisher wurde nur das Passwort ausgefüllt.
 - Anmeldung bei der Lernplattform ANTON (anton.app): Das Anmeldefeld ist dort ein bearbeitbarer Textbereich statt eines Eingabefelds. KeePassFerry zeigt dort jetzt sein Symbol und trägt den gewählten Eintrag ein: den Benutzernamen oder, bei Einträgen ohne Benutzernamen, das Passwort (Anmelde-Code).
+- Mehrere Windows-Konten auf einem Computer: Wurde KeePassFerry in einem anderen Konto aktualisiert, während KeePass hier lief, arbeitet KeePass bis zum Neustart mit der alten Version weiter. Die Erweiterung erkennt das jetzt, zeigt einen Hinweis mit dem orangen Punkt und bietet „KeePass neu starten“ an. KeePass fragt vorher nach ungespeicherten Änderungen. Das gilt für Updates, die nach dieser Version installiert werden.
+- Nach einem solchen Update verbindet sich der Browser wieder, sobald KeePass neu gestartet wurde. Bisher meldete die Erweiterung „KeePass läuft nicht“, bis man den Browser neu startete.
 
 ## 1.0.53 – 18.12.2026
 

@@ -10,7 +10,7 @@ import { issuePanelToken } from "./panelTokens";
 import { queryPageFields, fillPageField } from "./pageFields";
 import {
     ENTRY_RECYCLE_FEATURE, FIELD_PROTECTION_FEATURE, HIBP_CHECK_FEATURE, HIBP_LEAKS_FEATURE, EXPIRY_FEATURE,
-    DIAG_FOLDER_FEATURE, OPTIONS_DIALOG_FEATURE, pluginUpdateAvailable, pluginVersionFrom
+    DIAG_FOLDER_FEATURE, OPTIONS_DIALOG_FEATURE, pluginVersionFrom
 } from "../common/FeatureFlags";
 import { markNewsSeen } from "../common/whatsNew";
 import { isFirefox } from "webext-detect";
@@ -25,7 +25,7 @@ import { NetworkAuth, onNetworkRequestCompleted, onNetworkRequestFailed } from "
 import { pageStateOf } from "./pageState";
 import { appleChangePasswordUrl, changePasswordUrl } from "./changePassword";
 import { forgetExpiryNotice } from "./expiryNotice";
-import { discardSubmission, startPluginUpdate, updatePasswordDirectly } from "./messageHandlers";
+import { discardSubmission, restartKeePass, startPluginUpdate, updatePasswordDirectly } from "./messageHandlers";
 import { WELCOME_PAGE } from "../common/pluginDownload";
 import { copyStringToClipboard } from "../common/copyStringToClipboard";
 import { checkSubmissionBeforeSave } from "./submissions";
@@ -328,6 +328,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case "startPluginUpdate":
             work = startPluginUpdate();
             break;
+        case "restartKeePass":
+            work = restartKeePass();
+            break;
         case "connectionStatus":
             work = ferry.rpc.pluginClient.nativeSessionManager.status().then(s => {
                 const features = ferry.rpc.pluginClient.nativeSessionManager.features();
@@ -337,7 +340,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
                     ...s,
                     databases: ferry.store.state.KeePassDatabases.map(db => db.name || db.fileName),
                     pluginVersion: s.connected ? pluginVersionFrom(features) : null,
-                    pluginOutdated: s.connected ? pluginUpdateAvailable(features) : false,
+                    pluginOutdated: s.connected && ferry.rpc.pluginClient.pluginNotice() === "update",
+                    restartNeeded: s.connected && ferry.rpc.pluginClient.pluginNotice() === "restart",
                     fieldProtection: usable && (features ?? []).includes(FIELD_PROTECTION_FEATURE),
                     entryRecycle: usable && (features ?? []).includes(ENTRY_RECYCLE_FEATURE),
                     hibpCheck: usable && (features ?? []).includes(HIBP_CHECK_FEATURE),

@@ -1917,6 +1917,26 @@
     "message": "ZIP file on GitHub",
     "description": "KeePassFerry"
   },
+  "ferry_plugin_restart_title": {
+    "message": "Restart KeePass",
+    "description": "KeePassFerry"
+  },
+  "ferry_plugin_restart_message": {
+    "message": "A new version of KeePassFerry is already installed on this computer. Restart KeePass to use it. You will then need to unlock your database again.",
+    "description": "KeePassFerry"
+  },
+  "ferry_plugin_restart_button": {
+    "message": "Restart KeePass",
+    "description": "KeePassFerry"
+  },
+  "ferry_plugin_restart_busy": {
+    "message": "A window is still open in KeePass. Close it and try again.",
+    "description": "KeePassFerry"
+  },
+  "ferry_plugin_restart_failed": {
+    "message": "KeePass could not be restarted. Close KeePass with \"File → Exit\" and open it again.",
+    "description": "KeePassFerry"
+  },
   "ferry_plugin_update_title": {
     "message": "New version for KeePass available",
     "description": "KeePassFerry"

@@ -23,6 +23,9 @@ export interface AddonMessage {
     frameId?: number;
     // Hinweis "Plugin veraltet": Update über das Plugin starten (Setup laden und ausführen)
     startPluginUpdate?: boolean;
+    restartKeePass?: boolean;
+    // Antwort darauf: "started", "busy", "uptodate", "failed" oder null
+    keePassRestartResult?: string;
     // Antwort an das Popup: Ergebnis von "Jetzt aktualisieren" (Spinner im Knopf beenden)
     pluginUpdateResult?: string;
     addNotification?: FerryNotification;

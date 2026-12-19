@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace KeePassFerry
 {
@@ -41,6 +42,35 @@ namespace KeePassFerry
         {
             get { return OriginFromArguments(Arguments); }
         }
+
+        /// <summary>
+        /// Laufender Host, dessen Datei das Setup durch eine neue Version ersetzt hat: Es benennt Dateien in Gebrauch in
+        /// "KeePassFerryHost.exe.JJJJMMTThhmmss.old" um (MoveAsideFilesInUse), und Windows meldet den neuen Namen
+        /// </summary>
+        internal static bool IsReplacedHost(string actual, string host)
+        {
+            return actual != null && host != null && actual.StartsWith(host, StringComparison.OrdinalIgnoreCase) &&
+                Regex.IsMatch(actual.Substring(host.Length), @"\A\.[0-9]{14}\.old\z", RegexOptions.IgnoreCase);
+        }
+
+        internal static bool Terminate(uint pid)
+        {
+            IntPtr process = OpenProcess(ProcessTerminate, false, pid);
+            if (process == IntPtr.Zero) return false;
+            try
+            {
+                return TerminateProcess(process, 0);
+            }
+            finally
+            {
+                CloseHandle(process);
+            }
+        }
+
+        private const uint ProcessTerminate = 0x0001;
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool TerminateProcess(IntPtr process, uint exitCode);
 
         internal static string OriginFromArguments(string[] args)
         {
@@ -184,7 +214,7 @@ namespace KeePassFerry
             return parentStart <= childStart;
         }
 
-        private static string ImagePathOf(IntPtr process)
+        internal static string ImagePathOf(IntPtr process)
         {
             var sb = new StringBuilder(1024);
             uint size = (uint)sb.Capacity;

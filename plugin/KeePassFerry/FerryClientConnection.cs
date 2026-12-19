@@ -78,7 +78,11 @@ namespace KeePassFerry
             "KEEPASSFERRY_UNLOCK_STATUS",
 
             // KeePassFerry: lädt beim Update genau die Version, die die Erweiterung nennt (StartPluginUpdate)
-            "KEEPASSFERRY_UPDATE_TO_VERSION"
+            "KEEPASSFERRY_UPDATE_TO_VERSION",
+
+            // KeePassFerry: neue Version ist installiert, KeePass muss neu starten (GetRestartPendingVersion, RestartKeePass,
+            // Signal RESTART_PENDING)
+            "KEEPASSFERRY_RESTART"
         };
 
         // Zusätzlich die Produktversion des Plugins ("KEEPASSFERRY_VERSION_1.2.3"): Die Erweiterung erkennt daran ein

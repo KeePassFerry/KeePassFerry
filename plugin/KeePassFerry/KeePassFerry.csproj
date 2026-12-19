@@ -183,6 +183,7 @@
     <Compile Include="FerryText.cs" />
     <Compile Include="FerryForeground.cs" />
     <Compile Include="KeeLiveSyncStatus.cs" />
+    <Compile Include="FerryRestart.cs" />
     <Compile Include="FerryUpdater.cs" />
     <Compile Include="PrereleaseExtension.cs" />
     <Compile Include="HibpStatus.cs" />

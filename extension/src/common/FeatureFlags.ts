@@ -76,6 +76,21 @@ export function pluginUpdateAvailable(features: string[]): boolean {
     return !pluginVersionAtLeast(features, RECOMMENDED_PLUGIN_VERSION);
 }
 
+// Plugin meldet, dass eine neuere Version schon installiert ist (z. B. in einem anderen Windows-Konto), und startet KeePass
+// auf Wunsch neu (GetRestartPendingVersion, RestartKeePass, Signal 15)
+export const RESTART_FEATURE = "KEEPASSFERRY_RESTART";
+
+// Name des Hinweises "KeePass neu starten" im Popup
+export const PLUGIN_RESTART_NOTICE = "keepassferry-plugin-restart";
+
+// Hinweis zum Plugin. installed: schon installierte neuere Version, die erst nach einem Neustart von KeePass läuft;
+// reicht sie dieser Erweiterung nicht, ist trotzdem ein Update nötig
+export function pluginNotice(features: string[], installed: string): "restart" | "update" | null {
+    const enough = !!installed && pluginVersionAtLeast(["KEEPASSFERRY_VERSION_" + installed], RECOMMENDED_PLUGIN_VERSION);
+    if (pluginUpdateAvailable(features) && !enough) return "update";
+    return installed ? "restart" : null;
+}
+
 // Parameter für StartPluginUpdate: die benötigte Version; Plugins bis 1.0.52 kennen den Parameter nicht und laden die
 // neueste freigegebene Version
 export function pluginUpdateParams(features: string[]): string[] {
