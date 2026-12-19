@@ -58,6 +58,11 @@ function pageDomainOf(url: string): { host: string; domain: string } {
     }
 }
 
+// Kommt die Verbindung laut Browser von einer Seite der Erweiterung in diesem Ordner? Den Namen wählt der Absender selbst
+function isExtensionPage(sender: chrome.runtime.MessageSender | undefined, folder: string): boolean {
+    return !!sender?.url?.startsWith(chrome.runtime.getURL(folder));
+}
+
 class Ferry {
     tabStates: Map<number, TabState>;
     persistentTabStates: Map<number, PersistentTabState>;
@@ -151,8 +156,8 @@ class Ferry {
             if (name.startsWith("iframe")) {
                 // "iframe_<Frame>_<Schlüssel>": ohne gültigen Schlüssel für diesen Tab keine Daten (panelTokens.ts)
                 const [, frame, token] = name.split("_");
-                if (!p.sender?.tab || !takePanelToken(token, p.sender.tab.id)) {
-                    FerryLog.warn("Panel ohne gültigen Schlüssel abgewiesen");
+                if (!p.sender?.tab || !isExtensionPage(p.sender, "dist/panels/") || !takePanelToken(token, p.sender.tab.id)) {
+                    FerryLog.warn("Panel ohne gültigen Schlüssel oder von einer fremden Seite abgewiesen");
                     p.disconnect();
                     return;
                 }
@@ -161,6 +166,11 @@ class Ferry {
             }
             switch (name) {
                 case "browserPopup": {
+                    if (!isExtensionPage(p.sender, "dist/popup/")) {
+                        FerryLog.warn("Popup-Verbindung von einer fremden Seite abgewiesen");
+                        p.disconnect();
+                        return;
+                    }
                     const popupStart = Date.now();
                     clearTimeout(this.currentSearchTermTimer);
                     p.onMessage.addListener(browserPopupMessageHandler.bind(p));

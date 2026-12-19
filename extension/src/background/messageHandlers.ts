@@ -377,10 +377,6 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
         FerryLog.debug("In background script, received message from page script.");
     }
 
-    if (msg.mutation) {
-        ferry.store.onRemoteMessage(this, msg.mutation);
-    }
-
     if (msg.fieldHints) {
         this.postMessage({ fieldHintsResult: await entryFieldHints(confirmedPageUrl(this.sender.url, msg.fieldHints.uri)) } as AddonMessage);
     }
