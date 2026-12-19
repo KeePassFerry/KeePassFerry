@@ -42,6 +42,8 @@ export const DIAG_FOLDER_FEATURE = "KEEPASSFERRY_DIAG_FOLDER";
 export const EXPIRY_FEATURE = "KEEPASSFERRY_EXPIRY";
 // Neuer Passkey-Eintrag in einer gewählten Gruppe (PasskeyCreateInGroup)
 export const PASSKEY_GROUP_FEATURE = "KEEPASSFERRY_PASSKEY_GROUP";
+// Ab dieser Plugin-Version nehmen die Passkey-Aufrufe userVerified an; ältere lehnen einen zusätzlichen Wert ab
+export const PASSKEY_USER_VERIFIED_PLUGIN_VERSION = "1.0.55";
 // Plugin meldet, ob KeeLiveSync noch Datenbanken öffnet (GetUnlockStatus, Signal 14)
 export const UNLOCK_STATUS_FEATURE = "KEEPASSFERRY_UNLOCK_STATUS";
 

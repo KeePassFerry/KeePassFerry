@@ -1,5 +1,8 @@
 using System;
 using System.Security.Cryptography;
+using Jayrock.Json;
+using Jayrock.Json.Conversion;
+using KeePassFerry.JsonRpc;
 using KeePassLib;
 using KeePassLib.Keys;
 using KeePassLib.Security;
@@ -32,10 +35,53 @@ namespace KeePassFerry.Tests
             Assert.AreEqual(0x01, withoutUv & 0x01, "UP");
         }
 
+        /// <summary>Erweiterungen bis 1.0.54 senden userVerified nicht: gilt als gesetzt, wie in deren Plugin</summary>
+        [TestMethod]
+        [DataRow("", true)]
+        [DataRow(",true", true)]
+        [DataRow(",false", false)]
+        public void GetAssertion_OverJsonRpc_WithAndWithoutUserVerified(string lastArgument, bool uv)
+        {
+            PwDatabase db = Db();
+            PwEntry e = PasskeyEntry(db, "example.com");
+            var service = new FerryService(new BrowserPlaceholderTests.DatabaseHost(db), new string[0], null);
+
+            JsonObject response = Call(service, "PasskeyGetAssertion",
+                "\"" + e.Uuid.ToHexString() + "\",\"\",\"example.com\",\"" + B64Url(new byte[32]) + "\"" + lastArgument);
+
+            Assert.IsNull(response["error"], "" + response["error"]);
+            var result = (JsonObject)response["result"];
+            Assert.AreEqual("ok", result["status"]);
+            Assert.AreEqual(uv ? 0x04 : 0, FlagsOf((string)result["authenticatorData"]) & 0x04);
+        }
+
+        /// <summary>Anlegen ohne userVerified erreicht die Methode (hier: Datenbank unbekannt), zu wenige Pflichtwerte nicht</summary>
+        [TestMethod]
+        public void Create_OverJsonRpc_WithoutUserVerified()
+        {
+            var service = new FerryService(new BrowserPlaceholderTests.DatabaseHost(Db()), new string[0], null);
+            const string args = "\"{TITLE}\",\"Shop\",\"AAAA\",\"alice\",\"https://example.com\",\"\",\"\",false";
+
+            Assert.AreEqual("placeholder", ((JsonObject)Call(service, "PasskeyCreate", args)["result"])["status"]);
+            Assert.AreEqual("placeholder", ((JsonObject)Call(service, "PasskeyCreateInGroup", args + ",\"\"")["result"])["status"]);
+            Assert.IsNotNull(Call(service, "PasskeyCreateInGroup", args)["error"]);
+        }
+
+        private static JsonObject Call(FerryService service, string method, string args)
+        {
+            string response = new FerryJsonRpcDispatcher(service).Process("{\"id\":1,\"method\":\"" + method + "\",\"params\":[" + args + "]}", true);
+            return (JsonObject)JsonConvert.Import(response);
+        }
+
         private static byte FlagsOf(PasskeyAssertionResult r)
         {
             Assert.AreEqual("ok", r.status);
-            string s = r.authenticatorData.Replace('-', '+').Replace('_', '/');
+            return FlagsOf(r.authenticatorData);
+        }
+
+        private static byte FlagsOf(string authenticatorData)
+        {
+            string s = authenticatorData.Replace('-', '+').Replace('_', '/');
             s += new string('=', (4 - s.Length % 4) % 4);
             return Convert.FromBase64String(s)[32];
         }

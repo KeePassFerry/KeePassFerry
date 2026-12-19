@@ -13,7 +13,7 @@ import { ferry } from "./KF";
 import { FerryURL } from "../common/FerryURL";
 import { hostInDomains, relatedDomains } from "../common/relatedDomains";
 import { FIND_WITHOUT_SECRETS_FEATURE, omitSecrets } from "../common/secrets";
-import { RESTART_FEATURE, UNLOCK_STATUS_FEATURE, pluginUpdateParams } from "../common/FeatureFlags";
+import { PASSKEY_USER_VERIFIED_PLUGIN_VERSION, RESTART_FEATURE, UNLOCK_STATUS_FEATURE, pluginUpdateParams, pluginVersionAtLeast } from "../common/FeatureFlags";
 
 /*
 jsonrpcClient provides a JSON-RPC client and method proxies for
@@ -487,18 +487,23 @@ export class jsonrpcClient {
         return this.passkeyRpc("PasskeyFind", [rpId, allowCredentialIds ?? []]);
     }
 
-    // userVerified: Kennzeichen UV im Passkey setzen
+    // userVerified (Kennzeichen UV im Passkey setzen) als letzter Wert, sofern das Plugin ihn kennt; ältere setzen UV immer
+    private withUserVerified(params: any[], userVerified: boolean): any[] {
+        const features = this.pluginClient.nativeSessionManager.features();
+        return pluginVersionAtLeast(features, PASSKEY_USER_VERIFIED_PLUGIN_VERSION) ? [...params, userVerified] : params;
+    }
+
     passkeyCreate(rpId: string, rpName: string, userId: string, userName: string, origin: string, targetUuid: string, dbFileName: string, overwrite: boolean, userVerified: boolean) {
-        return this.passkeyRpc("PasskeyCreate", [rpId, rpName, userId, userName, origin, targetUuid, dbFileName, overwrite, userVerified]);
+        return this.passkeyRpc("PasskeyCreate", this.withUserVerified([rpId, rpName, userId, userName, origin, targetUuid, dbFileName, overwrite], userVerified));
     }
 
     // Plugin mit PASSKEY_GROUP_FEATURE: neuer Eintrag in der Gruppe groupUuid
     passkeyCreateInGroup(rpId: string, rpName: string, userId: string, userName: string, origin: string, targetUuid: string, dbFileName: string, overwrite: boolean, groupUuid: string, userVerified: boolean) {
-        return this.passkeyRpc("PasskeyCreateInGroup", [rpId, rpName, userId, userName, origin, targetUuid, dbFileName, overwrite, groupUuid, userVerified]);
+        return this.passkeyRpc("PasskeyCreateInGroup", this.withUserVerified([rpId, rpName, userId, userName, origin, targetUuid, dbFileName, overwrite, groupUuid], userVerified));
     }
 
     passkeyGetAssertion(uuid: string, dbFileName: string, rpId: string, clientDataHash: string, userVerified: boolean) {
-        return this.passkeyRpc("PasskeyGetAssertion", [uuid, dbFileName, rpId, clientDataHash, userVerified]);
+        return this.passkeyRpc("PasskeyGetAssertion", this.withUserVerified([uuid, dbFileName, rpId, clientDataHash], userVerified));
     }
 
     // Eigene Kopplung in KeePass entfernen; ältere Plugins kennen die Methode nicht. Höchstens 3 s warten

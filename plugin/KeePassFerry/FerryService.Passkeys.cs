@@ -111,7 +111,7 @@ namespace KeePassFerry
         /// </summary>
         [JsonRpcMethod]
         public PasskeyCreateResult PasskeyCreate(string rpId, string rpName, string userIdB64Url, string userName,
-            string origin, string targetUuid, string dbFileName, bool overwrite, bool userVerified)
+            string origin, string targetUuid, string dbFileName, bool overwrite, bool userVerified = true)
         {
             return CreatePasskey(rpId, rpName, userIdB64Url, userName, origin, targetUuid, dbFileName, overwrite, null, userVerified);
         }
@@ -122,7 +122,7 @@ namespace KeePassFerry
         /// </summary>
         [JsonRpcMethod]
         public PasskeyCreateResult PasskeyCreateInGroup(string rpId, string rpName, string userIdB64Url, string userName,
-            string origin, string targetUuid, string dbFileName, bool overwrite, string groupUuid, bool userVerified)
+            string origin, string targetUuid, string dbFileName, bool overwrite, string groupUuid, bool userVerified = true)
         {
             return CreatePasskey(rpId, rpName, userIdB64Url, userName, origin, targetUuid, dbFileName, overwrite, groupUuid, userVerified);
         }
@@ -214,7 +214,7 @@ namespace KeePassFerry
         /// userVerified: Kennzeichen UV setzen (die Website hat die Nutzerprüfung nicht mit "discouraged" abgelehnt)
         /// </summary>
         [JsonRpcMethod]
-        public PasskeyAssertionResult PasskeyGetAssertion(string uuid, string dbFileName, string rpId, string clientDataHashB64Url, bool userVerified)
+        public PasskeyAssertionResult PasskeyGetAssertion(string uuid, string dbFileName, string rpId, string clientDataHashB64Url, bool userVerified = true)
         {
             if (!EnsureDBisOpen()) return new PasskeyAssertionResult { status = "error" };
             PwDatabase db = SelectDatabase(dbFileName);
