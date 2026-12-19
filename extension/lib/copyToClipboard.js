@@ -100,7 +100,8 @@ function handleClipboardRead(sendResponse) {
   }
 }
 
-// KeePassFerry: Zwischenablage leeren (leerer Text), danach schließen
+// KeePassFerry: Zwischenablage leeren (leerer Text), danach schließen. Ohne Auswahl löst execCommand('copy') im
+// Hilfsdokument kein "copy" aus: erst einen Platzhaltertext auswählen und ihn beim Kopieren durch "" ersetzen
 function handleClipboardClear(sendResponse) {
   try {
     const onCopy = (e) => {
@@ -108,10 +109,13 @@ function handleClipboardClear(sendResponse) {
       e.preventDefault();
     };
     document.addEventListener('copy', onCopy, { once: true });
+    textEl.value = ' ';
+    textEl.select();
     sendResponse({ ok: document.execCommand('copy') });
   } catch (e) {
     sendResponse({ ok: false });
   } finally {
+    textEl.value = '';
     window.close();
   }
 }

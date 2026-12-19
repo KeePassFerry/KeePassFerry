@@ -72,11 +72,13 @@ async function mv3ClipboardWorkaround(value: string) {
 }
 
 // Es darf nur ein Hilfsdokument geben, und es schließt sich nach jeder Aufgabe selbst. Folgt die nächste sofort, ist das
-// alte noch offen und das Anlegen scheitert: kurz warten, bis es weg ist.
+// alte noch offen und das Anlegen scheitert: kurz warten, bis es weg ist. Ist es danach noch da (hängengeblieben),
+// schließen, sonst ginge kein Kopieren mehr.
 async function openClipboardDocument() {
     for (let i = 0; i < 20 && (await chrome.offscreen.hasDocument?.()); i++) {
         await new Promise(resolve => setTimeout(resolve, 50));
     }
+    if (await chrome.offscreen.hasDocument?.()) await chrome.offscreen.closeDocument().catch(() => undefined);
     await chrome.offscreen.createDocument({
         url: chrome.runtime.getURL("lib/copyToClipboard.html"),
         reasons: [chrome.offscreen.Reason.CLIPBOARD],
