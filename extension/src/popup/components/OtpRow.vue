@@ -16,12 +16,13 @@
         <button type="button" class="ferry-ib" :class="{ ok: copied }" :aria-label="$i18n('otp_copy_tip')" @click="copyCode">
             <tabler-check v-if="copied" class="ferry-ico" />
             <tabler-copy v-else class="ferry-ico" />
-            <v-tooltip location="top" activator="parent">{{ $i18n("otp_copy_tip") }}</v-tooltip>
+            <v-tooltip location="top" activator="parent">{{ $i18n("otp_copy_tip") }}<template v-if="clearNote()"><br />{{ clearNote() }}</template></v-tooltip>
         </button>
     </div>
 </template>
 
 <script lang="ts">
+import { clipboardClearNote } from "../../common/clipboardNote";
 import { copySecretToClipboard } from "../../common/copyStringToClipboard";
 import { tooltipDelay } from "../../common/Timings";
 import { pageFieldKinds, fillPageField } from "../pageFields";
@@ -65,6 +66,9 @@ export default {
         clearInterval(this.timer);
     },
     methods: {
+        clearNote: function (): string {
+            return clipboardClearNote();
+        },
         refresh: async function () {
             try {
                 const result = await chrome.runtime.sendMessage({

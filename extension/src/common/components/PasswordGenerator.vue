@@ -41,7 +41,7 @@
                             <tabler-eye v-else class="ferry-ico"/>
                         </v-btn>
                         <v-btn variant="text" icon size="small" :disabled="disabled" :color="copied ? 'success' : undefined" @click="copyOnly">
-                            <v-tooltip location="top" activator="parent">{{ $i18n("copy_value_to_clipboard") }}</v-tooltip>
+                            <v-tooltip location="top" activator="parent">{{ $i18n("copy_value_to_clipboard") }}<template v-if="clearNote()"><br />{{ clearNote() }}</template></v-tooltip>
                             <tabler-check v-if="copied" class="ferry-ico"/>
                             <tabler-copy v-else class="ferry-ico"/>
                         </v-btn>
@@ -96,6 +96,7 @@
 </template>
 
 <script lang="ts">
+import { clipboardClearNote } from "../clipboardNote";
 import { generatePassword, parsePasswordRules, passwordRulesForHost, readPageFieldRules, summarizeRules } from "../../common/passwordRules";
 import {
     ALL_SETS, MANUAL_DEFAULT, MAX_LENGTH, MIN_LENGTH, loadGeneratorSettings, manualPassword, poolSize, recommendedLength,
@@ -215,6 +216,9 @@ export default {
         this.saveSettings();
     },
     methods: {
+        clearNote: function (): string {
+            return clipboardClearNote();
+        },
         // Ausstehende Änderung speichern; eine leere Auswahl bleibt ungespeichert
         saveSettings: function () {
             if (saveTimer === null) return;

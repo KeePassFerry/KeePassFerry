@@ -1187,6 +1187,22 @@
     "message": "After 5 minutes",
     "description": "KeePassFerry"
   },
+  "ferry_clipboard_note_30s": {
+    "message": "Automatically cleared from the clipboard after 30 seconds.",
+    "description": "KeePassFerry"
+  },
+  "ferry_clipboard_note_1m": {
+    "message": "Automatically cleared from the clipboard after 1 minute.",
+    "description": "KeePassFerry"
+  },
+  "ferry_clipboard_note_2m": {
+    "message": "Automatically cleared from the clipboard after 2 minutes.",
+    "description": "KeePassFerry"
+  },
+  "ferry_clipboard_note_5m": {
+    "message": "Automatically cleared from the clipboard after 5 minutes.",
+    "description": "KeePassFerry"
+  },
   "ferry_placeholder_field": {
     "message": "KeePass placeholders such as {REF:…} are not possible here. Enter them directly in KeePass.",
     "description": "KeePassFerry"

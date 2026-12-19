@@ -1187,6 +1187,22 @@
         "message": "Nach 5 Minuten",
         "description": "KeePassFerry"
     },
+    "ferry_clipboard_note_30s": {
+        "message": "Wird nach 30 Sekunden automatisch aus der Zwischenablage gelöscht.",
+        "description": "KeePassFerry"
+    },
+    "ferry_clipboard_note_1m": {
+        "message": "Wird nach 1 Minute automatisch aus der Zwischenablage gelöscht.",
+        "description": "KeePassFerry"
+    },
+    "ferry_clipboard_note_2m": {
+        "message": "Wird nach 2 Minuten automatisch aus der Zwischenablage gelöscht.",
+        "description": "KeePassFerry"
+    },
+    "ferry_clipboard_note_5m": {
+        "message": "Wird nach 5 Minuten automatisch aus der Zwischenablage gelöscht.",
+        "description": "KeePassFerry"
+    },
     "ferry_placeholder_field": {
         "message": "KeePass-Platzhalter wie {REF:…} sind hier nicht möglich. Trage sie direkt in KeePass ein.",
         "description": "KeePassFerry"

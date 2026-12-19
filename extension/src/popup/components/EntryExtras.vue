@@ -30,7 +30,7 @@
             <button type="button" class="ferry-ib" :class="{ ok: copied === f.name }" :aria-label="$i18n('copy_value_to_clipboard')" @click="copyField(f)">
                 <tabler-check v-if="copied === f.name" class="ferry-ico" />
                 <tabler-copy v-else class="ferry-ico" />
-                <v-tooltip location="start" activator="parent">{{ $i18n("copy_value_to_clipboard") }}</v-tooltip>
+                <v-tooltip location="start" activator="parent">{{ $i18n("copy_value_to_clipboard") }}<template v-if="f.isProtected && clearNote()"><br />{{ clearNote() }}</template></v-tooltip>
             </button>
         </div>
         <div v-for="a of attachments" :key="'a:' + a.name" class="ferry-row ferry-extra-row">
@@ -53,6 +53,7 @@
 import ExtraPreview from "./ExtraPreview.vue";
 import { mapState } from "pinia";
 import useStore from "../../store";
+import { clipboardClearNote } from "../../common/clipboardNote";
 import { copySecretToClipboard, copyStringToClipboard } from "../../common/copyStringToClipboard";
 import {
     canOpenExternally, formatSize, isImageName, loadAttachment, loadFieldValue, openAttachmentExternally, saveBlob
@@ -95,6 +96,9 @@ export default {
         this.load();
     },
     methods: {
+        clearNote: function (): string {
+            return clipboardClearNote();
+        },
         load: async function () {
             try {
                 const r = await chrome.runtime.sendMessage({ keepassferry: "getEntryExtras", uuid: this.uuid, dbFileName: this.dbFileName });

@@ -1,4 +1,5 @@
 import { iconNeedsLightTile } from "../common/iconTile";
+import { clipboardClearNote } from "../common/clipboardNote";
 import { copySecretToClipboard, copyStringToClipboard } from "../common/copyStringToClipboard";
 import { FerryLog } from "../common/Logger";
 import { Action } from "../common/Action";
@@ -174,7 +175,7 @@ export class MatchedLoginsPanel {
             entry = new Entry({ ...entry, fields: new Entry(raw).fields, secretsOmitted: false });
         }
         const ref = { uuid: entry.uuid, dbFileName: entry.database.fileName };
-        const rows: { icon: string; label: string; fill: () => void | Promise<void>; copy: () => Promise<void> }[] = [];
+        const rows: { icon: string; label: string; fill: () => void | Promise<void>; copy: () => Promise<void>; secret?: boolean }[] = [];
         const fillValue = (value: string) => () =>
             this.myPort.postMessage({ action: Action.FillPanelTarget, frameId: this.parentFrameId, fillValue: value, filledEntry: ref } as AddonMessage);
         // Im Hintergrund kopieren wie den Einmalcode: Die Liste schließt sich danach, das Kopieren darf nicht an ihrem
@@ -187,7 +188,7 @@ export class MatchedLoginsPanel {
         const user = Entry.getUsernameField(entry);
         const password = Entry.getPasswordField(entry);
         if (user?.value) rows.push({ icon: QUICK_ICON_USER, label: $STR("ferry_panel_username"), fill: fillValue(user.value), copy: copyValue(user.value) });
-        if (password?.value) rows.push({ icon: QUICK_ICON_KEY, label: $STR("ferry_panel_password"), fill: fillValue(password.value), copy: copyValue(password.value, true) });
+        if (password?.value) rows.push({ icon: QUICK_ICON_KEY, label: $STR("ferry_panel_password"), fill: fillValue(password.value), copy: copyValue(password.value, true), secret: true });
         // Einmalcode erst beim Klick aus KeePass holen (ändert sich alle 30 s)
         if (entry.hasOtp) {
             rows.push({
@@ -203,7 +204,7 @@ export class MatchedLoginsPanel {
         // Weitere Formularfelder des Eintrags (von KeePassFerry beim Speichern übernommen, z. B. E-Mail, Land)
         for (const f of entry.fields ?? []) {
             if (!f.value || f === user || f === password || f.type === "boolean" || f.type === "existing") continue;
-            rows.push({ icon: ICON_FIELD, label: f.name || $STR("ferry_panel_field"), fill: fillValue(f.value), copy: copyValue(f.value, f.type === "password") });
+            rows.push({ icon: ICON_FIELD, label: f.name || $STR("ferry_panel_field"), fill: fillValue(f.value), copy: copyValue(f.value, f.type === "password"), secret: f.type === "password" });
         }
         // Eigene Felder aus KeePass (Erweitert → Zeichenfolgen, z. B. PIN, Kundennummer); geschützte Werte erst beim Klick
         const extras = await Promise.race([
@@ -266,7 +267,7 @@ export class MatchedLoginsPanel {
 
         const items = document.createElement("ul");
         items.className = "ferry-actions";
-        const addRow = (icon: string, label: string, onClick: () => void | Promise<void>, copy?: () => Promise<void>) => {
+        const addRow = (icon: string, label: string, onClick: () => void | Promise<void>, copy?: () => Promise<void>, secret = false) => {
             const li = document.createElement("li");
             li.className = "ferry-action";
             li.tabIndex = 0;
@@ -276,7 +277,8 @@ export class MatchedLoginsPanel {
             text.textContent = label;
             li.append(svg, text);
             if (copy) {
-                const copyButton = this.quickButton(ICON_COPY, $STR("ferry_panel_copy"), copy);
+                const note = secret ? clipboardClearNote() : "";
+                const copyButton = this.quickButton(ICON_COPY, note ? $STR("ferry_panel_copy") + "\n" + note : $STR("ferry_panel_copy"), copy);
                 copyButton.classList.add("ferry-action-copy");
                 li.append(copyButton);
             }
@@ -290,7 +292,7 @@ export class MatchedLoginsPanel {
             items.append(li);
         };
         for (const r of rows) {
-            if (this.hasTarget) addRow(r.icon, r.label, r.fill, r.copy);
+            if (this.hasTarget) addRow(r.icon, r.label, r.fill, r.copy, r.secret);
             else addRow(r.icon, r.label, () => void r.copy());
         }
         // Eintrag in KeePass öffnen (Bearbeiten-Fenster von KeePass): dort, wo der Eintrag wirklich gepflegt wird
