@@ -28,7 +28,6 @@ namespace KeePassFerry.Forms
         private readonly ListView _clients;
         private readonly Button _unpair;
         private readonly Button _rename;
-        private readonly CheckBox _allowDevExtension;
         private readonly CheckBox _prerelease;
         private readonly CheckedListBox _hibpDbs;
         private readonly RadioButton _accuracyDomain;
@@ -211,14 +210,6 @@ namespace KeePassFerry.Forms
             addresses.Buttons(_rename, _unpair);
             addresses.Hint(FerryText.T("Nach dem Aufheben muss sich der Browser neu koppeln und den Prüfcode bestätigen.",
                 "After removing, the browser has to pair again and confirm the verification code."));
-            // Entpackt geladene Erweiterung hat in Chrome/Edge eine eigene ID; nur zum Testen
-            _allowDevExtension = addresses.CheckBox(FerryText.T(
-                "Testversion der Erweiterung zulassen (entpackt geladen, Chrome/Edge)",
-                "Allow the test version of the extension (loaded unpacked, Chrome/Edge)"));
-            _allowDevExtension.Checked = host.CustomConfig.GetBool(NativeHostRegistration.AllowDevExtensionConfigKey, false);
-            new ToolTip { AutoPopDelay = 20000 }.SetToolTip(_allowDevExtension, FerryText.T(
-                "Nur einschalten, wenn du eine Testversion ausprobierst. Auch sie muss sich koppeln und den Prüfcode in KeePass bestätigen lassen.",
-                "Only turn this on while you try a test version. It still has to pair and have the verification code confirmed in KeePass."));
 
             // Höhe nach dem längsten Reiter, dazu Kopfzeile der Reiter und Rand
             tabs.Height = Math.Max(Math.Max(general.Bottom, addresses.Bottom), updates.Bottom) + 34;
@@ -600,12 +591,6 @@ namespace KeePassFerry.Forms
             MatchAccuracySettings.Save(
                 _accuracyExact.Checked ? MatchAccuracyMethod.Exact : _accuracyHostname.Checked ? MatchAccuracyMethod.Hostname : MatchAccuracyMethod.Domain,
                 overrides);
-            if (_allowDevExtension.Checked != NativeHostRegistration.AllowDevExtension)
-            {
-                _host.CustomConfig.SetBool(NativeHostRegistration.AllowDevExtensionConfigKey, _allowDevExtension.Checked);
-                NativeHostRegistration.AllowDevExtension = _allowDevExtension.Checked;
-                NativeHostRegistration.Register();
-            }
             _host.MainWindow.Invoke((MethodInvoker)delegate { _host.MainWindow.SaveConfig(); });
             if (prereleaseChanged)
             {

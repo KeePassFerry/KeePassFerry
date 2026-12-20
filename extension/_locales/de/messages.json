@@ -912,7 +912,7 @@
         "description": "KeePassFerry settings"
     },
     "ferry_status_not_allowed_hint": {
-        "message": "KeePass akzeptiert nur die Erweiterung aus dem Store des Browsers. Installiere sie von dort oder lass diese hier in KeePass zu: Extras → KeePassFerry → Optionen … → Adressen und Browser → „Testversion der Erweiterung zulassen“.",
+        "message": "KeePass akzeptiert nur die Erweiterung aus dem Store des Browsers. Bitte installiere sie von dort.",
         "description": "KeePassFerry settings"
     },
     "ferry_status_no_host": {

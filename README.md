@@ -152,8 +152,9 @@ Releases are built by GitHub Actions when a tag `v*` is pushed (see `.github/wor
 
 For testing a release build of the extension: extract `KeePassFerry-Extension-<version>.zip`, open `edge://extensions`,
 enable developer mode and choose "Load unpacked". The unpacked extension has its own ID, which the plugin blocks by
-default: allow it in KeePass under Tools → KeePassFerry → Options … → Addresses and browsers → "Allow the test version
-of the extension". For everyday use, install the extension from the store.
+default. To allow it, close KeePass and add `<Item><Key>KeePassFerry.AllowDevExtension</Key><Value>true</Value></Item>`
+to the `<Custom>` section of `KeePass.config.xml`. For everyday use, install the extension from the store; for trying out
+new versions, use "KeePassFerry Prerelease" (see [TESTING.md](TESTING.md)).
 
 For manual testing without real accounts, `testsite/` contains a local test website (login, password change,
 multi-step login, two-factor setup and codes): `node testsite/server.mjs`, then open `http://127.0.0.1:8080/`
