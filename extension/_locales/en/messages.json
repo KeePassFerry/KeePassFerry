@@ -1985,6 +1985,10 @@
     "message": "The KeePassFerry plugin in KeePass is older than this extension. “Update now” downloads the setup and opens it. It asks before closing KeePass.",
     "description": "KeePassFerry"
   },
+  "ferry_plugin_update_smart_app_control": {
+    "message": "Smart App Control is enabled on this computer. Windows may therefore block the update.",
+    "description": "KeePassFerry"
+  },
   "ferry_plugin_update_offline": {
     "message": "The KeePassFerry plugin in KeePass is older than this extension. You can update it once KeePass is connected.",
     "description": "KeePassFerry"

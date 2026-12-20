@@ -44,6 +44,31 @@ namespace KeePassFerry
             }
         }
 
+        internal const string SmartAppControlFeature = "KEEPASSFERRY_SMART_APP_CONTROL";
+
+        /// <summary>Smart App Control (Windows 11) ist eingeschaltet: Windows kann nicht signierte Dateien blockieren</summary>
+        internal static bool SmartAppControl
+        {
+            get
+            {
+                try
+                {
+                    return IsSmartAppControlOn(Microsoft.Win32.Registry.GetValue(
+                        @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CI\Policy", "VerifiedAndReputablePolicyState", null));
+                }
+                catch (Exception)
+                {
+                    return false;
+                }
+            }
+        }
+
+        // 0 = aus, 1 = ein, 2 = Auswertung; fehlt auf älteren Windows-Versionen
+        internal static bool IsSmartAppControlOn(object state)
+        {
+            return state is int && (int)state == 1;
+        }
+
         internal const string ReleasesPage = "https://github.com/KeePassFerry/KeePassFerry/releases/latest";
         private const string SetupName = "KeePassFerry-Setup.exe";
         private const string SumsName = "SHA256SUMS.txt";

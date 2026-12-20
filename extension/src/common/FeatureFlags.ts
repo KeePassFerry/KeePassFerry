@@ -26,6 +26,9 @@ export function isOtherChannel(features: string[]): boolean {
     return (features ?? []).includes(PRERELEASE_CHANNEL_FEATURE) !== prerelease;
 }
 
+// Smart App Control (Windows 11) ist eingeschaltet: Zusatz im Update-Hinweis
+export const SMART_APP_CONTROL_FEATURE = "KEEPASSFERRY_SMART_APP_CONTROL";
+
 // Plugin kann den Schutz eigener Felder umschalten
 export const FIELD_PROTECTION_FEATURE = "KEEPASSFERRY_FIELD_PROTECTION";
 

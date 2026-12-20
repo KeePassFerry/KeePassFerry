@@ -20,6 +20,14 @@ namespace KeePassFerry.Tests
         }
 
         [TestMethod]
+        public void SmartAppControl_OnlyCountsWhenEnabled()
+        {
+            Assert.IsTrue(FerryUpdater.IsSmartAppControlOn(1));
+            foreach (object state in new object[] { null, 0, 2, "1" })
+                Assert.IsFalse(FerryUpdater.IsSmartAppControlOn(state));
+        }
+
+        [TestMethod]
         public void RestartPending_OnlyForNewerVersionOnDisk()
         {
             Assert.AreEqual("1.0.54", FerryRestart.Pending("1.0.54", "1.0.53"));

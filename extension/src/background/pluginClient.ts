@@ -2,7 +2,7 @@ import { NativeSessionManager } from "./NativeSession";
 import { SessionType } from "../common/SessionType";
 import { FerryLog } from "../common/Logger";
 import type { Button } from "../common/Button";
-import { FeatureFlags, PLUGIN_RESTART_NOTICE, PLUGIN_UPDATE_NOTICE, pluginNotice, pluginVersionFrom } from "../common/FeatureFlags";
+import { FeatureFlags, PLUGIN_RESTART_NOTICE, PLUGIN_UPDATE_NOTICE, SMART_APP_CONTROL_FEATURE, pluginNotice, pluginVersionFrom } from "../common/FeatureFlags";
 import { FerryNotification } from "../common/FerryNotification";
 import { utils } from "../common/utils";
 import BackgroundStore from "~/store/BackgroundStore";
@@ -223,8 +223,10 @@ export class pluginClient {
             notice === "restart"
                 ? { label: $STR("ferry_plugin_restart_button"), action: "restartKeePass" }
                 : { label: $STR("ferry_plugin_update_button"), action: "startPluginUpdate" };
-        const message = $STR(notice === "restart" ? "ferry_plugin_restart_message" : "ferry_plugin_update_message");
-        ferry.notifyUser(new FerryNotification(name, [button], utils.newGUID(), [message], "Medium"));
+        const messages = [$STR(notice === "restart" ? "ferry_plugin_restart_message" : "ferry_plugin_update_message")];
+        if (notice === "update" && (this.nativeSessionManager.features() ?? []).includes(SMART_APP_CONTROL_FEATURE))
+            messages.push($STR("ferry_plugin_update_smart_app_control"));
+        ferry.notifyUser(new FerryNotification(name, [button], utils.newGUID(), messages, "Medium"));
     }
 
     // Erstkopplung: Prüfcode anzeigen, Bestätigung erfolgt in KeePass

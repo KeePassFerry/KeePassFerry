@@ -99,6 +99,8 @@ namespace KeePassFerry
                 if (version != null) list.Add("KEEPASSFERRY_VERSION_" + version.InformationalVersion);
                 // Prerelease-Erweiterung gewählt: nur die Erweiterung "KeePassFerry Prerelease" verbindet sich, die normale bleibt stumm
                 if (FerryUpdater.Prerelease) list.Add(PrereleaseChannelFeature);
+                // Die Erweiterung ergänzt damit den Update-Hinweis
+                if (FerryUpdater.SmartAppControl) list.Add(FerryUpdater.SmartAppControlFeature);
                 return list.ToArray();
             }
         }
