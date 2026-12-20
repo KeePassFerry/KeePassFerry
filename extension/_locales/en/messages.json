@@ -2015,6 +2015,18 @@
   "ferry_news_1_0_53_3_text": {
     "message": "\"Recommended\" creates a secure password right away; under \"Custom\" you set length and characters yourself. The generator no longer uses profiles from KeePass and also works while KeePass is locked."
   },
+  "ferry_news_1_0_56_1_title": {
+    "message": "Website addresses read consistently"
+  },
+  "ferry_news_1_0_56_1_text": {
+    "message": "Finding, filling in and saving entries always uses the actual server of an address."
+  },
+  "ferry_news_1_0_56_2_title": {
+    "message": "Addresses with sign-in data"
+  },
+  "ferry_news_1_0_56_2_text": {
+    "message": "Entries with an address such as http://name:password@192.168.1.1/ are now also found when you open the page without the sign-in data."
+  },
   "ferry_news_1_0_55_1_title": {
     "message": "More protection against other sites",
     "description": "KeePassFerry"

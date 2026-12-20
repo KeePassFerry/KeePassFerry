@@ -2015,6 +2015,18 @@
     "ferry_news_1_0_53_3_text": {
         "message": "„Empfohlen“ erzeugt sofort ein sicheres Passwort, unter „Manuell“ bestimmst du Länge und Zeichen selbst. Der Generator verwendet keine Profile aus KeePass mehr und funktioniert auch, wenn KeePass gesperrt ist."
     },
+    "ferry_news_1_0_56_1_title": {
+        "message": "Website-Adressen einheitlich gelesen"
+    },
+    "ferry_news_1_0_56_1_text": {
+        "message": "Beim Suchen, Ausfüllen und Speichern zählt immer der tatsächliche Server einer Adresse."
+    },
+    "ferry_news_1_0_56_2_title": {
+        "message": "Adressen mit Anmeldedaten"
+    },
+    "ferry_news_1_0_56_2_text": {
+        "message": "Einträge mit einer Adresse wie http://name:passwort@192.168.1.1/ werden jetzt auch gefunden, wenn du die Seite ohne Anmeldedaten öffnest."
+    },
     "ferry_news_1_0_55_1_title": {
         "message": "Mehr Schutz vor fremden Seiten",
         "description": "KeePassFerry"

@@ -2,6 +2,12 @@
 
 English · [Deutsch](#deutsch)
 
+## 1.0.56 – 2026-12-20
+
+- Website addresses are read consistently when matching entries: finding, filling in and one-time codes always use the actual server of an address. A user name or password in front of the server is left out.
+- Entries whose saved address contains sign-in data (e.g. `http://name:password@192.168.1.1/`) are now also found when the page is opened without it, also with the matching method "Exact".
+- New entries no longer take over a user name or password from the page address.
+
 ## 1.0.55 – 2026-12-19
 
 - Security: values that come from the browser are no longer saved if they contain a KeePass placeholder such as `{REF:…}`. This applies to saving and updating logins, the edit window, added fields, two-factor keys, passkeys and new groups. Placeholders that are already in an entry stay and keep working, also when the entry is updated from the browser. In the edit window, the field shows a notice and "Next" or "Save" stays disabled until the placeholder is removed. Placeholders can still be entered in KeePass directly.
@@ -935,6 +941,12 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## 1.0.56 – 2026-12-20
+
+- Website-Adressen werden beim Zuordnen einheitlich gelesen: Beim Suchen, Ausfüllen und bei Einmalcodes zählt immer der tatsächliche Server einer Adresse. Ein Benutzername oder Passwort vor dem Server wird weggelassen.
+- Einträge, deren gespeicherte Adresse Anmeldedaten enthält (z. B. `http://name:passwort@192.168.1.1/`), werden jetzt auch gefunden, wenn die Seite ohne sie geöffnet wird, auch beim Abgleich „Exact“.
+- Neue Einträge übernehmen keinen Benutzernamen und kein Passwort mehr aus der Adresse der Seite.
 
 ## 1.0.55 – 2026-12-19
 
