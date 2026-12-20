@@ -104,7 +104,8 @@ namespace KeePassFerry.Tests
             CollectionAssert.AreEqual(Sha256(Encoding.UTF8.GetBytes("example.com")), Slice(authData, 0, 32), "rpIdHash");
             Assert.AreEqual(0x5D, authData[32], "UP|UV|BE|BS|AT");
             CollectionAssert.AreEqual(new byte[4], Slice(authData, 33, 4), "signCount");
-            CollectionAssert.AreEqual(new byte[16], Slice(authData, 37, 16), "AAGUID");
+            Assert.AreEqual("fa3fe993-9be6-4913-b5f7-4dcb2d4dfe50".Replace("-", ""),
+                BitConverter.ToString(Slice(authData, 37, 16)).Replace("-", "").ToLowerInvariant(), "AAGUID");
             int credLen = (authData[53] << 8) | authData[54];
             Assert.AreEqual(32, credLen);
             CollectionAssert.AreEqual(r.CredentialId, Slice(authData, 55, credLen));
