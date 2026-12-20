@@ -41,6 +41,10 @@
     <Reference Include="System.Security" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="plugin-interface.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <Target Name="CheckPluginBuilt" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="!Exists('$(PluginBin)KeePassFerry.dll')" Text="Plugin nicht gebaut: zuerst msbuild plugin/KeePassFerry/KeePassFerry.csproj -p:Configuration=Release" />
     <Error Condition="!Exists('$(KeePassExe)')" Text="KeePass.exe nicht gefunden ($(KeePassExe)); Pfad mit -p:KeePassExe=... angeben" />
