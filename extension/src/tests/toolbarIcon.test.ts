@@ -3,7 +3,7 @@ import { setToolbarIcon } from "../background/toolbarIcon";
 
 // Oranges Symbol nur für etwas zu Speicherndes, Hinweise (Plugin-Update) als Punkt auf dem normalen Symbol
 describe("setToolbarIcon", () => {
-    const setIcon = vi.fn((_details: { path?: string; imageData?: unknown }) => undefined);
+    const setIcon = vi.fn((_details: { path?: string; imageData?: unknown }) => undefined as Promise<void>);
     const fetched: string[] = [];
     const circles: [number, number][] = [];
 
@@ -24,11 +24,11 @@ describe("setToolbarIcon", () => {
         vi.stubGlobal("OffscreenCanvas", class { getContext() { return ctx; } });
     });
 
-    it("nichts offen: normales Symbol, etwas zu speichern: orange, auch mit Hinweis", () => {
+    it("nichts offen: normales Symbol, etwas zu speichern: orange, auch mit Hinweis", async () => {
         setToolbarIcon({ save: false, notice: false, glyph: null });
-        expect(setIcon).toHaveBeenLastCalledWith({ path: "/assets/images/48.png" });
+        await vi.waitFor(() => expect(setIcon).toHaveBeenLastCalledWith({ path: "/assets/images/48.png" }));
         setToolbarIcon({ save: true, notice: true, glyph: null });
-        expect(setIcon).toHaveBeenLastCalledWith({ path: "/assets/images/highlight-48.png" });
+        await vi.waitFor(() => expect(setIcon).toHaveBeenLastCalledWith({ path: "/assets/images/highlight-48.png" }));
     });
 
     it("Hinweis: Punkt auf dem normalen Symbol", async () => {
@@ -43,6 +43,20 @@ describe("setToolbarIcon", () => {
         await vi.waitFor(() => expect(setIcon).toHaveBeenCalled());
         expect(circles.length).toBeGreaterThan(0);
         expect(circles.every(([x, y]) => x === y)).toBe(true);
+    });
+
+    it("langsam geladenes normales Symbol überschreibt das Schloss nicht", async () => {
+        const shown: string[] = [];
+        setIcon.mockImplementation(d => new Promise(r => setTimeout(() => {
+            shown.push(d.path ? "normal" : "schloss");
+            r();
+        }, d.path ? 30 : 1)));
+        setToolbarIcon({ save: false, notice: false, glyph: null });
+        await vi.waitFor(() => expect(setIcon).toHaveBeenCalled());
+        setToolbarIcon({ save: false, notice: false, glyph: "lock" });
+        await new Promise(r => setTimeout(r, 80));
+        setIcon.mockReset();
+        expect(shown).toEqual(["normal", "schloss"]);
     });
 
     it("älteres Zeichnen überschreibt den neueren Zustand nicht", async () => {

@@ -60,13 +60,22 @@ async function draw(icon: ToolbarIcon): Promise<Record<string, ImageData>> {
 
 const drawn = new Map<string, Promise<Record<string, ImageData>>>();
 let latest = 0;
+let applying: Promise<unknown> = Promise.resolve();
+
+// Immer nur ein Wechsel gleichzeitig: ein Symbol per Pfad lädt der Browser erst und wäre sonst nach einem später
+// gesetzten gezeichneten Symbol fertig. Überholte Zustände entfallen
+function apply(request: number, details: { path: string } | { imageData: Record<string, ImageData> }) {
+    applying = applying
+        .then(() => (request === latest ? chrome.action.setIcon(details) : undefined))
+        .catch(() => undefined);
+}
 
 export function setToolbarIcon(icon: ToolbarIcon) {
     // Nur der neueste Zustand zählt: ein noch laufendes Zeichnen überschreibt ihn nicht
     const request = ++latest;
     const path = toolbarIconPath(icon);
     if (!icon.glyph && (!icon.notice || icon.save)) {
-        chrome.action.setIcon({ path });
+        apply(request, { path });
         return;
     }
     const key = JSON.stringify([icon.save, icon.notice && !icon.glyph, icon.glyph]);
@@ -77,6 +86,6 @@ export function setToolbarIcon(icon: ToolbarIcon) {
         drawn.set(key, images);
     }
     images
-        .then(imageData => (request === latest ? chrome.action.setIcon({ imageData }) : undefined))
-        .catch(() => (request === latest ? chrome.action.setIcon({ path }) : undefined));
+        .then(imageData => apply(request, { imageData }))
+        .catch(() => apply(request, { path }));
 }
