@@ -225,7 +225,7 @@ export class pluginClient {
                 : { label: $STR("ferry_plugin_update_button"), action: "startPluginUpdate" };
         const messages = [$STR(notice === "restart" ? "ferry_plugin_restart_message" : "ferry_plugin_update_message")];
         if (notice === "update" && (this.nativeSessionManager.features() ?? []).includes(SMART_APP_CONTROL_FEATURE))
-            messages.push($STR("ferry_plugin_update_smart_app_control"));
+            {messages.push($STR("ferry_plugin_update_smart_app_control"));}
         ferry.notifyUser(new FerryNotification(name, [button], utils.newGUID(), messages, "Medium"));
     }
 
