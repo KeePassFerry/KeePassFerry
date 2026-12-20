@@ -1,8 +1,9 @@
 {
-  "version": "1.0.53",
-  "prerelease": true,
-  "liveSince": "2026-12-19T14:13:07.016Z",
-  "files": {
-    "version-prerelease.txt": ":qGWA/qJr8SHOFV/AwYzwzo1hVAvt828Bz33T6CEmPOUJJpkZQqpQjbZNxg4ycg8CJg6r8iju8DA05L4bEiBNURMMoFJbJvqGux+C20fQRbc3eg9WRhlaNA+2TKfMkEi5LpRlEpKHDtTXTotUWsH7z6ZzzQTBg+CnVodFseNC95ckr+JXeUi+TLBxzpd+Y3pEBqvY25SskwkoPMpWs9aZPoZAe0+U369K8oUYnJWJUeWP9XbAiAsAmRf9lCIWYwEaQ1ee9w8kpN7v/boWGwp0I/oPK3uyiW4R3msmCDYQOvUguypBh6TZO7oJ+HaN0LdPDBi0vuT8zm4sC86Ckil0q8jqGgGgJj7h2T9IGNQznf8Cpyl4Vel/xobsl6MegWbCIxuk6Zf4y5vhKX9p8pWinszoAxLZCU5kQAW3wdvbcvsUsteAm2FArRduJnPPTvbkg14NPxFZeOxzxPzDD0i9+W6SRGia+JsAEOBnNz8Fy3qnw7w593KVXCkfh9KM1fVe\nKeePassFerry:1.0.53\n:\n"
-  }
+    "version":  "1.0.56",
+    "prerelease":  false,
+    "liveSince":  null,
+    "files":  {
+                  "version.txt":  ":k1MvaMxjLeDcdEXQf3FfOLGMkhudpfeb95P0M7Y2QrSSTIKifSQCLQgZAivZ+nWVCZVx/syqAgHNkRH43n6HsVuMlcIbrhLv3lV28kXG8S5uhvrOtJ96q5DnQbAH4GDv8xclwYvNEZBSCVZt+NTPS/GukfQbAeHC7OWRzGTrnxlM866cyb/4EGyUKsptAZPB+DXxSUx/hOttxJ+9cRtrhlImKoXUlQmA0amP3ysamOL2B46ype3QxfBVlodhzsBrYRPgax5ncyPkPM6f6bnhVBHKu3asBY+jOjQplPXY504+jSLd3KE2I0uHpbpt2ZKa2sQ4QyBftBC6qgZ2eX/iXWQ44k5hrrED9tVtKyjGFDn+3Rtn0Qgss66T1hjKO+sE+I06lteXlEQ4/Q9ROhqTCz89f5QJgS1DYg8H7SPPVHEWtNFEa78LZAKXKNlXwjBjssU1GUnKxa2K/NJKRhLqJsx2De+oKrZOnA6lJV1fozInYDx6B21VQ245pTXqO1Ha\nKeePassFerry:1.0.56\n:\n",
+                  "version-prerelease.txt":  ":k1MvaMxjLeDcdEXQf3FfOLGMkhudpfeb95P0M7Y2QrSSTIKifSQCLQgZAivZ+nWVCZVx/syqAgHNkRH43n6HsVuMlcIbrhLv3lV28kXG8S5uhvrOtJ96q5DnQbAH4GDv8xclwYvNEZBSCVZt+NTPS/GukfQbAeHC7OWRzGTrnxlM866cyb/4EGyUKsptAZPB+DXxSUx/hOttxJ+9cRtrhlImKoXUlQmA0amP3ysamOL2B46ype3QxfBVlodhzsBrYRPgax5ncyPkPM6f6bnhVBHKu3asBY+jOjQplPXY504+jSLd3KE2I0uHpbpt2ZKa2sQ4QyBftBC6qgZ2eX/iXWQ44k5hrrED9tVtKyjGFDn+3Rtn0Qgss66T1hjKO+sE+I06lteXlEQ4/Q9ROhqTCz89f5QJgS1DYg8H7SPPVHEWtNFEa78LZAKXKNlXwjBjssU1GUnKxa2K/NJKRhLqJsx2De+oKrZOnA6lJV1fozInYDx6B21VQ245pTXqO1Ha\nKeePassFerry:1.0.56\n:\n"
+              }
 }
