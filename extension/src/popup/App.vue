@@ -226,6 +226,7 @@ import { SaveState } from "../common/SaveState";
 import { Entry } from "../common/model/Entry";
 import { supplementEntryState, supplementExistingEntry } from "./supplementEntryState";
 import { reconcileURLs } from "./reconcileURLs";
+import { withoutUserInfo } from "../common/urlUserInfo";
 import { displayDomains } from "../common/displayDomain";
 import { submittedCredentials } from "../common/submittedLogin";
 import { databaseLabel } from "../common/databaseLabel";
@@ -747,7 +748,7 @@ export default {
             const currentTab = (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
             if (!currentTab) return;
             const entryTemplate = {
-                URLs: [currentTab.url],
+                URLs: [withoutUserInfo(currentTab.url)],
                 title: currentTab.title,
                 fields: [
                     new Field({

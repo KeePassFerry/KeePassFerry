@@ -39,8 +39,24 @@ namespace KeePassFerry
             return summary;
         }
 
+        /// <summary>
+        /// Adresse ohne Benutzername und Passwort vor dem Server ("https://name:pw@host/" wird "https://host/"). Der
+        /// Server-Teil endet beim ersten "/", "?" oder "#"; ohne "://" bleibt die Angabe unverändert (z. B. "mailto:a@b.de").
+        /// </summary>
+        internal static string WithoutUserInfo(string url)
+        {
+            int start = url.IndexOf("://", System.StringComparison.Ordinal);
+            if (start < 0) return url;
+            start += 3;
+            int end = url.IndexOfAny(new[] { '/', '\\', '?', '#' }, start);
+            if (end < 0) end = url.Length;
+            int at = url.LastIndexOf('@', end - 1, end - start);
+            return at < 0 ? url : url.Remove(start, at + 1 - start);
+        }
+
         private static URLSummary Parse(string URL)
         {
+            URL = WithoutUserInfo(URL);
             if (URL.StartsWith("data:"))
             {
                 return new URLSummary("", "", "", null);

@@ -476,9 +476,10 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
         diag("seite " + host + " f" + this.sender.frameId, msg.ferryDiag.event, msg.ferryDiag.data);
     }
     // Abgeschickte Formulardaten nur für die Adresse, die auch der Browser für diesen Frame nennt; sonst kein Speichern-Hinweis
-    if (msg.submittedData && !confirmedPageUrl(this.sender.url, msg.submittedData.url)) {
-        diag("hintergrund", "gemeldete adresse passt nicht zum frame -> kein speichern-hinweis");
-        msg = { ...msg, submittedData: undefined };
+    if (msg.submittedData) {
+        const url = confirmedPageUrl(this.sender.url, msg.submittedData.url);
+        if (!url) diag("hintergrund", "gemeldete adresse passt nicht zum frame -> kein speichern-hinweis");
+        msg = { ...msg, submittedData: url ? { ...msg.submittedData, url } : undefined };
     }
     if (msg.submittedData) applyPendingUsername(this.sender.tab.id, msg.submittedData);
     // Nur Formulare mit ausgefülltem Passwortfeld sind Anmeldungen (wie Bitwarden); Einstellungs-, Such- oder

@@ -331,13 +331,15 @@ namespace KeePassFerry
             MatchAccuracyMethod mam)
         {
             int bestMatchSoFar = MatchAccuracy.None;
+            url = URLSummary.WithoutUserInfo(url);
 
             List<string> URLs = new List<string>(3);
             URLs.Add(pwe.Strings.ReadSafe("URL"));
             URLs.AddRange(Extensions.AllAdditionalUrls(pwe.Strings, conf));
 
-            foreach (string entryURL in URLs)
+            foreach (string storedUrl in URLs)
             {
+                string entryURL = URLSummary.WithoutUserInfo(storedUrl);
                 if (entryURL == url)
                     return MatchAccuracy.Best;
 
@@ -400,7 +402,8 @@ namespace KeePassFerry
         private static readonly TimeSpan PatternTimeout = TimeSpan.FromMilliseconds(250);
 
         /// <summary>
-        /// Passt die Adresse zum Muster (regulärer Ausdruck) des Eintrags? Rechnet das Muster zu lange, gilt onTimeout.
+        /// Passt die Adresse (ohne Benutzername und Passwort vor dem Server) zum Muster (regulärer Ausdruck) des Eintrags?
+        /// Rechnet das Muster zu lange, gilt onTimeout.
         /// Ungültiges Muster: ArgumentException.
         /// </summary>
         internal static bool IsPatternMatch(string url, string pattern, bool onTimeout)
@@ -408,7 +411,7 @@ namespace KeePassFerry
             if (string.IsNullOrEmpty(pattern)) return false;
             try
             {
-                return Regex.IsMatch(url, pattern, RegexOptions.None, PatternTimeout);
+                return Regex.IsMatch(URLSummary.WithoutUserInfo(url), pattern, RegexOptions.None, PatternTimeout);
             }
             catch (RegexMatchTimeoutException)
             {

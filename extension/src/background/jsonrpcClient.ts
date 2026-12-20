@@ -12,6 +12,7 @@ import BackgroundStore from "../store/BackgroundStore";
 import { ferry } from "./KF";
 import { FerryURL } from "../common/FerryURL";
 import { hostInDomains, relatedDomains } from "../common/relatedDomains";
+import { withoutUserInfo } from "../common/urlUserInfo";
 import { FIND_WITHOUT_SECRETS_FEATURE, omitSecrets } from "../common/secrets";
 import { PASSKEY_USER_VERIFIED_PLUGIN_VERSION, RESTART_FEATURE, UNLOCK_STATUS_FEATURE, pluginUpdateParams, pluginVersionAtLeast } from "../common/FeatureFlags";
 
@@ -141,6 +142,9 @@ export class jsonrpcClient {
         if (this.store.state.KeePassDatabases.length <= 0) {
             return [];
         }
+
+        // Der Browser nennt Adressen samt Benutzername und Passwort; gesucht wird nur nach der Website
+        fullURL = withoutUserInfo(fullURL);
 
         // This has no meaning any more and is ignored by the plugin but if
         // we don't supply it to older versions, all non-matching
