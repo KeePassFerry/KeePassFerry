@@ -13,10 +13,15 @@ const OUT = path.resolve(HERE, "../src/common/siteData/appleQuirks.json");
 const PSL = path.resolve(HERE, "../src/common/siteData/public_suffix_list.dat");
 
 async function latestCommit(): Promise<string> {
+    // In der Action mit dem Token des Laufs (eigenes Abfrage-Kontingent), lokal ohne
+    const token = process.env.GITHUB_TOKEN;
     const res = await fetch(`https://api.github.com/repos/${REPO}/commits/main`, {
-        headers: { Accept: "application/vnd.github+json" }
+        headers: { Accept: "application/vnd.github+json", ...(token ? { Authorization: "Bearer " + token } : {}) }
     });
-    if (!res.ok) throw new Error("Neuester Commit: HTTP " + res.status);
+    if (!res.ok) {
+        const left = res.headers.get("x-ratelimit-remaining");
+        throw new Error("Neuester Commit: HTTP " + res.status + (left !== null ? " (verbleibende Abfragen: " + left + ")" : ""));
+    }
     const sha = (await res.json())?.sha;
     if (!/^[0-9a-f]{40}$/.test(sha ?? "")) throw new Error("Neuester Commit: keine gültige SHA");
     return sha;

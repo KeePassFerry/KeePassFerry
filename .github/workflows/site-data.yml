@@ -34,6 +34,8 @@ jobs:
       - name: Listen laden
         id: lists
         working-directory: extension
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           {
             echo "summary<<EOF"
