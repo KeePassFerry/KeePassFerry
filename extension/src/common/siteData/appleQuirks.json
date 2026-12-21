@@ -1,6 +1,6 @@
 {
  "source": "https://github.com/apple/password-manager-resources",
- "commit": "925b906c9d2f3e8de391d8a8c2a1d989b177aae6",
+ "commit": "c82a0d0e1cc137568ba49e79a214a936c3d5bcb3",
  "license": "MIT, Copyright (c) Apple Inc.",
  "passwordRules": {
   "163.com": "minlength: 6; maxlength: 16;",
@@ -627,6 +627,7 @@
   "boredpanda.com": "https://www.boredpanda.com/settings/",
   "borrowell.com": "https://app.borrowell.com/#/app/changePassword",
   "box.com": "https://app.box.com/account",
+  "boyscom.de": "https://www.boyscom.de/settings/account",
   "browserstack.com": "https://www.browserstack.com/accounts/profile",
   "bsky.app": "https://bsky.app/settings/account",
   "bswhealth.com": "https://my.bswhealth.com/loginsettings",
@@ -902,6 +903,7 @@
   "jimmyjohns.com": "https://www.jimmyjohns.com/my-account",
   "jobindex.dk": "https://www.jobindex.dk/bruger",
   "jp.sharp": "https://cocoromembers.jp.sharp/sic-front/member/A020201ViewAction.do",
+  "justboys.at": "https://www.justboys.at/settings/password",
   "jw.org": "https://login.jw.org/account/change-password",
   "kahoot.it": "https://create.kahoot.it/user/change-password",
   "kaiserpermanente.org": "https://healthy.kaiserpermanente.org/mychartcn/Extensibility/Redirection/FdiRedirection?option=profile",
