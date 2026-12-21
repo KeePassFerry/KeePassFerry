@@ -740,6 +740,8 @@ export class FormFilling {
         this.watchedFields = [];
 
         const conf = configManager.siteConfigFor(url.href);
+        // Ersatzformular (Felder ohne <form>): ausgeschlossene Felder wie das Suchfeld "q" einzeln entfernen (dns-shop.ru, #76)
+        if (pseudoForm) pseudoForm.elements = pseudoForm.elements.filter(el => !configManager.isFieldExcluded(el, conf));
 
         this.Logger.debug("findMatches processing " + forms.length + " forms");
 

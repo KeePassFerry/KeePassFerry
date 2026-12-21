@@ -555,6 +555,15 @@ export class ConfigManager {
         return ic ? input.toLowerCase() : input;
     }
 
+    // Feld steht mit Name oder ID in der Ausschlussliste der Seite (z. B. Suchfeld "q")
+    public isFieldExcluded(field: { id?: string; name?: string }, conf: SiteConfig) {
+        const id = field.id?.toLowerCase();
+        const name = field.name?.toLowerCase();
+        const ids = (conf?.blackList?.fields?.ids || []).map(x => x?.toLowerCase());
+        const names = (conf?.blackList?.fields?.names || []).map(x => x?.toLowerCase());
+        return (!!id && ids.includes(id)) || (!!name && names.includes(name));
+    }
+
     public isFormInteresting(form: HTMLFormElement, conf: SiteConfig, otherFields: Field[]) {
 
         function caseAwareMatch(values: string[]) {
