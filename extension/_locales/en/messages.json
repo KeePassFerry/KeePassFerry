@@ -2019,6 +2019,18 @@
   "ferry_news_1_0_53_3_text": {
     "message": "\"Recommended\" creates a secure password right away; under \"Custom\" you set length and characters yourself. The generator no longer uses profiles from KeePass and also works while KeePass is locked."
   },
+  "ferry_news_1_0_57_1_title": {
+    "message": "Passkeys with their own identifier"
+  },
+  "ferry_news_1_0_57_1_text": {
+    "message": "New passkeys are created with KeePassFerry's identifier, which is registered with the FIDO Alliance. Websites can thus attribute them to KeePassFerry."
+  },
+  "ferry_news_1_0_57_2_title": {
+    "message": "Login fields without a form"
+  },
+  "ferry_news_1_0_57_2_text": {
+    "message": "Login fields are now also recognized when they are embedded without their own form, just like the page's search field."
+  },
   "ferry_news_1_0_56_1_title": {
     "message": "Website addresses read consistently"
   },

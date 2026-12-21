@@ -2,6 +2,14 @@
 
 English · [Deutsch](#deutsch)
 
+## 1.0.57 – 2026-12-21
+
+- Passkeys: new passkeys are created with KeePassFerry's own AAGUID, which is registered with the FIDO Alliance, so websites can attribute them to KeePassFerry. Until now, some websites such as Google showed them as "iCloud Keychain". (#69)
+- Login fields that are not inside a form are now also recognized when the page has a search field outside a form as well (e.g. dns-shop.ru). (#76)
+- Toolbar icon: when KeePass starts again locked, the icon now shows the lock right away instead of the normal icon.
+- Plugin update notice: if Smart App Control is turned on in Windows, the notice mentions that Windows may block the update.
+- KeePass options: the checkbox "Allow the test version of the extension" was removed.
+
 ## 1.0.56 – 2026-12-20
 
 - Website addresses are read consistently when matching entries: finding, filling in and one-time codes always use the actual server of an address. A user name or password in front of the server is left out.
@@ -941,6 +949,14 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## 1.0.57 – 2026-12-21
+
+- Passkeys: Neue Passkeys werden mit der eigenen AAGUID von KeePassFerry angelegt, die bei der FIDO Alliance eingetragen ist. Websites können sie so KeePassFerry zuordnen. Bisher zeigten manche Websites wie Google sie als „iCloud-Schlüsselbund“ an. (#69)
+- Anmeldefelder ohne Formular werden jetzt auch erkannt, wenn die Seite zusätzlich ein Suchfeld ohne Formular hat (z. B. dns-shop.ru). (#76)
+- Symbol in der Symbolleiste: Startet KeePass gesperrt neu, zeigt das Symbol jetzt gleich das Schloss statt des normalen Symbols.
+- Hinweis auf ein Plugin-Update: Ist in Windows Smart App Control eingeschaltet, weist der Hinweis darauf hin, dass Windows das Update blockieren kann.
+- KeePass-Optionen: Das Häkchen „Testversion der Erweiterung zulassen“ ist entfernt.
 
 ## 1.0.56 – 2026-12-20
 

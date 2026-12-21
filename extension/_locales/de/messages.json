@@ -2019,6 +2019,18 @@
     "ferry_news_1_0_53_3_text": {
         "message": "„Empfohlen“ erzeugt sofort ein sicheres Passwort, unter „Manuell“ bestimmst du Länge und Zeichen selbst. Der Generator verwendet keine Profile aus KeePass mehr und funktioniert auch, wenn KeePass gesperrt ist."
     },
+    "ferry_news_1_0_57_1_title": {
+        "message": "Passkeys mit eigener Kennung"
+    },
+    "ferry_news_1_0_57_1_text": {
+        "message": "Neue Passkeys werden mit der Kennung von KeePassFerry angelegt, die bei der FIDO Alliance eingetragen ist. Websites können sie so KeePassFerry zuordnen."
+    },
+    "ferry_news_1_0_57_2_title": {
+        "message": "Anmeldefelder ohne Formular"
+    },
+    "ferry_news_1_0_57_2_text": {
+        "message": "Anmeldefelder werden jetzt auch erkannt, wenn sie wie das Suchfeld der Seite ohne eigenes Formular eingebunden sind."
+    },
     "ferry_news_1_0_56_1_title": {
         "message": "Website-Adressen einheitlich gelesen"
     },
