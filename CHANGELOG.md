@@ -2,6 +2,10 @@
 
 English · [Deutsch](#deutsch)
 
+## Unreleased
+
+- Setup: with "Install for me only", the setup now checks right away whether it may write to the KeePass folder. If KeePass is installed under Program Files, it asks you to start again and choose "Install for all users" instead of failing later with an access error.
+
 ## 1.0.57 – 2026-12-21
 
 - Download: the new installer `KeePassFerry-Installer.exe` stays the same across versions; it downloads the setup of the latest release, checks its signature and starts it. Because the file does not change, Windows SmartScreen warns less often over time. The extension's welcome page offers it; `KeePassFerry-Setup.exe` remains available as before.
@@ -950,6 +954,10 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## Unveröffentlicht
+
+- Setup: Bei „Installation nur für Sie“ prüft das Setup jetzt sofort, ob es in den KeePass-Ordner schreiben darf. Liegt KeePass unter „Programme“, bittet es, das Setup neu zu starten und „Installation für alle Benutzer“ zu wählen, statt später mit einem Zugriffsfehler abzubrechen.
 
 ## 1.0.57 – 2026-12-21
 

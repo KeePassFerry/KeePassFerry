@@ -96,6 +96,8 @@ en.ClickFinish=Click Finish to exit Setup.
 [CustomMessages]
 de.NoKeePassExe=In diesem Ordner gibt es keine KeePass.exe. Bitte wähle den KeePass-Ordner.
 en.NoKeePassExe=There is no KeePass.exe in this folder. Please select the KeePass folder.
+de.NeedsAdmin=Für diesen Ordner braucht das Setup Administratorrechte. Starte das Setup erneut und wähle „Installation für alle Benutzer“.
+en.NeedsAdmin=Setup needs administrator rights for this folder. Start the setup again and choose "Install for all users".
 de.FinishHint=Beim ersten Verbinden zeigen KeePass und der Browser denselben sechsstelligen Code – bestätige ihn in KeePass.
 en.FinishHint=When connecting for the first time, KeePass and the browser show the same six-digit code – confirm it in KeePass.
 
@@ -459,13 +461,31 @@ begin
   end;
 end;
 
-// Nur in einen Ordner mit KeePass.exe installieren
+// Darf das Setup in den Plugin-Ordner (bzw. den KeePass-Ordner, wenn es ihn noch nicht gibt) schreiben?
+function DirWritable(Dir: String): Boolean;
+var
+  Target, Probe: String;
+begin
+  Target := AddBackslash(Dir) + 'Plugins';
+  if not DirExists(Target) then Target := Dir;
+  Probe := AddBackslash(Target) + 'keepassferry-write-test.tmp';
+  Result := SaveStringToFile(Probe, '', False);
+  if Result then DeleteFile(Probe);
+end;
+
+// Nur in einen Ordner mit KeePass.exe installieren; ohne Administratorrechte nur in einen beschreibbaren
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
-  if (CurPageID = wpSelectDir) and not FileExists(AddBackslash(WizardDirValue) + 'KeePass.exe') then
+  if CurPageID <> wpSelectDir then Exit;
+  if not FileExists(AddBackslash(WizardDirValue) + 'KeePass.exe') then
   begin
     MsgBox(CustomMessage('NoKeePassExe'), mbError, MB_OK);
+    Result := False;
+  end
+  else if not IsAdminInstallMode and not DirWritable(WizardDirValue) then
+  begin
+    MsgBox(CustomMessage('NeedsAdmin'), mbError, MB_OK);
     Result := False;
   end;
 end;
