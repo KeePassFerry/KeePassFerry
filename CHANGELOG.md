@@ -2,12 +2,9 @@
 
 English · [Deutsch](#deutsch)
 
-## Unreleased
-
-- Download: the new installer `KeePassFerry-Installer.exe` stays the same across versions; it downloads the setup of the latest release, checks its signature and starts it. Because the file does not change, Windows SmartScreen warns less often over time. The extension's welcome page offers it; `KeePassFerry-Setup.exe` remains available as before.
-
 ## 1.0.57 – 2026-12-21
 
+- Download: the new installer `KeePassFerry-Installer.exe` stays the same across versions; it downloads the setup of the latest release, checks its signature and starts it. Because the file does not change, Windows SmartScreen warns less often over time. The extension's welcome page offers it; `KeePassFerry-Setup.exe` remains available as before.
 - Passkeys: new passkeys are created with KeePassFerry's own AAGUID, which is registered with the FIDO Alliance, so websites can attribute them to KeePassFerry. Until now, some websites such as Google showed them as "iCloud Keychain". (#69)
 - Login fields that are not inside a form are now also recognized when the page has a search field outside a form as well (e.g. dns-shop.ru). (#76)
 - Toolbar icon: when KeePass starts again locked, the icon now shows the lock right away instead of the normal icon.
@@ -954,12 +951,9 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 
 # Deutsch
 
-## Unveröffentlicht
-
-- Download: Der neue Installer `KeePassFerry-Installer.exe` bleibt über alle Versionen gleich; er lädt das Setup des neuesten Releases, prüft dessen Signatur und startet es. Weil sich die Datei nicht ändert, warnt Windows SmartScreen mit der Zeit seltener. Die Willkommensseite der Erweiterung bietet ihn an; `KeePassFerry-Setup.exe` gibt es weiterhin.
-
 ## 1.0.57 – 2026-12-21
 
+- Download: Der neue Installer `KeePassFerry-Installer.exe` bleibt über alle Versionen gleich; er lädt das Setup des neuesten Releases, prüft dessen Signatur und startet es. Weil sich die Datei nicht ändert, warnt Windows SmartScreen mit der Zeit seltener. Die Willkommensseite der Erweiterung bietet ihn an; `KeePassFerry-Setup.exe` gibt es weiterhin.
 - Passkeys: Neue Passkeys werden mit der eigenen AAGUID von KeePassFerry angelegt, die bei der FIDO Alliance eingetragen ist. Websites können sie so KeePassFerry zuordnen. Bisher zeigten manche Websites wie Google sie als „iCloud-Schlüsselbund“ an. (#69)
 - Anmeldefelder ohne Formular werden jetzt auch erkannt, wenn die Seite zusätzlich ein Suchfeld ohne Formular hat (z. B. dns-shop.ru). (#76)
 - Symbol in der Symbolleiste: Startet KeePass gesperrt neu, zeigt das Symbol jetzt gleich das Schloss statt des normalen Symbols.
