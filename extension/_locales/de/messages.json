@@ -2010,7 +2010,7 @@
         "description": "KeePassFerry"
     },
     "ferry_plugin_update_download": {
-        "message": "Das Setup wird im Browser heruntergeladen. Öffne anschließend „KeePassFerry-Setup.exe“ und folge dem Assistenten.",
+        "message": "Der KeePassFerry-Installer wird im Browser heruntergeladen. Öffne anschließend die heruntergeladene Datei und folge dem Assistenten.",
         "description": "KeePassFerry"
     },
     "ferry_news_1_0_53_3_title": {

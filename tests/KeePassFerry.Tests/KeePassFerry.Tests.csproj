@@ -39,6 +39,14 @@
     </Reference>
     <Reference Include="System.Core" />
     <Reference Include="System.Security" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\installer\starter\Starter.cs" Link="Starter.cs" />
+    <None Include="..\..\installer\starter\KeePassFerry-Installer.exe" Link="starter\KeePassFerry-Installer.exe" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\installer\starter\KeePassFerry-Installer.sha256" Link="starter\KeePassFerry-Installer.sha256" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

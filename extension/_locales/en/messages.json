@@ -2010,7 +2010,7 @@
     "description": "KeePassFerry"
   },
   "ferry_plugin_update_download": {
-    "message": "Your browser is downloading the setup. Then open \"KeePassFerry-Setup.exe\" and follow the wizard.",
+    "message": "Your browser is downloading the KeePassFerry installer. Then open the downloaded file and follow the wizard.",
     "description": "KeePassFerry"
   },
   "ferry_news_1_0_53_3_title": {

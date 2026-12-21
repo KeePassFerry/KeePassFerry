@@ -73,6 +73,8 @@ try {
     }
     if (Test-Path (Join-Path $tmp $versioned)) { throw "$versioned liegt als eigene Datei im Release (nur ein Setup gewünscht)" }
     if ($listed["KeePassFerry-Setup.exe"] -ne $listed[$versioned]) { throw "KeePassFerry-Setup.exe ist nicht $versioned" }
+    $starter = ((Get-Content (Join-Path $PSScriptRoot "..\installer\starter\KeePassFerry-Installer.sha256") -Raw).Trim() -split "\s+")[0]
+    if ($listed.ContainsKey("KeePassFerry-Installer.exe") -and $listed["KeePassFerry-Installer.exe"] -ne $starter) { throw "KeePassFerry-Installer.exe weicht vom festen Starter ab" }
     if ($pluginVersion -ne $version) { "Plugin unverändert: bleibt auf $pluginVersion, KeePass bietet kein Update an." }
 
     $data = [IO.File]::ReadAllBytes($sumsPath)

@@ -16,10 +16,8 @@ describe("Plugin-Update aus der Erweiterung", () => {
         expect(pluginUpdateParams(undefined)).toEqual([]);
     });
 
-    it("downloads exactly the needed version, never a version newer than the extension", () => {
-        expect(PLUGIN_SETUP_URL).toBe(
-            `https://github.com/KeePassFerry/KeePassFerry/releases/download/v${RECOMMENDED_PLUGIN_VERSION}/KeePassFerry-Setup.exe`
-        );
+    it("downloads the fixed installer of the latest release, the plugin version stays at most the extension's", () => {
+        expect(PLUGIN_SETUP_URL).toBe("https://github.com/KeePassFerry/KeePassFerry/releases/latest/download/KeePassFerry-Installer.exe");
         expect(PLUGIN_RELEASE_PAGE.endsWith("/v" + RECOMMENDED_PLUGIN_VERSION)).toBe(true);
         const comparable = (v: string) => v.split(".").reduce((n, part) => n * 100000 + Number(part), 0);
         expect(comparable(RECOMMENDED_PLUGIN_VERSION)).toBeLessThanOrEqual(comparable(pkg.version));

@@ -159,6 +159,15 @@ jobs:
           # Nur ein Setup mit festem Namen (Links .../releases/latest/download/KeePassFerry-Setup.exe)
           if (-not (Test-Path "release/KeePassFerry-Setup.exe")) { throw "Setup nicht gebaut" }
 
+      # Starter mit fester Prüfsumme: wird nie neu gebaut, nur unverändert angehängt
+      - name: Starter anhängen (KeePassFerry-Installer.exe)
+        shell: pwsh
+        run: |
+          $recorded = ((Get-Content installer/starter/KeePassFerry-Installer.sha256 -Raw).Trim() -split "\s+")[0]
+          $actual = (Get-FileHash installer/starter/KeePassFerry-Installer.exe -Algorithm SHA256).Hash.ToLower()
+          if ($actual -ne $recorded) { throw "KeePassFerry-Installer.exe weicht von KeePassFerry-Installer.sha256 ab" }
+          Copy-Item installer/starter/KeePassFerry-Installer.exe release/
+
       - name: Prüfsummen
         shell: pwsh
         run: |
@@ -239,6 +248,7 @@ jobs:
           body_path: release/NOTES.md
           files: |
             release/KeePassFerry-Setup.exe
+            release/KeePassFerry-Installer.exe
             release/KeePassFerry-Plugin-${{ env.PLUGIN_VERSION }}.zip
             release/KeePassFerry-Extension-${{ env.VERSION }}.zip
             release/SHA256SUMS.txt

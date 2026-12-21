@@ -2,6 +2,10 @@
 
 English · [Deutsch](#deutsch)
 
+## Unreleased
+
+- Download: the new installer `KeePassFerry-Installer.exe` stays the same across versions; it downloads the setup of the latest release, checks its signature and starts it. Because the file does not change, Windows SmartScreen warns less often over time. The extension's welcome page offers it; `KeePassFerry-Setup.exe` remains available as before.
+
 ## 1.0.57 – 2026-12-21
 
 - Passkeys: new passkeys are created with KeePassFerry's own AAGUID, which is registered with the FIDO Alliance, so websites can attribute them to KeePassFerry. Until now, some websites such as Google showed them as "iCloud Keychain". (#69)
@@ -949,6 +953,10 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## Unveröffentlicht
+
+- Download: Der neue Installer `KeePassFerry-Installer.exe` bleibt über alle Versionen gleich; er lädt das Setup des neuesten Releases, prüft dessen Signatur und startet es. Weil sich die Datei nicht ändert, warnt Windows SmartScreen mit der Zeit seltener. Die Willkommensseite der Erweiterung bietet ihn an; `KeePassFerry-Setup.exe` gibt es weiterhin.
 
 ## 1.0.57 – 2026-12-21
 
