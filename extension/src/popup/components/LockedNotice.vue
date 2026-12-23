@@ -2,7 +2,7 @@
     <!-- Auswahl-Fenster ohne geöffnete Datenbank: dieselbe Ansicht wie im normalen Popup, dazu "Abbrechen" unten.
          flex als style, weil die Fenster ihren Kindern sonst feste Höhe geben -->
     <div class="locked-notice" style="flex: 1 1 auto">
-        <EmptyState :connected="connected" :title="$i18n(texts[0])" :text="$i18n(texts[1])">
+        <EmptyState :title="$i18n(texts[0])" :text="$i18n(texts[1])">
             <v-btn v-if="button" color="primary" variant="flat" class="mt-5" :loading="waiting" @click="run">
                 <template #prepend>
                     <tabler-lock-open v-if="button === 'ferry_popup_unlock'" class="ferry-ico" />

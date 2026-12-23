@@ -1,7 +1,7 @@
 <template>
     <!-- KeePass gesperrt, nicht verbunden oder ohne Datenbank: Logo, Zustand, Hinweis und Knopf (Slot) -->
     <div class="ferry-empty">
-        <SeasonLogo :size="64" :class="connected ? '' : 'ferry-empty-off'" />
+        <SeasonLogo :size="64" />
         <span v-if="isPrerelease" class="ferry-prerelease">Prerelease</span>
         <div class="ferry-empty-title">{{ title }}</div>
         <div class="ferry-empty-text">{{ text }}</div>
@@ -16,7 +16,6 @@ import SeasonLogo from "./SeasonLogo.vue";
 export default {
     components: { SeasonLogo },
     props: {
-        connected: { type: Boolean, default: false },
         title: { type: String, default: "" },
         text: { type: String, default: "" }
     },
@@ -34,10 +33,6 @@ export default {
 }
 .ferry-empty > .ferry-logo {
     margin-bottom: 20px;
-}
-.ferry-empty > .ferry-logo.ferry-empty-off {
-    filter: grayscale(1);
-    opacity: 0.5;
 }
 .ferry-empty > .ferry-prerelease {
     margin: -8px 0 12px;

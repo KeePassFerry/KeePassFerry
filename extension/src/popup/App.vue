@@ -66,7 +66,7 @@ v-if="news && !newLeaks.length && !otpPending && !showSaveRecovery" class="ferry
                 <div v-if="shownNotifications.length" id="notifications">
                     <Notification v-for="n of shownNotifications" :key="n.id" :notification="n" :offline="!connected && !channelOpen" />
                 </div>
-                <EmptyState v-if="showEmptyState" :connected="connected" :title="$i18n(emptyState[0])" :text="$i18n(emptyState[1], emptyState[2])">
+                <EmptyState v-if="showEmptyState" :title="$i18n(emptyState[0])" :text="$i18n(emptyState[1], emptyState[2])">
                     <v-btn v-if="!connected && pairingStopped" color="primary" variant="flat" class="mt-5" @click="retryPairing">
                         <template #prepend><tabler-refresh class="ferry-ico" /></template>
                         {{ $i18n("ferry_pairing_retry") }}
