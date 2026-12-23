@@ -2055,6 +2055,24 @@
     "ferry_news_1_0_53_3_text": {
         "message": "„Empfohlen“ erzeugt sofort ein sicheres Passwort, unter „Manuell“ bestimmst du Länge und Zeichen selbst. Der Generator verwendet keine Profile aus KeePass mehr und funktioniert auch, wenn KeePass gesperrt ist."
     },
+    "ferry_news_1_0_58_1_title": {
+        "message": "Passkey auf einem anderen Gerät"
+    },
+    "ferry_news_1_0_58_1_text": {
+        "message": "Gibt es für dein Konto schon einen Passkey in KeePass, zeigt KeePassFerry ihn an und bietet „Anderes Gerät verwenden“ an. So kannst du zusätzlich einen Passkey auf dem Handy oder einem Sicherheitsschlüssel anlegen."
+    },
+    "ferry_news_1_0_58_2_title": {
+        "message": "Einmalcodes aus KeeOtp und KeeTrayTOTP"
+    },
+    "ferry_news_1_0_58_2_text": {
+        "message": "Zwei-Faktor-Schlüssel, die mit den KeePass-Plugins KeeOtp, KeeOtp2 und KeeTrayTOTP angelegt wurden, werden jetzt gelesen, auch für Steam. Im Bearbeiten-Fenster wandelst du sie mit einem Klick in das KeePass-Format um."
+    },
+    "ferry_news_1_0_58_3_title": {
+        "message": "Kontofeld richtig erkannt"
+    },
+    "ferry_news_1_0_58_3_text": {
+        "message": "Manche Websites kennzeichnen auch das Kontofeld als neues Passwort. Dort trägt KeePassFerry jetzt den Benutzernamen ein, nicht mehr das Passwort."
+    },
     "ferry_news_1_0_57_1_title": {
         "message": "Passkeys mit eigener Kennung"
     },

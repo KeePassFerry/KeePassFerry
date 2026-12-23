@@ -2,7 +2,7 @@
 
 English · [Deutsch](#deutsch)
 
-## Unreleased
+## 1.0.58 – 2026-12-23
 
 - Setup: with "Install for me only", the setup now checks right away whether it may write to the KeePass folder. If KeePass is installed under Program Files, it asks you to start again and choose "Install for all users" instead of failing later with an access error.
 - Passkeys: signing in now also works on websites that strictly check the reply, such as Pocket ID. KeePassFerry no longer sends the registration detail `credProps` when signing in, and when creating a passkey only if the website asks for it. Existing passkeys keep working. (#82)
@@ -960,7 +960,7 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 
 # Deutsch
 
-## Unveröffentlicht
+## 1.0.58 – 2026-12-23
 
 - Setup: Bei „Installation nur für Sie“ prüft das Setup jetzt sofort, ob es in den KeePass-Ordner schreiben darf. Liegt KeePass unter „Programme“, bittet es, das Setup neu zu starten und „Installation für alle Benutzer“ zu wählen, statt später mit einem Zugriffsfehler abzubrechen.
 - Passkeys: Die Anmeldung klappt jetzt auch bei Websites, die die Antwort streng prüfen, z. B. Pocket ID. KeePassFerry schickt die Angabe `credProps`, die nur zum Erstellen gehört, beim Anmelden nicht mehr mit und beim Erstellen nur, wenn die Website danach fragt. Vorhandene Passkeys funktionieren weiter. (#82)
