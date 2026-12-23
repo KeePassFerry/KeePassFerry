@@ -1,18 +1,29 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.Reflection;
+using System.Text;
 using System.Windows.Forms;
+using Jayrock.Json.Conversion;
 
 namespace KeePassFerry
 {
     /// <summary>
-    /// Sichtbare Texte des Plugins in Deutsch oder Englisch.
+    /// Sichtbare Texte des Plugins. Im Code steht der englische Text, die Übersetzungen stehen in Languages\*.json
+    /// (englischer Text = Schlüssel). Eine weitere Sprache ist eine weitere Datei mit dem Sprachcode als Namen.
     /// Maßgeblich ist die Sprache von KeePass (ohne Sprachdatei Englisch); nur wenn KeePass keine Auskunft gibt, die Windows-Sprache.
-    /// Fenster aus dem Designer enthalten die englischen Texte; Localize ersetzt sie bei deutscher Sprache.
     /// </summary>
     internal static class FerryText
     {
-        internal static bool German
+        internal const string English = "en";
+        private const string ResourcePrefix = "KeePassFerry.Languages.";
+
+        private static readonly Dictionary<string, Dictionary<string, string>> Texts = LoadAll();
+
+        /// <summary>Sprachcode der verwendeten Texte ("en" oder der Name einer Datei in Languages)</summary>
+        internal static string Language
         {
             get
             {
@@ -21,141 +32,97 @@ namespace KeePassFerry
                     // Eingebautes Englisch (keine Sprachdatei) meldet einen leeren Code: dann Englisch, nicht die
                     // Windows-Sprache (#57)
                     if (KeePass.Program.Translation != null && KeePass.Program.Translation.Properties != null)
-                        return (KeePass.Program.Translation.Properties.Iso6391Code ?? "")
-                            .Equals("de", StringComparison.OrdinalIgnoreCase);
+                    {
+                        var p = KeePass.Program.Translation.Properties;
+                        return Choose(p.Iso6391Code, p.NameEnglish, p.NameNative);
+                    }
                 }
                 catch (Exception)
                 {
                     // ältere KeePass-Versionen: Windows-Sprache
                 }
-                return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de";
+                CultureInfo ui = CultureInfo.CurrentUICulture;
+                return Choose(ui.Name, ui.EnglishName, ui.NativeName);
             }
         }
 
-        internal static string T(string de, string en)
+        /// <summary>
+        /// Passende Sprachdatei zu Code und Namen einer Sprache, sonst Englisch. Chinesisch nur bei erkannter Schrift:
+        /// Wer die traditionelle Schrift nutzt, bekommt nicht die vereinfachte.
+        /// </summary>
+        internal static string Choose(string code, string englishName, string nativeName)
         {
-            return German ? de : en;
+            code = (code ?? "").Trim().Replace('_', '-');
+            if (code.Length == 0) return English;
+            string language = code.Split('-')[0].ToLowerInvariant();
+            if (language == "zh") code = ChineseScript(code, (englishName ?? "") + " " + (nativeName ?? ""));
+            foreach (string name in Texts.Keys)
+                if (name.Equals(code, StringComparison.OrdinalIgnoreCase)) return name;
+            return Texts.ContainsKey(language) ? language : English;
         }
 
-        /// <summary>Deutsche Fassung eines englischen Textes (bei englischer Sprache oder ohne Eintrag unverändert)</summary>
-        internal static string L(string en)
+        private static string ChineseScript(string code, string names)
         {
-            string de;
-            if (en != null && German && GermanTexts.TryGetValue(en, out de)) return de;
-            return en;
+            if (Contains(code, "Hant") || Contains(code, "-TW") || Contains(code, "-HK") || Contains(code, "-MO")
+                || Contains(names, "Traditional") || names.Contains("繁") || names.Contains("正體"))
+                return "zh-TW";
+            if (Contains(code, "Hans") || Contains(code, "-CN") || Contains(code, "-SG")
+                || Contains(names, "Simplified") || names.Contains("简"))
+                return "zh-CN";
+            return "zh";
+        }
+
+        private static bool Contains(string text, string part)
+        {
+            return text.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        /// <summary>Übersetzung eines englischen Textes (ohne Eintrag der englische); {0}, {1} … werden durch args ersetzt</summary>
+        internal static string T(string english, params object[] args)
+        {
+            if (english == null) return null;
+            Dictionary<string, string> texts;
+            string text;
+            if (!Texts.TryGetValue(Language, out texts) || !texts.TryGetValue(english, out text)) text = english;
+            return args.Length == 0 ? text : string.Format(text, args);
+        }
+
+        private static Dictionary<string, Dictionary<string, string>> LoadAll()
+        {
+            var all = new Dictionary<string, Dictionary<string, string>>();
+            Assembly assembly = typeof(FerryText).Assembly;
+            foreach (string resource in assembly.GetManifestResourceNames())
+            {
+                if (!resource.StartsWith(ResourcePrefix, StringComparison.Ordinal)) continue;
+                var texts = new Dictionary<string, string>();
+                using (var reader = new StreamReader(assembly.GetManifestResourceStream(resource), Encoding.UTF8))
+                    foreach (DictionaryEntry entry in (IDictionary)JsonConvert.Import(reader.ReadToEnd()))
+                        texts[(string)entry.Key] = (string)entry.Value;
+                all[resource.Substring(ResourcePrefix.Length).Replace(".json", "")] = texts;
+            }
+            return all;
         }
 
         /// <summary>Übersetzt Texte, Spaltenköpfe und Listeneinträge eines Fensters samt aller enthaltenen Steuerelemente</summary>
         internal static void Localize(Control root)
         {
-            if (root == null || !German) return;
-            root.Text = L(root.Text);
+            if (root == null || Language == English) return;
+            root.Text = T(root.Text);
             var tabPage = root as TabPage;
-            if (tabPage != null) tabPage.ToolTipText = L(tabPage.ToolTipText);
+            if (tabPage != null) tabPage.ToolTipText = T(tabPage.ToolTipText);
             var listView = root as ListView;
             if (listView != null)
                 foreach (ColumnHeader column in listView.Columns)
-                    column.Text = L(column.Text);
+                    column.Text = T(column.Text);
             var comboBox = root as ComboBox;
             if (comboBox != null)
                 for (int i = 0; i < comboBox.Items.Count; i++)
                 {
                     var item = comboBox.Items[i] as string;
-                    if (item != null) comboBox.Items[i] = L(item);
+                    if (item != null) comboBox.Items[i] = T(item);
                 }
             foreach (Control child in root.Controls)
                 Localize(child);
         }
-
-        private static readonly Dictionary<string, string> GermanTexts = new Dictionary<string, string>
-        {
-            // allgemein
-            { "OK", "OK" },
-            { "Cancel", "Abbrechen" },
-            { "Add", "Hinzufügen" },
-            { "Edit", "Bearbeiten" },
-            { "Delete", "Löschen" },
-            { "General", "Allgemein" },
-            { "Basic KeePassFerry settings for this entry", "Grundeinstellungen von KeePassFerry für diesen Eintrag" },
-            { "Which URLs should this entry match or be blocked from matching?", "Auf welche URLs soll dieser Eintrag passen, auf welche nicht?" },
-            { "Define the web page form fields this entry applies to", "Formularfelder der Website, die dieser Eintrag ausfüllt" },
-            { "Name", "Name" },
-            { "Value", "Wert" },
-            { "Id", "ID" },
-            { "Type", "Typ" },
-            { "Method", "Methode" },
-            { "Enable", "Aktivieren" },
-            { "Disable", "Deaktivieren" },
-            { "Enabled", "Aktiviert" },
-            { "Disabled", "Deaktiviert" },
-            { "Default", "Standard" },
-            { "Never", "Nie" },
-            { "Always", "Immer" },
-
-            // Eintrag: Reiter KeePassFerry
-            { "Entry behaviour", "Verhalten des Eintrags" },
-            { "Auto-fill:", "Automatisch ausfüllen:" },
-            { "Auto-submit:", "Automatisch absenden:" },
-            { "Allow access by KeePassFerry", "Zugriff durch KeePassFerry zulassen" },
-            { "HTTP Auth Realm:", "HTTP-Anmeldebereich:" },
-            { "Set this to the realm (what the \"site says\") in the HTTP authentication popup dialog box for a more accurate match",
-              "Bereich (Realm), den die Seite im Anmeldefenster des Browsers nennt – für einen genaueren Abgleich" },
-            { "Form fields", "Formularfelder" },
-            { "Additional URLs", "Zusätzliche URLs" },
-            { "URLs", "URLs" },
-            { "URL / pattern", "URL / Muster" },
-            { "URL / pattern:", "URL / Muster:" },
-            { "Normal", "Normal" },
-            { "RegEx", "RegEx" },
-            { "Match", "Zulassen" },
-            { "Block", "Sperren" },
-            { "KeePass username", "KeePass-Benutzername" },
-            { "KeePass password", "KeePass-Passwort" },
-            { "Minimum URL match accuracy", "Mindestgenauigkeit beim URL-Abgleich" },
-            { "Minimum URL match accuracy:", "Mindestgenauigkeit beim URL-Abgleich:" },
-            { "Exact: The URL must match exactly including full path and query string.",
-              "Exakt: Die ganze URL muss gleich sein, auch Pfad und Parameter." },
-            { "Hostname: The URL must match the hostname (domain and subdomains) and port.",
-              "Hostname: Hostname (mit Subdomain) und Port müssen gleich sein." },
-            { "Domain: The URL only needs to be part of the same domain to match.",
-              "Domain: Es reicht dieselbe Domain." },
-            { "You may want to choose Exact when you want to limit form filling to only certain website pages, perhaps by using additional URLs below.",
-              "„Exakt“ ist sinnvoll, wenn nur auf bestimmten Seiten ausgefüllt werden soll, zum Beispiel zusammen mit zusätzlichen URLs." },
-            { "When more than one entry matches, KeePassFerry prefers the more accurately matching entries. A stricter setting can exclude this entry from matching in some cases.",
-              "Passen mehrere Einträge, bevorzugt KeePassFerry die genauer passenden. Eine strengere Einstellung kann diesen Eintrag in manchen Fällen ganz ausschließen." },
-            { "This is the default behaviour for new entries. Change it in the KeePassFerry options.",
-              "Das ist die Vorgabe für neue Einträge. Ändern kannst du sie in den KeePassFerry-Optionen." },
-
-            // URL-Regel
-            { "Add URL", "URL hinzufügen" },
-            { "Edit URL", "URL bearbeiten" },
-            { "Regular Expression", "Regulärer Ausdruck" },
-            { "A rule for '{0}' has already been added.", "Für „{0}“ gibt es bereits eine Regel." },
-            { "'{0}' is not a valid regular expression. Details: {1}", "„{0}“ ist kein gültiger regulärer Ausdruck. Details: {1}" },
-            { "Invalid regular expression", "Ungültiger regulärer Ausdruck" },
-
-            // Formularfeld
-            { "Add a form field", "Formularfeld hinzufügen" },
-            { "Edit a form field", "Formularfeld bearbeiten" },
-            { "Text", "Text" },
-            { "Password", "Passwort" },
-            { "Existing", "Vorhanden" },
-            { "Toggle", "Schalter" },
-            { "DOM type", "DOM-Typ" },
-            { "Please specify a value", "Bitte gib einen Wert an." },
-            { "Please change the value of this form field. {USERNAME} and {PASSWORD} are reserved for internal use by KeePassFerry.",
-              "Bitte ändere den Wert dieses Formularfelds. {USERNAME} und {PASSWORD} sind für KeePassFerry reserviert." },
-
-            // Datenbankeinstellungen
-            { "Domain", "Domain" },
-            { "Hostname", "Hostname" },
-            { "Exact", "Exakt" },
-            { "Domain (e.g. google.com):", "Domain (z. B. google.com):" },
-            { "Add Override", "Ausnahme hinzufügen" },
-            { "Edit Override", "Ausnahme bearbeiten" },
-            { "An override for '{0}' has already been added. Cancel, then find and Edit the existing override.",
-              "Für „{0}“ gibt es bereits eine Ausnahme. Bearbeite stattdessen die vorhandene." },
-            { "Invalid domain name", "Ungültiger Domainname" }
-        };
     }
 }

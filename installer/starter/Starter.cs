@@ -1,6 +1,7 @@
 // KeePassFerry-Installer.exe: lädt das Setup der neuesten Version von GitHub, prüft es und startet es.
 // Diese Datei bleibt über alle Versionen unverändert (Prüfsumme in installer/starter/KeePassFerry-Installer.sha256).
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
@@ -28,14 +29,32 @@ namespace KeePassFerry.Installer
         // Öffentlicher Teil des Release-Signaturschlüssels (wie plugin/KeePassFerry/FerryReleaseKey.cs)
         internal const string PublicKeyXml = "<RSAKeyValue><Modulus>xVGoCJay6OXCxkNvWAosfgsGJifnFGJfdFU/LBm2T01F6UFtbCAO8e5kEAGNK8GLlXik2XYwBfzxV2siqPbjsIX5NI7elSOK/rPJTitP0RMKjdYye7nUekK3U4hlb+yDyXp0ZRnNbfzz/dZnvrGoHtOILq56kUZHBgLmEZ5hZk1FQfO0SpYXNOn5ADppqjsOWZkJbdXtCgxt0tGbrO7+Djj96TJgDyrCfjJu+YjHbaIUoMdKsUa4jCseF3+XtglXvfnYihzWIi2fIHg4DPBjWWx4eqm4sfVkOLG/fWAQL1W58LA2/V1AnY//68cH0wsfYmYzSnC+H45NcuUwcDRkK0qo+Gz6Oe8g0O5xcuxevBPL/52ZmN6CppX/Ak+zbM//oOS2Nx5hmbv9+F+3RONv6wVzEs4EAfOyBfTaF5t9bry/OMJzkDX8/8UYpAMW59ovU65RnIgag374RLksrs1CpYZ535mEIwDKvvVN5RmVOAVTKw7pDRcRQc8cMfDBAg5N</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
 
-        internal static bool German
+        private static readonly Dictionary<string, string> Texts = LoadTexts();
+
+        // Übersetzung eines englischen Textes (Languages\*.txt, Zeilen "Englisch = Übersetzung"); ohne Eintrag Englisch
+        internal static string T(string english)
         {
-            get { return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de"; }
+            string text;
+            return Texts.TryGetValue(english, out text) ? text : english;
         }
 
-        internal static string T(string de, string en)
+        // Windows-Sprache vom Genauen zum Allgemeinen: zh-CN, zh-Hans, zh; die erste vorhandene Datei gilt
+        private static Dictionary<string, string> LoadTexts()
         {
-            return German ? de : en;
+            var texts = new Dictionary<string, string>();
+            for (CultureInfo c = CultureInfo.CurrentUICulture; c.Name.Length > 0; c = c.Parent)
+            {
+                Stream file = typeof(Starter).Assembly.GetManifestResourceStream("Languages." + c.Name + ".txt");
+                if (file == null) continue;
+                using (var reader = new StreamReader(file, Encoding.UTF8))
+                    for (string line = reader.ReadLine(); line != null; line = reader.ReadLine())
+                    {
+                        int i = line.IndexOf(" = ", StringComparison.Ordinal);
+                        if (i > 0) texts[line.Substring(0, i)] = line.Substring(i + 3);
+                    }
+                break;
+            }
+            return texts;
         }
 
         // Ergebnis eines Ladevorgangs: Pfad der geprüften Datei oder Fehlertext
@@ -69,14 +88,14 @@ namespace KeePassFerry.Installer
         {
             byte[] sums = Download(ReleaseUrl + SumsName);
             byte[] signature = Download(ReleaseUrl + SignatureName);
-            if (sums == null || signature == null) return Fail(T("Die Release-Dateien konnten nicht geladen werden. Prüfe deine Internetverbindung.", "The release files could not be downloaded. Check your internet connection."));
-            if (!SignatureValid(sums, signature)) return Fail(T("Die Release-Dateien sind nicht korrekt signiert. Bitte lade das Setup vorerst nicht herunter und melde das Problem auf GitHub.", "The release files are not correctly signed. Please do not download the setup for now and report the problem on GitHub."));
+            if (sums == null || signature == null) return Fail(T("The release files could not be downloaded. Check your internet connection."));
+            if (!SignatureValid(sums, signature)) return Fail(T("The release files are not correctly signed. Please do not download the setup for now and report the problem on GitHub."));
             string version, expected;
-            if (!ParseSums(sums, out version, out expected)) return Fail(T("Die Prüfsummenliste ist unvollständig.", "The checksum list is incomplete."));
+            if (!ParseSums(sums, out version, out expected)) return Fail(T("The checksum list is incomplete."));
 
             byte[] setup = Download(ReleaseUrl + SetupName);
-            if (setup == null || setup.Length == 0) return Fail(T("Das Setup konnte nicht geladen werden. Prüfe deine Internetverbindung.", "The setup could not be downloaded. Check your internet connection."));
-            if (Sha256(setup) != expected) return Fail(T("Das geladene Setup stimmt nicht mit der signierten Prüfsumme überein.", "The downloaded setup does not match the signed checksum."));
+            if (setup == null || setup.Length == 0) return Fail(T("The setup could not be downloaded. Check your internet connection."));
+            if (Sha256(setup) != expected) return Fail(T("The downloaded setup does not match the signed checksum."));
 
             string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "KeePassFerry-Setup-" + Guid.NewGuid().ToString("N") + ".exe");
             try
@@ -89,14 +108,14 @@ namespace KeePassFerry.Installer
                 {
                     locked.Dispose();
                     TryDelete(path);
-                    return Fail(T("Das gespeicherte Setup wurde verändert.", "The saved setup was modified."));
+                    return Fail(T("The saved setup was modified."));
                 }
                 return new Result { Version = version, Path = path, Lock = locked };
             }
             catch (Exception ex)
             {
                 TryDelete(path);
-                return Fail(T("Das Setup konnte nicht gespeichert werden: ", "The setup could not be saved: ") + ex.Message);
+                return Fail(T("The setup could not be saved: ") + ex.Message);
             }
         }
 
@@ -243,14 +262,32 @@ namespace KeePassFerry.Installer
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
             catch (Exception) { }
 
-            _status = new Label { Left = 20, Top = 20, Width = 400, Height = 40, Text = Starter.T("KeePassFerry wird heruntergeladen …", "Downloading KeePassFerry …") };
+            _status = new Label { Left = 20, Top = 20, AutoSize = true, Text = Starter.T("Downloading KeePassFerry …") };
             _progress = new ProgressBar { Left = 20, Top = 66, Width = 400, Height = 18, Style = ProgressBarStyle.Marquee, MarqueeAnimationSpeed = 30 };
-            _link = new LinkLabel { Left = 20, Top = 66, Width = 280, Height = 20, Visible = false, Text = Starter.T("Setup auf GitHub herunterladen", "Download the setup from GitHub") };
+            _link = new LinkLabel { Left = 20, Top = 66, AutoSize = true, Visible = false, Text = Starter.T("Download the setup from GitHub") };
             _link.LinkClicked += delegate { Process.Start(Starter.ReleasePage); };
-            _cancel = new Button { Left = 320, Top = 106, Width = 100, Height = 28, Text = Starter.T("Abbrechen", "Cancel") };
+            _cancel = new Button { Left = 320, Top = 106, Width = 100, Height = 28, Text = Starter.T("Cancel") };
             _cancel.Click += delegate { _cancelled = true; Close(); };
             CancelButton = _cancel;
             Controls.AddRange(new Control[] { _status, _progress, _link, _cancel });
+        }
+
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            Arrange();
+        }
+
+        // Fensterhöhe und Lage der übrigen Teile richten sich nach dem umgebrochenen Text
+        private void Arrange()
+        {
+            int margin = _status.Left;
+            _status.MaximumSize = new Size(ClientSize.Width - 2 * margin, 0);
+            int below = Math.Max(_status.Bottom, _status.Top + 2 * Font.Height) + margin / 2;
+            _progress.Top = _link.Top = below;
+            _cancel.Width = Math.Max(_cancel.Width, _cancel.GetPreferredSize(Size.Empty).Width + margin / 2);
+            _cancel.Location = new Point(ClientSize.Width - margin - _cancel.Width, below + _progress.Height + margin);
+            ClientSize = new Size(ClientSize.Width, _cancel.Bottom + margin * 3 / 4);
         }
 
         protected override void OnShown(EventArgs e)
@@ -278,7 +315,8 @@ namespace KeePassFerry.Installer
                 ShowError(result.Error);
                 return;
             }
-            _status.Text = Starter.T("KeePassFerry " + result.Version + " wird gestartet …", "Starting KeePassFerry " + result.Version + " …");
+            _status.Text = Starter.T("Starting KeePassFerry {0} …").Replace("{0}", result.Version);
+            Arrange();
             Process setup;
             try
             {
@@ -289,7 +327,7 @@ namespace KeePassFerry.Installer
                 Starter.Cleanup(result);
                 // 1223: Windows-Abfrage (UAC) abgelehnt
                 if (ex.NativeErrorCode == 1223) { Close(); return; }
-                ShowError(Starter.T("Das Setup konnte nicht gestartet werden: ", "The setup could not be started: ") + ex.Message);
+                ShowError(Starter.T("The setup could not be started: ") + ex.Message);
                 return;
             }
             ExitCode = 0;
@@ -308,11 +346,10 @@ namespace KeePassFerry.Installer
         private void ShowError(string message)
         {
             _status.Text = message;
-            _status.Height = 60;
             _progress.Visible = false;
-            _link.Top = 86;
             _link.Visible = true;
-            _cancel.Text = Starter.T("Schließen", "Close");
+            _cancel.Text = Starter.T("Close");
+            Arrange();
         }
     }
 }

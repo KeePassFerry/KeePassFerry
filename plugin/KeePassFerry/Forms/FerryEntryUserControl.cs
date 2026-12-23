@@ -29,17 +29,17 @@ namespace KeePassFerry.Forms
         private EntryConfigv2 _conf;
 
         // Angezeigte Werte (übersetzt); Anzeige und Auswertung verwenden dieselben Texte
-        private static readonly string TDefault = FerryText.L("Default");
-        private static readonly string TNever = FerryText.L("Never");
-        private static readonly string TAlways = FerryText.L("Always");
-        private static readonly string TNormal = FerryText.L("Normal");
-        private static readonly string TRegEx = FerryText.L("RegEx");
-        private static readonly string TMatch = FerryText.L("Match");
-        private static readonly string TBlock = FerryText.L("Block");
-        private static readonly string TUserName = FerryText.L("KeePass username");
-        private static readonly string TPassword = FerryText.L("KeePass password");
-        private static readonly string TEnabled = FerryText.L("Enabled");
-        private static readonly string TDisabled = FerryText.L("Disabled");
+        private static readonly string TDefault = FerryText.T("Default");
+        private static readonly string TNever = FerryText.T("Never");
+        private static readonly string TAlways = FerryText.T("Always");
+        private static readonly string TNormal = FerryText.T("Normal");
+        private static readonly string TRegEx = FerryText.T("RegEx");
+        private static readonly string TMatch = FerryText.T("Match");
+        private static readonly string TBlock = FerryText.T("Block");
+        private static readonly string TUserName = FerryText.T("KeePass username");
+        private static readonly string TPassword = FerryText.T("KeePass password");
+        private static readonly string TEnabled = FerryText.T("Enabled");
+        private static readonly string TDisabled = FerryText.T("Disabled");
 
         public FerryEntryUserControl(KeePassFerryExt keePassRPCPlugin, PwEntry entry,
             CustomListViewEx advancedListView, PwEntryForm pwEntryForm, ProtectedStringDictionary strings, StringDictionaryEx customData)
@@ -53,7 +53,7 @@ namespace KeePassFerry.Forms
             _cd = customData;
             _conf = entry.GetFerryConfigNormalised(strings, MatchAccuracySettings.Default);
             // Datenleck-Prüfung für diesen Eintrag (Ausnahme im Feld wie HIBP Offline Check; gilt mit dem Speichern)
-            _checkHibp = new CheckBox { AutoSize = true, Text = FerryText.T("Passwort auf Datenlecks prüfen", "Check password for data breaches") };
+            _checkHibp = new CheckBox { AutoSize = true, Text = FerryText.T("Check password for data breaches") };
             tabPage1.Controls.Add(_checkHibp);
             _blockedNote = new Label { AutoSize = true, Visible = false, ForeColor = SystemColors.GrayText };
             tabPage1.Controls.Add(_blockedNote);
@@ -61,9 +61,7 @@ namespace KeePassFerry.Forms
             PwGroup blocking = BrowserAccess.BlockingGroup(_entry.ParentGroup);
             if (blocking != null)
             {
-                _blockedNote.Text = FerryText.T(
-                    "Zugriff verweigert durch übergeordnete Gruppe „" + blocking.Name + "“. Die Einstellung dieses Eintrags bleibt erhalten und wird wieder wirksam, sobald der Zugriff für „" + blocking.Name + "“ zugelassen ist.",
-                    "Access denied by parent group \"" + blocking.Name + "\". The setting of this entry is kept and takes effect again once access is allowed for \"" + blocking.Name + "\".");
+                _blockedNote.Text = FerryText.T("Access denied by parent group \"{0}\". The setting of this entry is kept and takes effect again once access is allowed for \"{0}\".", blocking.Name);
                 _blockedNote.Visible = true;
                 _blockedByGroup = true;
             }
@@ -133,10 +131,8 @@ namespace KeePassFerry.Forms
             // Genauigkeit der Adresse für diesen Eintrag (Issue #39): nur die drei Wahlknöpfe, ohne die Erklärtexte.
             // Eine Ausnahme für die Domain in den KeePassFerry-Optionen geht weiter vor (GetMatchAccuracyMethod).
             label2.Visible = label5.Visible = false;
-            int rowGap = radioButton2.Top - radioButton1.Top;
-            radioButton1.Top = label5.Top + 2;
-            radioButton2.Top = radioButton1.Top + rowGap;
-            radioButton3.Top = radioButton2.Top + rowGap;
+            int rowGap = radioButton2.Top - radioButton1.Bottom;
+            FerryLayout.Column(label5.Top + 2, rowGap, groupBox4.Width - 2 * radioButton1.Left, radioButton1, radioButton2, radioButton3);
             groupBox4.Height = radioButton3.Bottom + radioButton1.Top / 2;
             // Zusätzliche URLs rücken darunter und nutzen den Rest des Reiters
             int urlTop = groupBox4.Bottom + groupBox4.Top;
@@ -159,9 +155,7 @@ namespace KeePassFerry.Forms
                           && activeDb != null && FerryPlugin.Hibp.IsDatabaseEnabled(activeDb, false);
             _checkHibp.Enabled = hibpOn;
             if (!hibpOn)
-                toolTipRealm.SetToolTip(_checkHibp, FerryText.T(
-                    "Die Datenleck-Prüfung ist für diese Datenbank aus. Einschalten: Extras → KeePassFerry-Optionen.",
-                    "Breach checking is off for this database. Turn it on in Tools → KeePassFerry options."));
+                toolTipRealm.SetToolTip(_checkHibp, FerryText.T("Breach checking is off for this database. Turn it on in Tools → KeePassFerry options."));
 
             // Eigene Freigabe des Eintrags. Erst lesen, dann setzen: jedes Setzen löst den Handler aus, der _conf ändert.
             // „Checked“ zuerst auf true, damit das Abschalten die Bereiche sperrt
@@ -194,7 +188,7 @@ namespace KeePassFerry.Forms
             if (defaultRadioButton != null)
             {
                 toolTipRealm.SetToolTip(defaultRadioButton,
-                    FerryText.L("This is the default behaviour for new entries. Change it in the KeePassFerry options."));
+                    FerryText.T("This is the default behaviour for new entries. Change it in the KeePassFerry options."));
             }
 
             listNormalURLs = new List<string>();
@@ -226,7 +220,7 @@ namespace KeePassFerry.Forms
 
             comboBoxAutoSubmit.SelectedIndexChanged += comboBoxAutoSubmit_SelectedIndexChanged;
             comboBoxAutoFill.SelectedIndexChanged += comboBoxAutoFill_SelectedIndexChanged;            
-            string realmTooltip = FerryText.L("Set this to the realm (what the \"site says\") in the HTTP authentication popup dialog box for a more accurate match");
+            string realmTooltip = FerryText.T("Set this to the realm (what the \"site says\") in the HTTP authentication popup dialog box for a more accurate match");
             toolTipRealm.SetToolTip(textBoxRealm, realmTooltip);
             toolTipRealm.SetToolTip(labelRealm, realmTooltip);
             _loaded = true;
@@ -258,6 +252,7 @@ namespace KeePassFerry.Forms
             textBoxRealm.Top = groupBox1.Bottom + margin;
             FerryLayout.LabelColumn(margin, margin / 2, pageWidth - margin, labelRealm, textBoxRealm);
             FerryLayout.WidenColumn(listView1, buttonURLAdd, buttonURLEdit, buttonURLDelete);
+            FerryLayout.FitColumns(listView1);
             FerryLayout.WidenRow(margin / 3, buttonFieldAdd, buttonFieldEdit, buttonFieldDelete);
         }
 
@@ -688,13 +683,12 @@ namespace KeePassFerry.Forms
             bool missing = IsMissingString(field);
 
             lvi.SubItems[0].Text = name;
-            lvi.SubItems[1].Text = DisplayValue(field) + (missing ? FerryText.T(" (fehlt)", " (missing)") : "");
+            lvi.SubItems[1].Text = DisplayValue(field) + (missing ? FerryText.T(" (missing)") : "");
             lvi.SubItems[2].Text = id;
             lvi.SubItems[3].Text = domType;
             lvi.ForeColor = missing ? Color.Firebrick : SystemColors.WindowText;
             lvi.ToolTipText = missing
-                ? FerryText.T("Das Stringfeld „" + field.ValuePath + "“ gibt es im Eintrag nicht mehr. Bearbeiten und unter „Wert aus“ neu wählen oder das Formularfeld löschen.",
-                    "The string field \"" + field.ValuePath + "\" no longer exists in the entry. Edit and choose again under \"Value from\" or delete the form field.")
+                ? FerryText.T("The string field \"{0}\" no longer exists in the entry. Edit and choose again under \"Value from\" or delete the form field.", field.ValuePath)
                 : lvi.SubItems[1].Text;
         }
 
@@ -731,11 +725,9 @@ namespace KeePassFerry.Forms
 
             string list = string.Join(Environment.NewLine, missing.Select(l => "• " + l.SubItems[0].Text + " → " + ((Field)l.Tag).ValuePath).ToArray());
             DialogResult r = MessageBox.Show(_pwEntryForm,
-                FerryText.T("Diese Formularfelder verweisen auf Stringfelder, die es im Eintrag nicht mehr gibt:",
-                    "These form fields refer to string fields that no longer exist in the entry:") + Environment.NewLine + Environment.NewLine + list +
+                FerryText.T("These form fields refer to string fields that no longer exist in the entry:") + Environment.NewLine + Environment.NewLine + list +
                 Environment.NewLine + Environment.NewLine +
-                FerryText.T("Formularfelder entfernen?\n\nJa: entfernen. Nein: behalten (sie bleiben beim Ausfüllen leer). Abbrechen: zurück zum Eintrag.",
-                    "Remove these form fields?\n\nYes: remove. No: keep (they stay empty when filling). Cancel: back to the entry."),
+                FerryText.T("Remove these form fields?\n\nYes: remove. No: keep (they stay empty when filling). Cancel: back to the entry."),
                 "KeePassFerry", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             if (r == DialogResult.Cancel)
             {
@@ -757,7 +749,7 @@ namespace KeePassFerry.Forms
             if (field.ValuePath == PwDefs.UserNameField) return TUserName;
             if (field.ValuePath == PwDefs.PasswordField) return TPassword;
             if (!string.IsNullOrEmpty(field.ValuePath) && field.ValuePath != ".")
-                return FerryText.T("Stringfeld: ", "String field: ") + field.ValuePath;
+                return FerryText.T("String field: ") + field.ValuePath;
             return field.Type == FieldType.Password ? "********" : field.Value ?? "";
         }
 

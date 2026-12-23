@@ -787,10 +787,9 @@ namespace KeePassFerry
 
                     if (configErrors.Count > 0)
                         Utils.ShowMonoSafeMessageBox(
-                            FerryText.T("Einige Einträge der Datenbank „" + db.Name + "“ haben fehlerhafte KeePassFerry-Einstellungen (benutzerdefinierte Daten „KeePassFerry.Entry“). Bitte korrigiere sie oder melde das Problem auf https://github.com/KeePassFerry/KeePassFerry/issues. Betroffen:",
-                                "Some entries in the database \"" + db.Name + "\" have invalid KeePassFerry settings (custom data \"KeePassFerry.Entry\"). Please correct them or report the problem at https://github.com/KeePassFerry/KeePassFerry/issues. Affected:") +
+                            FerryText.T("Some entries in the database \"{0}\" have invalid KeePassFerry settings (custom data \"KeePassFerry.Entry\"). Please correct them or report the problem at https://github.com/KeePassFerry/KeePassFerry/issues. Affected:", db.Name) +
                             Environment.NewLine + string.Join(Environment.NewLine, configErrors.ToArray()),
-                            FerryText.T("KeePassFerry: fehlerhafte Einstellungen", "KeePassFerry: invalid settings"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            FerryText.T("KeePassFerry: invalid settings"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
 
@@ -1256,10 +1255,9 @@ namespace KeePassFerry
 
                     if (configErrors.Count > 0)
                         Utils.ShowMonoSafeMessageBox(
-                            FerryText.T("Einige Einträge der Datenbank „" + db.Name + "“ haben fehlerhafte KeePassFerry-Einstellungen (benutzerdefinierte Daten „KeePassFerry.Entry“). Bitte korrigiere sie oder melde das Problem auf https://github.com/KeePassFerry/KeePassFerry/issues. Betroffen:",
-                                "Some entries in the database \"" + db.Name + "\" have invalid KeePassFerry settings (custom data \"KeePassFerry.Entry\"). Please correct them or report the problem at https://github.com/KeePassFerry/KeePassFerry/issues. Affected:") +
+                            FerryText.T("Some entries in the database \"{0}\" have invalid KeePassFerry settings (custom data \"KeePassFerry.Entry\"). Please correct them or report the problem at https://github.com/KeePassFerry/KeePassFerry/issues. Affected:", db.Name) +
                             Environment.NewLine + string.Join(Environment.NewLine, configErrors.ToArray()),
-                            FerryText.T("KeePassFerry: fehlerhafte Einstellungen", "KeePassFerry: invalid settings"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            FerryText.T("KeePassFerry: invalid settings"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
 

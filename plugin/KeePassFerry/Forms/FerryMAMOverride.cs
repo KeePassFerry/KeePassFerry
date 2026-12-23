@@ -15,6 +15,7 @@ namespace KeePassFerry.Forms
         {
             InitializeComponent();
             FerryText.Localize(this);
+            FerryLayout.Row(6, radioButton1, radioButton2, radioButton3);
             Icon = Resources.FerryIcon;
             Domain = domain;
             OtherKeys = otherKeys;
@@ -30,9 +31,9 @@ namespace KeePassFerry.Forms
             }
 
             if (string.IsNullOrEmpty(domain))
-                Text = FerryText.L("Add Override");
+                Text = FerryText.T("Add Override");
             else
-                Text = FerryText.L("Edit Override");
+                Text = FerryText.T("Edit Override");
         }
 
         private void buttonOK_Click(object sender, EventArgs e)
@@ -44,7 +45,7 @@ namespace KeePassFerry.Forms
 
             if (OtherKeys.Contains(Domain))
             {
-                MessageBox.Show(this, string.Format(FerryText.L("An override for '{0}' has already been added. Cancel, then find and Edit the existing override."), Domain), "KeePassFerry");
+                MessageBox.Show(this, string.Format(FerryText.T("An override for '{0}' has already been added. Cancel, then find and Edit the existing override."), Domain), "KeePassFerry");
                 DialogResult = DialogResult.None;
                 return;
             }
@@ -53,7 +54,7 @@ namespace KeePassFerry.Forms
             DomainName.TryParse(Domain, out domain);
             if (domain == null || domain.RegistrableDomain == null || domain.RegistrableDomain != Domain)
             {
-                MessageBox.Show(this, FerryText.L("Invalid domain name"), "KeePassFerry");
+                MessageBox.Show(this, FerryText.T("Invalid domain name"), "KeePassFerry");
                 DialogResult = DialogResult.None;
                 return;
             }

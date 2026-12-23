@@ -5,6 +5,8 @@ English · [Deutsch](#deutsch)
 ## Unreleased
 
 - Pairing: the notice shown when a different KeePass answers is now easier to understand and says what to do.
+- KeePassFerry is now available in Simplified Chinese: extension, KeePass plugin, setup and installer. The extension follows the browser language, the plugin the language of KeePass, setup and installer the Windows language. Thanks to @brokenpoems for the first translation and for proofreading. (#84)
+- KeePass windows: heights, columns and buttons now adapt to the text, so nothing is cut off in any language.
 
 ## 1.0.58 – 2026-12-23
 
@@ -967,6 +969,8 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ## Unveröffentlicht
 
 - Kopplung: Der Hinweis, wenn ein anderes KeePass antwortet, ist jetzt verständlicher und sagt, was zu tun ist.
+- KeePassFerry gibt es jetzt auf vereinfachtem Chinesisch: Erweiterung, KeePass-Plugin, Setup und Installer. Die Erweiterung folgt der Sprache des Browsers, das Plugin der Sprache von KeePass, Setup und Installer der Sprache von Windows. Danke an @brokenpoems für die erste Übersetzung und fürs Gegenlesen. (#84)
+- Fenster in KeePass: Höhen, Spalten und Knöpfe richten sich jetzt nach dem Text, damit in keiner Sprache etwas abgeschnitten wird.
 
 ## 1.0.58 – 2026-12-23
 

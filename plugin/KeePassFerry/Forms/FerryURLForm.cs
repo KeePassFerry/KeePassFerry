@@ -63,9 +63,9 @@ namespace KeePassFerry.Forms
             checkBoxRegEx.Checked = RegEx;
 
             if (_editing)
-                Text = FerryText.L("Edit URL");
+                Text = FerryText.T("Edit URL");
             else
-                Text = FerryText.L("Add URL");
+                Text = FerryText.T("Add URL");
         }
 
         private void buttonOK_Click(object sender, EventArgs e)
@@ -77,7 +77,7 @@ namespace KeePassFerry.Forms
 
             if (OtherKeys.Contains(URL))
             {
-                MessageBox.Show(this, string.Format(FerryText.L("A rule for '{0}' has already been added."), URL), "KeePassFerry");
+                MessageBox.Show(this, string.Format(FerryText.T("A rule for '{0}' has already been added."), URL), "KeePassFerry");
                 DialogResult = DialogResult.None;
                 return;
             }
@@ -100,7 +100,7 @@ namespace KeePassFerry.Forms
                 }
                 catch (ArgumentException ex)
                 {
-                    MessageBox.Show(this, string.Format(FerryText.L("'{0}' is not a valid regular expression. Details: {1}"), URL, ex.Message), FerryText.L("Invalid regular expression"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, string.Format(FerryText.T("'{0}' is not a valid regular expression. Details: {1}"), URL, ex.Message), FerryText.T("Invalid regular expression"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     DialogResult = DialogResult.None;
                 }
             }

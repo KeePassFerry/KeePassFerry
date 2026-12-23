@@ -72,27 +72,27 @@ namespace KeePassFerry.Forms
             InitializeComponent();
             FerryText.Localize(this);
             Icon = Resources.FerryIcon;
-            Text = FerryText.L(editing ? "Edit a form field" : "Add a form field");
+            Text = FerryText.T(editing ? "Edit a form field" : "Add a form field");
 
             existingStrings = new HashSet<string>(stringFields ?? new List<string>());
-            labelSource.Text = FerryText.T("Wert aus", "Value from");
-            labelNewName.Text = FerryText.T("Stringfeld", "String field");
+            labelSource.Text = FerryText.T("Value from");
+            labelNewName.Text = FerryText.T("String field");
             Controls.AddRange(new Control[] { labelSource, comboSource, labelNewName, textNewName, labelHint, comboDomType });
             comboDomType.Items.AddRange(new object[] { "text", "password", "email", "tel", "number", "url", "search", "checkbox", "radio", "select-one" });
             originalType = type;
 
-            comboSource.Items.Add(new Source { Path = PwDefs.UserNameField, Text = FerryText.L("KeePass username") });
-            comboSource.Items.Add(new Source { Path = PwDefs.PasswordField, Text = FerryText.L("KeePass password") });
+            comboSource.Items.Add(new Source { Path = PwDefs.UserNameField, Text = FerryText.T("KeePass username") });
+            comboSource.Items.Add(new Source { Path = PwDefs.PasswordField, Text = FerryText.T("KeePass password") });
             foreach (string s in stringFields ?? new List<string>())
-                comboSource.Items.Add(new Source { Path = s, Text = FerryText.T("Stringfeld: ", "String field: ") + s });
+                comboSource.Items.Add(new Source { Path = s, Text = FerryText.T("String field: ") + s });
             // Verweis auf ein Stringfeld, das es im Eintrag nicht mehr gibt: trotzdem anzeigen, damit nichts verloren geht
             bool isString = !string.IsNullOrEmpty(valuePath) && valuePath != "." && valuePath != PwDefs.UserNameField && valuePath != PwDefs.PasswordField;
             if (isString && !existingStrings.Contains(valuePath))
-                comboSource.Items.Add(new Source { Path = valuePath, Text = FerryText.T("Stringfeld: ", "String field: ") + valuePath + FerryText.T(" (fehlt)", " (missing)") });
-            comboSource.Items.Add(new Source { Path = NewStringPath, Text = FerryText.T("Neues Stringfeld...", "New string field...") });
+                comboSource.Items.Add(new Source { Path = valuePath, Text = FerryText.T("String field: ") + valuePath + FerryText.T(" (missing)") });
+            comboSource.Items.Add(new Source { Path = NewStringPath, Text = FerryText.T("New string field...") });
             // Alte Felder mit eigenem Wert bleiben bearbeitbar, neue Felder bekommen diese Wahl nicht mehr
             if (editing && valuePath == "." && type != FieldType.Toggle)
-                comboSource.Items.Add(new Source { Path = ".", Text = FerryText.T("Eigener Wert (nur in KeePassFerry)", "Own value (KeePassFerry only)") });
+                comboSource.Items.Add(new Source { Path = ".", Text = FerryText.T("Own value (KeePassFerry only)") });
 
             string selectPath = editing ? (string.IsNullOrEmpty(valuePath) ? "." : valuePath) : NewStringPath;
             foreach (Source s in comboSource.Items)
@@ -177,8 +177,8 @@ namespace KeePassFerry.Forms
                 if (hint)
                 {
                     labelHint.Text = path == PwDefs.UserNameField || path == PwDefs.PasswordField
-                        ? FerryText.T("Den Wert änderst du im Reiter „Allgemein“ des Eintrags.", "To change the value, use the \"General\" tab of the entry.")
-                        : FerryText.T("Den Wert änderst du im Reiter „Erweitert“ des Eintrags.", "To change the value, use the \"Advanced\" tab of the entry.");
+                        ? FerryText.T("To change the value, use the \"General\" tab of the entry.")
+                        : FerryText.T("To change the value, use the \"Advanced\" tab of the entry.");
                 }
                 textBox2.UseSystemPasswordChar = DerivedType == FieldType.Password;
 
@@ -245,22 +245,17 @@ namespace KeePassFerry.Forms
         {
             var tips = new ToolTip { AutoPopDelay = 20000, InitialDelay = 400 };
             Action<string, Control[]> tip = (text, controls) => { foreach (Control c in controls) tips.SetToolTip(c, text); };
-            tip(FerryText.T("Woher der Wert kommt, den KeePassFerry in das Feld auf der Webseite einträgt: Benutzername oder Passwort des Eintrags, ein Stringfeld des Eintrags (Reiter „Erweitert“) oder ein neues Stringfeld.",
-                "Where the value comes from that KeePassFerry fills into the field on the web page: the entry's user name or password, a string field of the entry (\"Advanced\" tab) or a new string field."),
+            tip(FerryText.T("Where the value comes from that KeePassFerry fills into the field on the web page: the entry's user name or password, a string field of the entry (\"Advanced\" tab) or a new string field."),
                 new Control[] { labelSource, comboSource });
-            tip(FerryText.T("Name des neuen Stringfelds im Reiter „Erweitert“. Unter diesem Namen sehen es auch andere KeePass-Programme.",
-                "Name of the new string field on the \"Advanced\" tab. Other KeePass apps show it under this name."),
+            tip(FerryText.T("Name of the new string field on the \"Advanced\" tab. Other KeePass apps show it under this name."),
                 new Control[] { labelNewName, textNewName });
-            tip(FerryText.T("Inhalt, der in das Feld auf der Webseite eingetragen wird.", "Value that is filled into the field on the web page."),
+            tip(FerryText.T("Value that is filled into the field on the web page."),
                 new Control[] { label2, textBox2 });
-            tip(FerryText.T("Attribut „name“ des Eingabefelds auf der Webseite. Daran erkennt KeePassFerry das Feld wieder. Zu sehen im Browser mit Rechtsklick auf das Feld → Untersuchen.",
-                "The \"name\" attribute of the input field on the web page. KeePassFerry uses it to recognise the field. In the browser: right-click the field → Inspect."),
+            tip(FerryText.T("The \"name\" attribute of the input field on the web page. KeePassFerry uses it to recognise the field. In the browser: right-click the field → Inspect."),
                 new Control[] { label1, textBox1 });
-            tip(FerryText.T("Attribut „id“ des Eingabefelds auf der Webseite. Passt die ID, wird das Feld bevorzugt. Zu sehen im Browser mit Rechtsklick auf das Feld → Untersuchen.",
-                "The \"id\" attribute of the input field on the web page. A matching id is preferred. In the browser: right-click the field → Inspect."),
+            tip(FerryText.T("The \"id\" attribute of the input field on the web page. A matching id is preferred. In the browser: right-click the field → Inspect."),
                 new Control[] { label3, textBox3 });
-            tip(FerryText.T("HTML-Typ des Eingabefelds (Attribut „type“). Daraus ergibt sich die Art des Felds: password = Passwort, checkbox = Schalter, radio oder select-one = Auswahl, alles andere = Text. Ein neues Stringfeld wird bei password geschützt gespeichert.",
-                "HTML type of the input field (\"type\" attribute). It also sets the kind of field: password = password, checkbox = toggle, radio or select-one = choice, anything else = text. A new string field is stored protected for password."),
+            tip(FerryText.T("HTML type of the input field (\"type\" attribute). It also sets the kind of field: password = password, checkbox = toggle, radio or select-one = choice, anything else = text. A new string field is stored protected for password."),
                 new Control[] { label10, comboDomType });
         }
 
@@ -274,14 +269,13 @@ namespace KeePassFerry.Forms
                 string newName = textNewName.Text.Trim();
                 if (newName.Length == 0)
                 {
-                    MessageBox.Show(this, FerryText.T("Bitte gib einen Namen für das Stringfeld an.", "Please enter a name for the string field."), "KeePassFerry");
+                    MessageBox.Show(this, FerryText.T("Please enter a name for the string field."), "KeePassFerry");
                     DialogResult = DialogResult.None;
                     return;
                 }
                 if (existingStrings.Contains(newName) || FerryService.IsReservedStringName(newName))
                 {
-                    MessageBox.Show(this, FerryText.T("Ein Stringfeld mit diesem Namen gibt es schon oder der Name ist reserviert. Wähle ein vorhandenes Stringfeld unter „Wert aus“ oder einen anderen Namen.",
-                        "A string field with this name already exists or the name is reserved. Choose an existing string field under \"Value from\" or another name."), "KeePassFerry");
+                    MessageBox.Show(this, FerryText.T("A string field with this name already exists or the name is reserved. Choose an existing string field under \"Value from\" or another name."), "KeePassFerry");
                     DialogResult = DialogResult.None;
                     return;
                 }
@@ -289,7 +283,7 @@ namespace KeePassFerry.Forms
 
             if (textBox2.Visible && textBox2.Text.Length <= 0)
             {
-                MessageBox.Show(this, FerryText.L("Please specify a value"), "KeePassFerry");
+                MessageBox.Show(this, FerryText.T("Please specify a value"), "KeePassFerry");
                 DialogResult = DialogResult.None;
                 return;
             }
@@ -298,7 +292,7 @@ namespace KeePassFerry.Forms
             if (textBox2.Visible && (textBox2.Text == "{USERNAME}" || textBox2.Text == "{PASSWORD}"))
             {
                 MessageBox.Show(this,
-                    FerryText.L("Please change the value of this form field. {USERNAME} and {PASSWORD} are reserved for internal use by KeePassFerry."), "KeePassFerry");
+                    FerryText.T("Please change the value of this form field. {USERNAME} and {PASSWORD} are reserved for internal use by KeePassFerry."), "KeePassFerry");
                 DialogResult = DialogResult.None;
                 return;
             }

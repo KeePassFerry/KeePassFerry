@@ -289,6 +289,9 @@
     <EmbeddedResource Include="..\..\extension\src\common\siteData\public_suffix_list.dat">
       <LogicalName>KeePassFerry.public_suffix_list.dat</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Languages\*.json">
+      <LogicalName>KeePassFerry.Languages.%(Filename).json</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>PublicResXFileCodeGenerator</Generator>
       <SubType>Designer</SubType>

@@ -1,4 +1,5 @@
 using System;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace KeePassFerry.Forms
@@ -68,6 +69,32 @@ namespace KeePassFerry.Forms
                 b.Width = Math.Max(b.Width, NeededWidth(b));
                 b.Left = right - b.Width;
                 right = b.Left - gap;
+            }
+        }
+
+        /// <summary>Spalten auf ihre Überschrift verbreitern; die erste gibt den Platz dafür ab</summary>
+        internal static void FitColumns(ListView list)
+        {
+            for (int i = 1; i < list.Columns.Count; i++)
+            {
+                int extra = TextRenderer.MeasureText(list.Columns[i].Text, list.Font).Width + 14 - list.Columns[i].Width;
+                if (extra <= 0) continue;
+                list.Columns[i].Width += extra;
+                list.Columns[0].Width -= extra;
+            }
+        }
+
+        /// <summary>Wahlknöpfe untereinander; lange Texte brechen bei maxWidth um</summary>
+        internal static void Column(int top, int gap, int maxWidth, params RadioButton[] buttons)
+        {
+            foreach (RadioButton b in buttons)
+            {
+                int height = b.Height;
+                int glyph = height + 3;
+                int text = TextRenderer.MeasureText(b.Text, b.Font, new Size(maxWidth - glyph, 0), TextFormatFlags.WordBreak).Height;
+                b.AutoSize = false;
+                b.Bounds = new Rectangle(b.Left, top, maxWidth, Math.Max(height, text + 4));
+                top = b.Bottom + gap;
             }
         }
     }

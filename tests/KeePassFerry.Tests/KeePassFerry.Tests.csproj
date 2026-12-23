@@ -45,6 +45,7 @@
 
   <ItemGroup>
     <Compile Include="..\..\installer\starter\Starter.cs" Link="Starter.cs" />
+    <EmbeddedResource Include="..\..\installer\starter\Languages\*.txt" LogicalName="Languages.%(Filename).txt" WithCulture="false" />
     <None Include="..\..\installer\starter\KeePassFerry-Installer.exe" Link="starter\KeePassFerry-Installer.exe" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\installer\starter\KeePassFerry-Installer.sha256" Link="starter\KeePassFerry-Installer.sha256" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

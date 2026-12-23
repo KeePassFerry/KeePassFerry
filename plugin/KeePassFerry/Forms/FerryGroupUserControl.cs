@@ -42,15 +42,13 @@ namespace KeePassFerry.Forms
             {
                 AutoSize = true,
                 Margin = new Padding(0, 0, 0, 12),
-                Text = FerryText.T(
-                    "Gilt für diese Gruppe sowie alle untergeordneten Gruppen und Einträge.",
-                    "Applies to this group and all its subgroups and entries.")
+                Text = FerryText.T("Applies to this group and all its subgroups and entries.")
             };
             _offer = new CheckBox
             {
                 AutoSize = true,
                 Margin = new Padding(0, 0, 0, 8),
-                Text = FerryText.T("Zugriff durch KeePassFerry zulassen", "Allow access by KeePassFerry"),
+                Text = FerryText.T("Allow access by KeePassFerry"),
                 Checked = !BrowserAccess.IsGroupHiddenItself(group),
                 Enabled = _blocking == null && !_inRecycleBin
             };
@@ -80,18 +78,13 @@ namespace KeePassFerry.Forms
         private void UpdateStatus()
         {
             if (_inRecycleBin)
-                _status.Text = FerryText.T("Einträge im Papierkorb sind für KeePassFerry grundsätzlich nicht zugänglich.",
-                    "Entries in the recycle bin are never accessible to KeePassFerry.");
+                _status.Text = FerryText.T("Entries in the recycle bin are never accessible to KeePassFerry.");
             else if (_blocking != null)
-                _status.Text = FerryText.T(
-                    "Zugriff verweigert durch übergeordnete Gruppe „" + _blocking.Name + "“. Die Einstellung dieser Gruppe bleibt erhalten und wird wieder wirksam, sobald der Zugriff für „" + _blocking.Name + "“ zugelassen ist.",
-                    "Access denied by parent group \"" + _blocking.Name + "\". The setting of this group is kept and takes effect again once access is allowed for \"" + _blocking.Name + "\".");
+                _status.Text = FerryText.T("Access denied by parent group \"{0}\". The setting of this group is kept and takes effect again once access is allowed for \"{0}\".", _blocking.Name);
             else if (_offer.Checked)
-                _status.Text = FerryText.T("Zugriff zugelassen. Untergeordnete Gruppen und Einträge können einzeln ausgeschlossen werden.",
-                    "Access allowed. Subgroups and entries can be excluded individually.");
+                _status.Text = FerryText.T("Access allowed. Subgroups and entries can be excluded individually.");
             else
-                _status.Text = FerryText.T("Zugriff verweigert für diese Gruppe sowie alle untergeordneten Gruppen und Einträge. Deren eigene Einstellungen bleiben erhalten.",
-                    "Access denied for this group and all its subgroups and entries. Their own settings are kept.");
+                _status.Text = FerryText.T("Access denied for this group and all its subgroups and entries. Their own settings are kept.");
         }
 
         private void OnDialogClosed(object sender, FormClosedEventArgs e)

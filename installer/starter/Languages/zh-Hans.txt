@@ -1,0 +1,13 @@
+The release files could not be downloaded. Check your internet connection. = 无法下载发布文件。请检查网络连接。
+The release files are not correctly signed. Please do not download the setup for now and report the problem on GitHub. = 发布文件的签名不正确。请暂时不要下载安装程序，并在 GitHub 上报告问题。
+The checksum list is incomplete. = 校验和列表不完整。
+The setup could not be downloaded. Check your internet connection. = 无法下载安装程序。请检查网络连接。
+The downloaded setup does not match the signed checksum. = 下载的安装程序与已签名的校验和不一致。
+The saved setup was modified. = 已保存的安装程序被修改。
+The setup could not be saved:  = 无法保存安装程序：
+Downloading KeePassFerry … = 正在下载 KeePassFerry…
+Download the setup from GitHub = 从 GitHub 下载安装程序
+Cancel = 取消
+Starting KeePassFerry {0} … = 正在启动 KeePassFerry {0}…
+The setup could not be started:  = 无法启动安装程序：
+Close = 关闭

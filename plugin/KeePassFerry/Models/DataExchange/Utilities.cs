@@ -45,7 +45,7 @@ namespace KeePassFerry.Models.DataExchange
             else if (type == FieldType.Toggle)
                 typeD = "Toggle";
             // Auf Deutsch übersetzt (Großschreibung); auf Englisch in der Liste klein geschrieben
-            if (FerryText.German) return FerryText.L(typeD);
+            if (FerryText.Language != "en") return FerryText.T(typeD);
             if (!titleCase)
                 return typeD.ToLower();
             return typeD;
