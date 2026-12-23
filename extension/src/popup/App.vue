@@ -2,7 +2,7 @@
     <v-app>
         <div class="ferry-shell">
             <header v-show="showSearchPanel" class="ferry-top">
-                <HeaderLogo />
+                <SeasonLogo />
                 <SearchInput />
                 <span v-if="isPrerelease" class="ferry-prerelease">Prerelease</span>
             </header>
@@ -200,7 +200,7 @@ v-if="showPasswordGenerator" :standalone="true" @dialog-closed="passwordGenerato
 </template>
 
 <script lang="ts">
-import HeaderLogo from "./components/HeaderLogo.vue";
+import SeasonLogo from "./components/SeasonLogo.vue";
 import FillConfirm from "./components/FillConfirm.vue";
 import Notification from "./components/Notification.vue";
 import SearchInput from "./components/SearchInput.vue";
@@ -248,7 +248,7 @@ import { openTipCount } from "./tips";
 
 export default {
     components: {
-        HeaderLogo,
+        SeasonLogo,
         FillConfirm,
         Notification: Notification,
         SearchResults: SearchResults,
