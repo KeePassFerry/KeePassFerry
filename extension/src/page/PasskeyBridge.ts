@@ -19,6 +19,15 @@ gemeldeten Frame-URL und hält den Anfragekontext selbst fest. Die Brücke zeigt
 const CHANNEL = WEBAUTHN_CHANNEL;
 const NEW_ENTRY = "__new__";
 
+function passkeyItems(passkeys: any[]): DialogItem[] {
+    return passkeys.map(p => {
+        const title = p.username || p.title;
+        // Zweite Zeile nur, wenn sie etwas anderes sagt als die erste
+        const subtitle = p.title && p.title !== title ? p.title : $STR("passkey_from_keepass");
+        return { key: p.dbFileName + "|" + p.uuid, title, subtitle };
+    });
+}
+
 export class PasskeyBridge {
     private nextReq = 1;
     private waiting = new Map<number, (msg: any) => void>();
@@ -144,6 +153,24 @@ export class PasskeyBridge {
         }
     }
 
+    // KeePass enthält schon einen Passkey, den die Website ausschließt: anzeigen und ein anderes Gerät anbieten.
+    // Schließen: "excluded", die Website erfährt, dass es den Passkey schon gibt
+    private async showExisting(prep: any): Promise<"fallback" | "excluded"> {
+        const items = passkeyItems(prep.passkeys ?? []);
+        const dialog = await showPasskeyDialog({
+            heading: $STR("passkey_exists_heading"),
+            subheading: [prep.rpName || prep.rpId, prep.userName].filter(Boolean).join(" · "),
+            question: items.length > 1 ? $STR("passkey_exists_question_many") : $STR("passkey_exists_question_one"),
+            items,
+            selectedKey: items[0]?.key,
+            primaryLabel: () => $STR("passkey_other_device"),
+            cancelLabel: $STR("passkey_close"),
+            showFallback: false,
+            displayOnly: true
+        });
+        return dialog.action === "ok" ? "fallback" : "excluded";
+    }
+
     private async handle(kind: "create" | "get", payload: any): Promise<any> {
         // Eingebettete Seite ohne Freigabe: KeePass bleibt außen vor, der Browser beantwortet die Anfrage selbst
         if (!passkeysAllowedInFrame(kind, window)) {
@@ -151,6 +178,7 @@ export class PasskeyBridge {
             return { result: "fallback" };
         }
         const prep = await this.background("prepare", { kind, payload });
+        if (prep.result === "excluded") return { result: await this.showExisting(prep) };
         if (prep.result !== "choose") return { result: prep.result };
 
         if (kind === "create") {
@@ -231,12 +259,7 @@ export class PasskeyBridge {
             return done.result === "ok" ? done : { result: "fallback" };
         }
 
-        const items: DialogItem[] = (prep.passkeys ?? []).map((p: any) => {
-            const title = p.username || p.title;
-            // Zweite Zeile nur, wenn sie etwas anderes sagt als die erste
-            const subtitle = p.title && p.title !== title ? p.title : $STR("passkey_from_keepass");
-            return { key: p.dbFileName + "|" + p.uuid, title, subtitle };
-        });
+        const items = passkeyItems(prep.passkeys ?? []);
         const dialog = await showPasskeyDialog({
             heading: $STR("passkey_get_heading"),
             subheading: prep.rpId,

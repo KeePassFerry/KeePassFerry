@@ -2,6 +2,7 @@
 PasskeyDialog.ts: Dialog in der Seite (geschlossener Shadow DOM) für Passkeys.
 - Erstellen: Eintrag wählen, in dem der Passkey gespeichert wird (vorausgewählt der passende), oder neuer Eintrag
 - Anmelden: Passkey wählen
+- Schon vorhanden: vorhandenen Passkey nur anzeigen (displayOnly)
 Knöpfe: Hauptaktion, "Abbrechen", "Anderes Gerät verwenden" (gibt die Anfrage an den Browser/Windows weiter).
 Nur echte Eingaben (isTrusted) wählen aus oder bestätigen; von Seitenskripten ausgelöste Ereignisse zählen nicht.
 */
@@ -34,6 +35,8 @@ export interface DialogOptions {
     // oberste Ebene und der Weg zum vorausgewählten Eintrag
     tree?: boolean;
     danger?: boolean;
+    // Einträge nur anzeigen, keine Auswahl
+    displayOnly?: boolean;
 }
 
 export type DialogResult = { action: "ok"; key: string } | { action: "cancel" } | { action: "fallback" };
@@ -109,6 +112,7 @@ const STYLE = `
     .folder { flex: none; color: #d97706; }
     .single .radio { display: none; }
     .single .item { cursor: default; }
+    .display-only .item { pointer-events: none; }
     .text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
     /* Titel bis zwei Zeilen, Benutzername vollständig; Badges darunter, damit beides lesbar bleibt */
     .title {
@@ -241,6 +245,7 @@ export function showPasskeyDialog(opts: DialogOptions): Promise<DialogResult> {
 
         const refresh = () => {
             buttons.forEach((b, key) => {
+                if (opts.displayOnly) return;
                 b.classList.toggle("selected", key === selected?.key);
                 b.setAttribute("aria-checked", key === selected?.key ? "true" : "false");
             });
@@ -253,8 +258,9 @@ export function showPasskeyDialog(opts: DialogOptions): Promise<DialogResult> {
             }
         };
 
-        list.setAttribute("role", "radiogroup");
-        if (opts.items.length === 1) list.classList.add("single");
+        list.setAttribute("role", opts.displayOnly ? "list" : "radiogroup");
+        if (opts.items.length === 1 || opts.displayOnly) list.classList.add("single");
+        if (opts.displayOnly) list.classList.add("display-only");
         if (opts.compact) list.classList.add("compact");
         if (opts.tree) list.classList.add("tree");
 
@@ -281,7 +287,8 @@ export function showPasskeyDialog(opts: DialogOptions): Promise<DialogResult> {
             const b = document.createElement("button");
             b.type = "button";
             b.className = "item";
-            b.setAttribute("role", "radio");
+            b.setAttribute("role", opts.displayOnly ? "listitem" : "radio");
+            if (opts.displayOnly) b.tabIndex = -1;
             const radio = document.createElement("span");
             radio.className = "radio";
             const text = document.createElement("span");
@@ -329,11 +336,11 @@ export function showPasskeyDialog(opts: DialogOptions): Promise<DialogResult> {
                 text.append(badges);
             }
             b.addEventListener("click", e => {
-                if (!e.isTrusted) return;
+                if (!e.isTrusted || opts.displayOnly) return;
                 selected = item;
                 refresh();
             });
-            if (!opts.danger) {
+            if (!opts.danger && !opts.displayOnly) {
                 // Mit Warnung (z. B. vorhandener Passkey wird ersetzt): nur über den Knopf
                 b.addEventListener("dblclick", e => e.isTrusted && !item.warning && finish({ action: "ok", key: item.key }));
             }

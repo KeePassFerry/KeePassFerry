@@ -217,7 +217,9 @@ async function preparePasskeyRequest(sender: chrome.runtime.MessageSender, kind:
             const exclude: string[] = Array.isArray(payload?.excludeCredentials) ? payload.excludeCredentials : [];
             if (exclude.length > 0) {
                 const existing = await ferry.rpc.passkeyFind(rpId, exclude);
-                if (existing?.length > 0) return { result: "excluded" };
+                if (existing?.length > 0) {
+                    return { result: "excluded", rpId, rpName: ctx.rpName, userName: ctx.user.name || ctx.user.displayName, passkeys: existing };
+                }
             }
             // Nur schreibgeschützte Datenbanken offen: der Passkey ließe sich nicht speichern, Browser bzw. Windows übernimmt
             const databases = ferry.store.state.KeePassDatabases;
