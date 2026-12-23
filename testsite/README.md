@@ -39,6 +39,7 @@ entstehen lassen. Beispielkonto beim ersten Besuch: `demo@spielwiese.test` / `St
 | Schlüssel nur als Text | Kundenkonto → Zwei-Faktor als Text | kein Hinweis; Schlüssel lässt sich von Hand im Eintrag einfügen |
 | Schlüssel schon gespeichert | Einrichtungsseite nach dem Speichern neu laden | kein Hinweis mehr, Code wird eingetragen |
 | Code bei der Anmeldung | Konto mit aktivem Zwei-Faktor abmelden und wieder anmelden | Code wird auf der Code-Seite eingetragen |
+| Einmalcode von KeeOtp oder KeeTrayTOTP (#84) | Eintrag mit `otp` = `key=<Schlüssel>` bzw. `TOTP Seed` = Schlüssel und `TOTP Settings` = `30;6` (fester Testschlüssel aus `qr-matrix.js`), Konto `keeotp@spielwiese.test` bzw. `keetray@spielwiese.test` / `Start-Passwort1` | Code wird eingetragen; „Bearbeiten“ zeigt ein Symbol zum Umwandeln in otp und TimeOtp |
 
 Die Spielwiese prüft Einmalcodes wirklich (RFC 6238, 30 Sekunden, ± einen Zeitschritt). Link und Text erzeugen je
 Einrichtung einen zufälligen Schlüssel; die beiden QR-Varianten nutzen einen festen Testschlüssel mit fertigem

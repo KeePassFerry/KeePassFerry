@@ -29,8 +29,10 @@ Schlüssel und otpauth-URIs entstehen nur hier im Skript, nie im HTML der Seiten
 
     // Beim ersten Besuch ein Beispielkonto anlegen
     function startkontoAnlegen() {
-        if (localStorage.getItem(KONTEN) !== null) return;
-        speichereKonten({ "demo@spielwiese.test": { passwort: "Start-Passwort1", otpSecret: null } });
+        if (localStorage.getItem(KONTEN) === null) {
+            speichereKonten({ "demo@spielwiese.test": { passwort: "Start-Passwort1", otpSecret: null } });
+        }
+        zweiFaktorKontenAnlegen();
     }
 
     // Konto für das Online-Banking (Kundennummer statt E-Mail), wird ergänzt, ohne andere Konten anzufassen
@@ -40,6 +42,18 @@ Schlüssel und otpauth-URIs entstehen nur hier im Skript, nie im HTML der Seiten
         const k = konten();
         if (k[BANK_KUNDENNUMMER]) return;
         k[BANK_KUNDENNUMMER] = { passwort: "Bank-Start1", otpSecret: null };
+        speichereKonten(k);
+    }
+
+    // Konten mit schon aktivem Zwei-Faktor und festem Testschlüssel (derselbe wie im QR-Code), für Einträge mit den
+    // Einmalcode-Formaten von KeeOtp und KeeTrayTOTP
+    const FESTER_SCHLUESSEL = "WRMRW536J4HRAKSYJXZ373S4PPEIAZEQ";
+
+    function zweiFaktorKontenAnlegen() {
+        const k = konten();
+        for (const benutzer of ["keeotp@spielwiese.test", "keetray@spielwiese.test"]) {
+            if (!k[benutzer]) k[benutzer] = { passwort: "Start-Passwort1", otpSecret: FESTER_SCHLUESSEL };
+        }
         speichereKonten(k);
     }
 
