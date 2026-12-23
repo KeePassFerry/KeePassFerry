@@ -5,7 +5,7 @@ The extension downloads and executes no code. It talks only to the local KeePass
 How to test:
 1. Install KeePass 2 from https://keepass.info/download.html and create a new database.
 2. Install the KeePassFerry plugin: https://github.com/KeePassFerry/KeePassFerry/releases/latest/download/KeePassFerry-Setup.exe
-3. In KeePass, open Tools > KeePassFerry > Options and tick "Also offer prereleases".
+3. In KeePass, open the KeePassFerry options from the Tools menu. On the "Updates" tab, tick: Use the extension "KeePassFerry Prerelease".
 4. With the database open, click the extension icon and confirm the six-digit code shown in KeePass.
 5. Add an entry with any user name for https://github.com/login and open that page. The extension fills in the form.
 
