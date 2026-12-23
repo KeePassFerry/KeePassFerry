@@ -35,6 +35,24 @@ export async function saveDismissedTips(ids: string[]) {
     await chrome.storage.local.set({ [DISMISSED_TIPS_KEY]: Array.from(ids ?? [], String) }).catch(() => undefined);
 }
 
+// Englischer Name der Browsersprache, wenn die Oberfläche dafür auf Englisch ausweicht; sonst leer.
+// ferry_locale nennt in jedem Sprachordner den eigenen Namen: eine neue Übersetzung braucht hier keine Änderung.
+export function missingLanguage(): string {
+    const ui = chrome.i18n.getUILanguage() || "en";
+    if (chrome.i18n.getMessage("ferry_locale") !== "en" || /^en\b/i.test(ui)) return "";
+    try {
+        return new Intl.DisplayNames(["en"], { type: "language" }).of(ui) || ui;
+    } catch (e) {
+        return ui;
+    }
+}
+
+export function translationUrl(language: string): string {
+    return "https://github.com/KeePassFerry/KeePassFerry/issues/new?" + new URLSearchParams({
+        template: "translation.yml", title: "Translation: " + language, language
+    });
+}
+
 // reload: nach einer Aktion, die einen Tipp erledigt (z. B. Diagnoseprotokoll aus), die Liste neu laden
 export async function loadTips(reload: () => void = () => undefined): Promise<{ tips: Tip[]; connected: boolean }> {
     const tips: Tip[] = [];
@@ -136,6 +154,14 @@ export async function loadTips(reload: () => void = () => undefined): Promise<{ 
         tips.push({ id: "diag", icon: "bug", tone: "warn", action: "ferry_tip_disable", primary: true, run: async () => {
             configManager.setASAP({ ferryDiagnostics: false } as any);
             reload();
+        } });
+    }
+    // Browsersprache ohne Übersetzung: Mithilfe beim Gegenlesen anbieten
+    const language = missingLanguage();
+    if (language) {
+        tips.push({ id: "language", icon: "language", tone: "plain", action: "ferry_tip_language_action", args: [language], run: () => {
+            chrome.tabs.create({ url: translationUrl(language) });
+            window.close();
         } });
     }
     return { tips, connected: !!status?.connected };

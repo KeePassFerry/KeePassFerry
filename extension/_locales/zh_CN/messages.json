@@ -1696,6 +1696,27 @@
     "message": "指南",
     "description": "KeePassFerry"
   },
+  "ferry_locale": {
+    "message": "zh_CN",
+    "description": "Name of this folder. Tells the extension which language is shown; do not translate."
+  },
+  "ferry_tip_language_title": {
+    "message": "KeePassFerry 支持你的语言",
+    "description": "KeePassFerry"
+  },
+  "ferry_tip_language_text": {
+    "message": "KeePassFerry 尚未提供 $LANGUAGE$ 版本。你能帮忙校对翻译吗？无需编程，只需一个 GitHub 账户。",
+    "placeholders": {
+      "language": {
+        "content": "$1"
+      }
+    },
+    "description": "KeePassFerry"
+  },
+  "ferry_tip_language_action": {
+    "message": "联系我们",
+    "description": "KeePassFerry"
+  },
   "ferry_tip_pin_title": {
     "message": "固定 KeePassFerry",
     "description": "KeePassFerry"

@@ -1,0 +1,31 @@
+name: Translation
+description: Help to bring KeePassFerry to your language
+title: "Translation: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for your interest! You do not need any programming skills. We prepare the texts, and you check whether they sound right in your language.
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      placeholder: e.g. French
+    validations:
+      required: true
+  - type: dropdown
+    id: help
+    attributes:
+      label: How would you like to help?
+      options:
+        - Proofread the texts
+        - Translate and proofread
+        - I would just like to have this language
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else we should know?
+    validations:
+      required: false

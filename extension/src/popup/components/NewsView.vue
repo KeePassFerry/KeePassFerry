@@ -88,6 +88,7 @@ import IconKeyboard from "~icons/tabler/keyboard";
 import IconBug from "~icons/tabler/bug";
 import IconClipboard from "~icons/tabler/clipboard";
 import IconDatabase from "~icons/tabler/database";
+import IconLanguage from "~icons/tabler/language";
 
 // Symbole fest eingebunden (dynamische Namen löst das Icon-Plugin nicht auf)
 const ICONS: Record<string, unknown> = {
@@ -108,7 +109,8 @@ const ICONS: Record<string, unknown> = {
     keyboard: IconKeyboard,
     bug: IconBug,
     database: IconDatabase,
-    clipboard: IconClipboard
+    clipboard: IconClipboard,
+    language: IconLanguage
 };
 
 export default {

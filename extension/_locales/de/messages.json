@@ -1696,6 +1696,27 @@
         "message": "Anleitung",
         "description": "KeePassFerry"
     },
+    "ferry_locale": {
+        "message": "de",
+        "description": "Name of this folder. Tells the extension which language is shown; do not translate."
+    },
+    "ferry_tip_language_title": {
+        "message": "KeePassFerry in deiner Sprache",
+        "description": "KeePassFerry"
+    },
+    "ferry_tip_language_text": {
+        "message": "KeePassFerry gibt es noch nicht auf $LANGUAGE$. Kannst du die Übersetzung gegenlesen? Programmieren musst du dafür nicht. Du brauchst nur ein GitHub-Konto.",
+        "placeholders": {
+            "language": {
+                "content": "$1"
+            }
+        },
+        "description": "KeePassFerry"
+    },
+    "ferry_tip_language_action": {
+        "message": "Melden",
+        "description": "KeePassFerry"
+    },
     "ferry_tip_pin_title": {
         "message": "KeePassFerry anheften",
         "description": "KeePassFerry"
