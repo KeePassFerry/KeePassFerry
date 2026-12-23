@@ -51,6 +51,12 @@
                 <li><a href="einbettung.html" id="einbettung">Eingebettete Anmeldung</a> – <code>localhost</code> bettet die
                     Anmeldung von <code>127.0.0.1</code> ein (zwei verschiedene Websites). Nichts darf von selbst
                     ausgefüllt werden; nach einem Klick auf das Symbol steht ein Hinweis über der Liste.</li>
+                <li><a href="einbettung-popup.html" id="einbettung-popup">Fremde Seite im iframe</a> – Werte aus dem Popup
+                    eintragen: hat nur der fremde Rahmen die Felder, fragt das Popup nach; hat die Seite eigene, bekommt der
+                    Rahmen nichts.</li>
+                <li><a href="sandbox.html">Bereich in einer Sandbox</a> – gleiche Adresse, aber abgeschirmt: nichts wird von
+                    selbst ausgefüllt, die Liste am Feld zeigt einen Hinweis. Dasselbe als
+                    <a href="eingebettet-felder.html?sandbox=1">ganze Seite</a> (nur mit <code>server.mjs</code>).</li>
                 <li><a href="registrieren.html">Registrieren</a> – neues Konto mit Passwort und Wiederholung.</li>
                 <li><a href="passwort-aendern.html">Passwort ändern</a> im Kundenkonto (aktuelles, neues, Wiederholung).</li>
                 <li>Passwort „woanders“ ändern: Knopf in der Tabelle unten. KeePass erfährt davon nichts; danach mit dem
@@ -82,6 +88,7 @@
     <script>
         // Die einbettende Seite läuft unter localhost, auf demselben Port
         document.getElementById("einbettung").href = "http://localhost:" + location.port + "/einbettung.html";
+        document.getElementById("einbettung-popup").href = "http://localhost:" + location.port + "/einbettung-popup.html";
     </script>
 </body>
 </html>

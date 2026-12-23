@@ -15,7 +15,7 @@ import { OtpFields } from "./OtpFields";
 import { availableFieldKinds, describeContextTarget, fillContextTarget, fillFieldKind, fillTargetField, findTargetField, trackContextTarget } from "./fieldFill";
 import { pageDiag } from "./ferryDiagPage";
 import { addWork, markInitDone, scheduleLoadReport } from "./pageLoad";
-import { setForeignEmbedded } from "./frameEmbedding";
+import { isForeignEmbedded, isSandboxed, setForeignEmbedded } from "./frameEmbedding";
 import { setPageDomain } from "./pageDomain";
 import { capturePageAnalysis } from "./pageAnalysis";
 import NonReactiveStore from "../store/NonReactiveStore";
@@ -264,6 +264,7 @@ if (document.body) {
             return;
         }
         Port.startup("page");
+        if (isSandboxed()) Port.postMessage({ sandboxed: true } as AddonMessage);
 
         store = new NonReactiveStore((mutationPayload: Mutation, _excludedPort) => {
             FerryLog.debug("New page mutation/action being distributed.");
@@ -433,6 +434,8 @@ if (document.body) {
                     targetsFound: (m.queryTargets ?? []).map(t => !!findTargetField(t))
                 } as AddonMessage);
             }
+            // Fremd eingebettet: nur nach der Nachfrage im Popup; in einer Sandbox nie
+            if (m.action == Action.FillField && (isSandboxed() || (isForeignEmbedded() && !m.fillConfirmed))) return;
             if (m.action == Action.FillField && m.fillTarget) {
                 fillTargetField(m.fillTarget, m.fillValue);
             } else if (m.action == Action.FillField && m.fillKind) {

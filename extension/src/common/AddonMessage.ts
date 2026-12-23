@@ -1,6 +1,7 @@
 import type { EmbeddedPanel } from "../page/embeddedPanel";
 import type { Field } from "./model/Field";
 import { Action } from "./Action";
+import type { Embedding } from "./Embedding";
 import { FrameState } from "./FrameState";
 import { FerryNotification } from "./FerryNotification";
 import type { SubmittedData } from "./SubmittedData";
@@ -34,7 +35,9 @@ export interface AddonMessage {
     findMatches?: { uri?: string; uuid?: string; DBfilename?: string; visible?: boolean };
     findMatchesResult?: Entry[];
     // Fremde Einbettung: des verbundenen Frames (Seite) bzw. des Frames mit den Treffern (Popup)
-    embedding?: { site: string; top: string };
+    embedding?: Embedding;
+    // Seite → Hintergrund, erste Nachricht nach dem Verbinden: der Frame läuft in einer Sandbox
+    sandboxed?: boolean;
     // RequestEntrySecrets/EntrySecrets (#56): Kennung der Anfrage und der Treffer mit Werten (null = nicht erlaubt/gefunden)
     // Popup: begonnenen neuen Eintrag fortsetzen (#54), "otp" = Zwei-Faktor-Auswahl, "selection" = Kontextmenü
     resumeCreate?: "otp" | "selection";
@@ -114,6 +117,8 @@ export interface AddonMessage {
     fieldsAvailable?: PageFieldKinds;
     contextField?: ContextFieldResult;
     fillKind?: PageFieldKind;
+    // FillField in einer fremd eingebetteten Seite: der Nutzer hat die Nachfrage im Popup bestätigt
+    fillConfirmed?: boolean;
     fillValue?: string;
     // Eigene Felder des Eintrags (#64): welche davon die Seite sichtbar hat, und eines davon füllen
     queryTargets?: PageFieldTarget[];

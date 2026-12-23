@@ -21,6 +21,7 @@ import { Action } from "../common/Action";
 import { configManager } from "../common/ConfigManager";
 import { Entry } from "../common/model/Entry";
 import { secretsAllowedFor } from "../common/secrets";
+import { sandboxedEmbedding } from "../common/foreignEmbedding";
 import { confirmedPageUrl } from "../common/senderUrl";
 import { entryWithNewPassword } from "../common/passwordUpdate";
 import { tabFaviconPng } from "./tabFavicon";
@@ -377,6 +378,11 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
         FerryLog.debug("In background script, received message from page script.");
     }
 
+    if (msg.sandboxed) {
+        const frame = ferry.tabStates.get(this.sender.tab.id)?.frames.get(this.sender.frameId);
+        if (frame) frame.embedding = sandboxedEmbedding(this.sender.url, this.sender.tab.url);
+    }
+
     if (msg.fieldHints) {
         this.postMessage({ fieldHintsResult: await entryFieldHints(confirmedPageUrl(this.sender.url, msg.fieldHints.uri)) } as AddonMessage);
     }
@@ -642,7 +648,7 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
         onContextField(msg.queryId, msg.contextField);
     }
     if (msg.fieldsAvailable && msg.queryId) {
-        onFieldsAvailable(msg.queryId, msg.fieldsAvailable, msg.targetsFound);
+        onFieldsAvailable(msg.queryId, this.sender.frameId, msg.fieldsAvailable, msg.targetsFound);
     }
     if (msg.action === Action.DismissOtpSetup) {
         dismissOtpSetup(this.sender.tab.id);

@@ -435,7 +435,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             work = queryPageFields(ferry.foregroundTabId, msg.targets ?? []);
             break;
         case "fillField":
-            work = fillPageField(ferry.foregroundTabId, msg.kind, msg.uuid, msg.dbFileName, msg.value, msg.custom);
+            work = fillPageField(ferry.foregroundTabId, msg.kind, msg.uuid, msg.dbFileName, msg.value, msg.custom, msg.confirmed);
             break;
         case "retryPairing":
             ferry.rpc.pluginClient.nativeSessionManager.retryPairing();

@@ -81,8 +81,8 @@ export function isUsernameField(el: HTMLInputElement): boolean {
 }
 
 // Benutzerfeld der Seite (für "In die Seite eintragen"): erstes Feld, das die Regeln erfüllt
-export function findUsernameField(doc: Document = document): HTMLInputElement {
-    return inputsIn(doc).find(isUsernameField) ?? null;
+export function findUsernameField(doc: Document = document, usable: (el: HTMLInputElement) => boolean = () => true): HTMLInputElement {
+    return inputsIn(doc).find(i => isUsernameField(i) && usable(i)) ?? null;
 }
 
 // Alle erkannten Anmeldefelder der Seite (sichtbare Passwortfelder und Benutzerfelder), z. B. für das Gesperrt-Symbol
@@ -90,6 +90,6 @@ export function findLoginFields(doc: Document = document): HTMLInputElement[] {
     return inputsIn(doc).filter(i => isPasswordInput(i) || isUsernameField(i));
 }
 
-export function findPasswordField(doc: Document = document): HTMLInputElement {
-    return inputsIn(doc).find(i => isPasswordInput(i) && !i.readOnly) ?? null;
+export function findPasswordField(doc: Document = document, usable: (el: HTMLInputElement) => boolean = () => true): HTMLInputElement {
+    return inputsIn(doc).find(i => isPasswordInput(i) && !i.readOnly && usable(i)) ?? null;
 }

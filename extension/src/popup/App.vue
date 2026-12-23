@@ -97,8 +97,8 @@ v-if="news && !newLeaks.length && !otpPending && !showSaveRecovery" class="ferry
                 <div v-if="cachedEmbedding && cachedMatchedEntries?.length && showSearchPanel" class="ferry-note warn ferry-embedding-note">
                     <tabler-alert-triangle class="ferry-ico" />
                     <span class="ferry-note-text">
-                        <strong>{{ $i18n("ferry_embedding_title", [embeddingSite]) }}</strong><br>
-                        {{ $i18n("ferry_embedding_text", [embeddingTop]) }}
+                        <strong>{{ $i18n(cachedEmbedding.sandboxed ? "ferry_sandbox_title" : "ferry_embedding_title", [embeddingSite]) }}</strong><br>
+                        {{ $i18n(cachedEmbedding.sandboxed ? "ferry_sandbox_text" : "ferry_embedding_text", [embeddingTop]) }}
                     </span>
                 </div>
                 <SearchResults
@@ -111,6 +111,7 @@ v-if="showSaveStart && !showSaveWhere" @save-where-clicked="saveWhere"
                 <SaveWhere
 v-if="showSaveWhere" :preferred-group-uuid="preferredGroupUuid" @back="showSaveWhere = false" />
             </main>
+            <FillConfirm />
 
             <footer v-show="!showSaveStart && !showSaveWhere" class="ferry-foot">
                 <button type="button" class="ferry-status" :class="statusTone" :disabled="!hasStatusMenu">
@@ -205,6 +206,7 @@ v-if="showPasswordGenerator" :standalone="true" @dialog-closed="passwordGenerato
 </template>
 
 <script lang="ts">
+import FillConfirm from "./components/FillConfirm.vue";
 import Notification from "./components/Notification.vue";
 import SearchInput from "./components/SearchInput.vue";
 import SearchResults from "./components/SearchResults.vue";
@@ -251,6 +253,7 @@ import { openTipCount } from "./tips";
 
 export default {
     components: {
+        FillConfirm,
         Notification: Notification,
         SearchResults: SearchResults,
         SearchInput: SearchInput,

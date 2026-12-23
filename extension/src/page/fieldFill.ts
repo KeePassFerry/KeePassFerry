@@ -7,11 +7,11 @@ import type { ContextFieldResult, PageFieldKind, PageFieldKinds, PageFieldTarget
 
 /*
 fieldFill.ts: Einzelnes Feld aus dem Popup füllen (Knopf "In die Seite eintragen" neben Kopieren).
-Benutzer- und Passwortfeld nach denselben Regeln wie die Feldsymbole (loginFields.ts); Codefelder übernimmt OtpFields.
+Benutzer- und Passwortfeld nach denselben Regeln wie die Feldsymbole (loginFields.ts), nur wirklich sichtbare Felder; Codefelder übernimmt OtpFields.
 */
 
 export function availableFieldKinds(hasOtpTarget: boolean): PageFieldKinds {
-    return { username: !!findUsernameField(), password: !!findPasswordField(), otp: hasOtpTarget };
+    return { username: !!findUsernameField(document, isVisible), password: !!findPasswordField(document, isVisible), otp: hasOtpTarget };
 }
 
 // Kontextmenü "Einfügen": das Feld, in das zuletzt rechts geklickt wurde (auch nicht erkannte Felder, auch im Shadow DOM)
@@ -88,7 +88,7 @@ export function fillTargetField(target: PageFieldTarget, value: string): boolean
 
 // Benutzername oder Passwort eintragen; true, wenn ein Feld gefüllt wurde
 export function fillFieldKind(kind: PageFieldKind, value: string): boolean {
-    const el = kind === "password" ? findPasswordField() : kind === "username" ? findUsernameField() : null;
+    const el = kind === "password" ? findPasswordField(document, isVisible) : kind === "username" ? findUsernameField(document, isVisible) : null;
     if (!el || value == null) return false;
     setValue(el, value);
     return true;

@@ -16,8 +16,8 @@ export function embeddingNotice(embedding: Embedding): HTMLElement {
     svg.appendChild(path);
     const text = document.createElement("div");
     const title = document.createElement("strong");
-    title.textContent = $STRF("ferry_embedding_title", [displayDomains(embedding.site)]);
-    text.append(title, $STRF("ferry_embedding_text", [displayDomains(embedding.top)]));
+    title.textContent = $STRF(embedding.sandboxed ? "ferry_sandbox_title" : "ferry_embedding_title", [displayDomains(embedding.site)]);
+    text.append(title, $STRF(embedding.sandboxed ? "ferry_sandbox_text" : "ferry_embedding_text", [displayDomains(embedding.top)]));
     notice.append(svg, text);
     return notice;
 }

@@ -3114,5 +3114,25 @@
     "ferry_embedding_text": {
         "message": "Diese Anmeldung wird innerhalb der Website $1 angezeigt. Wähle nur dann einen Eintrag aus, wenn du $1 vertraust.",
         "description": "KeePassFerry"
+    },
+    "ferry_fill_embedded_title": {
+        "message": "In eine eingebettete Seite eintragen?",
+        "description": "KeePassFerry"
+    },
+    "ferry_fill_embedded_text": {
+        "message": "Das Feld gehört zu $1, eingebettet in $2. Trage deine Daten nur ein, wenn du beiden Websites vertraust.",
+        "description": "KeePassFerry"
+    },
+    "ferry_fill_embedded_ok": {
+        "message": "Eintragen",
+        "description": "KeePassFerry"
+    },
+    "ferry_sandbox_title": {
+        "message": "Abgeschirmter Bereich auf $1",
+        "description": "KeePassFerry"
+    },
+    "ferry_sandbox_text": {
+        "message": "Dieser Teil der Website läuft in einer Sandbox und kann Inhalte von Dritten enthalten. Wähle nur dann einen Eintrag aus, wenn du dem Inhalt vertraust.",
+        "description": "KeePassFerry"
     }
 }

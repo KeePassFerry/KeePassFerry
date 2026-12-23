@@ -10,6 +10,7 @@ import { Locator } from "../common/model/Locator";
 import type { AddonMessage } from "../common/AddonMessage";
 import { diag } from "./ferryDiag";
 import { rememberAutoFill } from "./otpRepeat";
+import { siteName } from "../common/foreignEmbedding";
 import { sameSite } from "../common/relatedDomains";
 import { totpMatches } from "../common/totp";
 import { parseOtpauth } from "../common/otpauth";
@@ -630,7 +631,9 @@ export async function applyOtpSetup(tabId: number, uuid: string, dbFileName: str
         if (code) {
             // Lädt die Seite nach dem Absenden neu (z. B. "ungültig"), denselben Code nicht noch einmal von selbst eintragen
             await rememberAutoFill(tabId, setup.domain, code);
-            ferry.tabStates.get(tabId)?.framePorts?.forEach(port => {
+            // Nur an die Website der Einrichtung, nicht an andere eingebettete Seiten oder Bereiche in einer Sandbox
+            ferry.tabStates.get(tabId)?.framePorts?.forEach((port, frameId) => {
+                if (ferry.foreignEmbeddingOf(tabId, frameId)?.sandboxed || !sameSite(siteName(port.sender?.url), setup.domain)) return;
                 try {
                     // Mit Restzeit, damit am Feld der Gültigkeitsring startet
                     port.postMessage({

@@ -4,4 +4,6 @@ export interface Embedding {
     site: string;
     // Website in der Adressleiste
     top: string;
+    // Bereich in einer Sandbox (undurchsichtiger Ursprung): die Adresse sagt nicht, von wem der Inhalt stammt
+    sandboxed?: boolean;
 }

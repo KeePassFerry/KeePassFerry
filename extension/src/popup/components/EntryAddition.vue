@@ -1287,7 +1287,7 @@ export default {
                 }
                 if (!result) ok = false;
             }
-            if (totpSaved && (await pageFieldKinds()).otp) await fillPageField("otp", uuid, dbFileName);
+            if (totpSaved && (await pageFieldKinds()).otp) await fillPageField("otp", uuid, dbFileName, undefined, false);
             if (!ok) {
                 this.error = this.$i18n("ferry_add_failed");
                 this.staged = [];

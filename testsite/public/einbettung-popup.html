@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <link rel="icon" href="favicon.png" type="image/png">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fremde Seite im iframe – Spielwiese</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <p class="warnung">Nur zum Testen auf diesem Rechner – hier keine echten Zugangsdaten eingeben.</p>
+    <main>
+        <section class="karte">
+            <h1>Fremde Seite im iframe</h1>
+            <p>Diese Seite läuft unter <code>localhost</code>, der Rahmen unter <code>127.0.0.1</code>. Im Popup einen Eintrag
+                aufklappen und die Werte einzeln eintragen.</p>
+            <p class="leise"><a href="?">nur fremde Felder</a> · <a href="?eigene=1">eigene und fremde Felder</a> ·
+                <a href="?durchsichtig=1">durchsichtige fremde Felder</a></p>
+        </section>
+        <section class="karte" id="eigene" hidden>
+            <h2>Felder dieser Seite</h2>
+            <form id="formular" autocomplete="on">
+                <label for="benutzer">Benutzername</label>
+                <input type="text" id="benutzer" name="username" autocomplete="username">
+                <label for="passwort">Passwort</label>
+                <input type="password" id="passwort" name="password" autocomplete="current-password">
+                <label for="otp">Einmalcode</label>
+                <input type="text" id="otp" name="otp" autocomplete="one-time-code" inputmode="numeric" maxlength="6">
+                <label for="kdnr">Kundennummer</label>
+                <input type="text" id="kdnr" name="kundennummer" autocomplete="off">
+            </form>
+            <p class="leise">Angekommen: <strong id="angekommen">nichts</strong></p>
+        </section>
+        <iframe id="rahmen" title="Fremde Seite" style="width: 100%; height: 480px; border: 2px dashed #b42318; border-radius: 10px"></iframe>
+    </main>
+    <script>
+        const werte = new URLSearchParams(location.search);
+        if (werte.has("eigene")) document.getElementById("eigene").hidden = false;
+        else document.getElementById("eigene").querySelectorAll("input").forEach(e => (e.disabled = true));
+        document.getElementById("rahmen").src =
+            "http://127.0.0.1:" + location.port + "/eingebettet-felder.html" + (werte.has("durchsichtig") ? "?durchsichtig=1" : "");
+    </script>
+    <script src="felder.js"></script>
+</body>
+</html>

@@ -3114,5 +3114,25 @@
   "ferry_embedding_text": {
     "message": "This sign-in is displayed within the website $1. Only choose an entry if you trust $1.",
     "description": "KeePassFerry"
+  },
+  "ferry_fill_embedded_title": {
+    "message": "Fill in on an embedded page?",
+    "description": "KeePassFerry"
+  },
+  "ferry_fill_embedded_text": {
+    "message": "The field belongs to $1, embedded in $2. Only fill in your data if you trust both websites.",
+    "description": "KeePassFerry"
+  },
+  "ferry_fill_embedded_ok": {
+    "message": "Fill in",
+    "description": "KeePassFerry"
+  },
+  "ferry_sandbox_title": {
+    "message": "Isolated area on $1",
+    "description": "KeePassFerry"
+  },
+  "ferry_sandbox_text": {
+    "message": "This part of the website runs in a sandbox and may contain third-party content. Only choose an entry if you trust the content.",
+    "description": "KeePassFerry"
   }
 }

@@ -3114,5 +3114,25 @@
   "ferry_embedding_text": {
     "message": "此登录表单显示在网站 $1 中。仅在你信任 $1 时才选择条目。",
     "description": "KeePassFerry"
+  },
+  "ferry_fill_embedded_title": {
+    "message": "要填写到嵌入的页面吗？",
+    "description": "KeePassFerry"
+  },
+  "ferry_fill_embedded_text": {
+    "message": "该字段属于 $1，嵌入在 $2 中。仅在你信任这两个网站时才填写你的数据。",
+    "description": "KeePassFerry"
+  },
+  "ferry_fill_embedded_ok": {
+    "message": "填写",
+    "description": "KeePassFerry"
+  },
+  "ferry_sandbox_title": {
+    "message": "$1 上的隔离区域",
+    "description": "KeePassFerry"
+  },
+  "ferry_sandbox_text": {
+    "message": "网站的这一部分在沙盒中运行，可能包含第三方内容。仅在你信任该内容时才选择条目。",
+    "description": "KeePassFerry"
   }
 }

@@ -4,6 +4,7 @@ import type { AddonMessage } from "../common/AddonMessage";
 import { showPasskeyDialog, type DialogItem } from "./PasskeyDialog";
 import { pageDiag } from "./ferryDiagPage";
 import { WEBAUTHN_CHANNEL } from "../common/webauthnChannel";
+import { isSandboxed } from "./frameEmbedding";
 import { passkeysAllowedInFrame } from "./passkeyPolicy";
 import { preselectedEntry } from "./passkeyPreselect";
 
@@ -38,7 +39,7 @@ export class PasskeyBridge {
     public start() {
         // Undurchsichtiger Ursprung (Sandbox-iframe, about:blank, data:): keine Passkeys, und postMessage mit dem Ziel
         // 'null' würde "Invalid target origin" werfen
-        if (window.location.origin === "null") return;
+        if (window.location.origin === "null" || isSandboxed()) return;
         window.addEventListener("message", ev => this.onPageMessage(ev));
         this.announce();
     }

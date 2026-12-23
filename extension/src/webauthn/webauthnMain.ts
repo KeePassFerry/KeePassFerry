@@ -16,7 +16,7 @@ import { WEBAUTHN_CHANNEL } from "../common/webauthnChannel";
     if (w[installed] || !navigator.credentials || !w.PublicKeyCredential) return;
     // Undurchsichtiger Ursprung (Sandbox-iframe, about:blank, data:): dort gibt es keine Passkeys, und postMessage mit
     // dem Ziel 'null' wirft "Invalid target origin" – Seite bleibt beim Browser
-    if (window.location.origin === "null") return;
+    if (window.location.origin === "null" || (/^https?:$/.test(window.location.protocol) && self.origin === "null")) return;
     w[installed] = true;
 
     const CHANNEL = WEBAUTHN_CHANNEL;

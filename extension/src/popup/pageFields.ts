@@ -1,3 +1,5 @@
+import { reactive } from "vue";
+import type { FillResult } from "../background/pageFields";
 import type { PageFieldKind, PageFieldKinds, PageFieldTarget } from "../common/AddonMessage";
 
 // Welche Feldarten die aktuelle Seite hat; einmal je Popup-Öffnung abgefragt und von allen Zeilen geteilt
@@ -24,19 +26,45 @@ export async function pageHasTargets(targets: PageFieldTarget[]): Promise<boolea
     }
 }
 
-// Wert holt der Hintergrund selbst aus KeePass (aufgelöst), auch bei geschützten Feldern
-export async function fillCustomField(uuid: string, dbFileName: string, field: string, target: PageFieldTarget): Promise<boolean> {
+// Offene Nachfrage "In eine eingebettete Seite eintragen?" (FillConfirm.vue zeigt sie im Popup)
+export const fillQuestion = reactive({ site: "", top: "", answer: null as (yes: boolean) => void });
+
+function askEmbedded(site: string, top: string): Promise<boolean> {
+    fillQuestion.answer?.(false);
+    return new Promise(resolve => {
+        fillQuestion.site = site;
+        fillQuestion.top = top;
+        fillQuestion.answer = yes => {
+            fillQuestion.answer = null;
+            resolve(yes);
+        };
+    });
+}
+
+export type FillOutcome = "filled" | "canceled" | "failed";
+
+// ask: false = nur in die Seite selbst, ohne Nachfrage für fremde eingebettete Seiten
+async function requestFill(msg: Record<string, unknown>, ask: boolean): Promise<FillOutcome> {
     try {
-        return !!(await chrome.runtime.sendMessage({ keepassferry: "fillField", uuid, dbFileName, custom: { field, target } }));
+        const send = (confirmed?: { frameId: number; site: string }): Promise<FillResult> =>
+            chrome.runtime.sendMessage({ keepassferry: "fillField", ...msg, confirmed });
+        let result = await send();
+        while (result?.ask && ask) {
+            const { frameId, site, top } = result.ask;
+            if (!(await askEmbedded(site, top))) return "canceled";
+            result = await send({ frameId, site });
+        }
+        return result?.filled ? "filled" : "failed";
     } catch (e) {
-        return false;
+        return "failed";
     }
 }
 
-export async function fillPageField(kind: PageFieldKind, uuid: string, dbFileName: string, value?: string): Promise<boolean> {
-    try {
-        return !!(await chrome.runtime.sendMessage({ keepassferry: "fillField", kind, uuid, dbFileName, value }));
-    } catch (e) {
-        return false;
-    }
+// Wert holt der Hintergrund selbst aus KeePass (aufgelöst), auch bei geschützten Feldern
+export function fillCustomField(uuid: string, dbFileName: string, field: string, target: PageFieldTarget): Promise<FillOutcome> {
+    return requestFill({ uuid, dbFileName, custom: { field, target } }, true);
+}
+
+export async function fillPageField(kind: PageFieldKind, uuid: string, dbFileName: string, value?: string, ask = true): Promise<boolean> {
+    return (await requestFill({ kind, uuid, dbFileName, value }, ask)) === "filled";
 }

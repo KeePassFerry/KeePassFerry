@@ -123,7 +123,9 @@ export default {
         },
         fillField: async function (f: { name: string; fieldId?: string; fieldName?: string }) {
             this.error = null;
-            if (!(await fillCustomField(this.uuid, this.dbFileName, f.name, { id: f.fieldId, name: f.fieldName }))) {
+            const outcome = await fillCustomField(this.uuid, this.dbFileName, f.name, { id: f.fieldId, name: f.fieldName });
+            if (outcome === "canceled") return;
+            if (outcome === "failed") {
                 this.error = this.$i18n("ferry_extras_load_failed");
                 return;
             }
