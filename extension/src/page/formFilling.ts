@@ -158,7 +158,8 @@ export class FormFilling {
             myPort,
             parentFrameId,
             formUtils,
-            this.createMatchedLoginsPanelNearNode.bind(this)
+            this.createMatchedLoginsPanelNearNode.bind(this),
+            () => !!this.matchedLoginsPanelStub
         );
     }
 

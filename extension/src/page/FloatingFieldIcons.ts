@@ -247,10 +247,12 @@ export class FloatingFieldIcons {
 
     private tip: HTMLDivElement = null;
     private tipFor: HTMLElement = null;
+    // Kein Tooltip, solange die Auswahlliste offen ist
+    public tipsBlocked: () => boolean = () => false;
 
     private showTip(element: HTMLElement) {
         const state = this.icons.get(element);
-        if (!state || !this.root) return;
+        if (!state || !this.root || this.tipsBlocked()) return;
         if (!this.tip) {
             this.tip = document.createElement("div");
             this.tip.className = "tip";
@@ -268,7 +270,7 @@ export class FloatingFieldIcons {
         this.tip.style.top = Math.round(below ? b.bottom + 6 : b.top - 6 - t.height) + "px";
     }
 
-    private hideTip() {
+    public hideTip() {
         this.tipFor = null;
         if (this.tip) this.tip.style.display = "none";
     }

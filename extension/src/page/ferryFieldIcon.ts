@@ -16,8 +16,11 @@ export class FerryFieldIcon {
         private myPort: chrome.runtime.Port,
         private parentFrameId: number,
         private formUtils: FormUtils,
-        private createMatchedLoginsPanelNearNode: (e: HTMLElement) => void
-    ) {}
+        private createMatchedLoginsPanelNearNode: (e: HTMLElement) => void,
+        isListOpen: () => boolean
+    ) {
+        this.icons.tipsBlocked = isListOpen;
+    }
 
     // Schwebende Symbole neben Benutzer- und Passwortfeldern (Klick öffnet die Auswahl)
     private icons = new FloatingFieldIcons();
@@ -235,6 +238,8 @@ export class FerryFieldIcon {
     }
 
     private showMatchedLoginsPanel(element: HTMLElement) {
+        // Der Tooltip läge sonst halb hinter der Liste; er kommt erst wieder, wenn die Maus nach dem Schließen neu auf das Symbol zeigt
+        this.icons.hideTip();
         this.createMatchedLoginsPanelNearNode(element);
     }
 

@@ -69,7 +69,7 @@ describe("Symbol an gespeicherten Zusatzfeldern", () => {
 
     function iconFor(html: string) {
         const fields = pageFields(html);
-        const icon = new FerryFieldIcon({} as any, 0, new FormUtils(logger), () => undefined) as any;
+        const icon = new FerryFieldIcon({} as any, 0, new FormUtils(logger), () => undefined, () => false) as any;
         icon.addFieldIconToFields([], fields, [entry]);
         return (id: string) => icon.hasStoredExtra(fields.find((f: any) => f.field.locators[0].id === id));
     }
