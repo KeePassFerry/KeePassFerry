@@ -2055,6 +2055,24 @@
   "ferry_news_1_0_53_3_text": {
     "message": "\"Recommended\" creates a secure password right away; under \"Custom\" you set length and characters yourself. The generator no longer uses profiles from KeePass and also works while KeePass is locked."
   },
+  "ferry_news_1_0_59_1_title": {
+    "message": "Confirmation for embedded pages"
+  },
+  "ferry_news_1_0_59_1_text": {
+    "message": "If the matching field is only in an embedded page of another website or in an isolated area, the popup asks before filling it in."
+  },
+  "ferry_news_1_0_59_2_title": {
+    "message": "KeePassFerry in Chinese"
+  },
+  "ferry_news_1_0_59_2_text": {
+    "message": "The extension, the KeePass plugin and the setup are now also available in Simplified Chinese. The extension follows the browser language, the plugin the language of KeePass."
+  },
+  "ferry_news_1_0_59_3_title": {
+    "message": "Clearer notices"
+  },
+  "ferry_news_1_0_59_3_text": {
+    "message": "If a different KeePass answers than the one you paired with, the notice now explains what to do. The tooltip on the field icon disappears as soon as the list opens."
+  },
   "ferry_news_1_0_58_1_title": {
     "message": "Passkey on another device"
   },

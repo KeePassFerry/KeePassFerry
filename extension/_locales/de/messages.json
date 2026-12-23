@@ -2055,6 +2055,24 @@
     "ferry_news_1_0_53_3_text": {
         "message": "„Empfohlen“ erzeugt sofort ein sicheres Passwort, unter „Manuell“ bestimmst du Länge und Zeichen selbst. Der Generator verwendet keine Profile aus KeePass mehr und funktioniert auch, wenn KeePass gesperrt ist."
     },
+    "ferry_news_1_0_59_1_title": {
+        "message": "Nachfrage bei eingebetteten Seiten"
+    },
+    "ferry_news_1_0_59_1_text": {
+        "message": "Liegt das passende Feld nur in einer eingebetteten Seite einer anderen Website oder in einem abgeschirmten Bereich, fragt das Popup vor dem Eintragen nach."
+    },
+    "ferry_news_1_0_59_2_title": {
+        "message": "KeePassFerry auf Chinesisch"
+    },
+    "ferry_news_1_0_59_2_text": {
+        "message": "Erweiterung, KeePass-Plugin und Setup gibt es jetzt auch in vereinfachtem Chinesisch. Die Erweiterung folgt der Sprache des Browsers, das Plugin der Sprache von KeePass."
+    },
+    "ferry_news_1_0_59_3_title": {
+        "message": "Hinweise besser lesbar"
+    },
+    "ferry_news_1_0_59_3_text": {
+        "message": "Antwortet ein anderes KeePass als das gekoppelte, sagt der Hinweis jetzt verständlich, was zu tun ist. Der Tooltip am Feldsymbol verschwindet, sobald sich die Liste öffnet."
+    },
     "ferry_news_1_0_58_1_title": {
         "message": "Passkey auf einem anderen Gerät"
     },

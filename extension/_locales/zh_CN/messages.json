@@ -2055,6 +2055,24 @@
   "ferry_news_1_0_53_3_text": {
     "message": "“推荐”会立即创建安全的密码；在“自定义”中可自行设置长度和字符。生成器不再使用 KeePass 的配置，在 KeePass 锁定时也能使用。"
   },
+  "ferry_news_1_0_59_1_title": {
+    "message": "嵌入页面填写前确认"
+  },
+  "ferry_news_1_0_59_1_text": {
+    "message": "如果匹配的字段只位于其他网站的嵌入页面或隔离区域中，弹出窗口会在填写前询问你。"
+  },
+  "ferry_news_1_0_59_2_title": {
+    "message": "KeePassFerry 支持中文"
+  },
+  "ferry_news_1_0_59_2_text": {
+    "message": "扩展、KeePass 插件和安装程序现已提供简体中文。扩展使用浏览器的语言，插件使用 KeePass 的语言。"
+  },
+  "ferry_news_1_0_59_3_title": {
+    "message": "提示更清晰"
+  },
+  "ferry_news_1_0_59_3_text": {
+    "message": "如果响应的 KeePass 与已配对的不同，提示现在会说明该怎么做。列表打开后，字段图标上的工具提示会立即消失。"
+  },
   "ferry_news_1_0_58_1_title": {
     "message": "其他设备上的通行密钥"
   },
