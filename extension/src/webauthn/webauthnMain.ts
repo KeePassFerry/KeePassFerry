@@ -113,6 +113,7 @@ import { WEBAUTHN_CHANNEL } from "../common/webauthnChannel";
         return obj;
     }
 
+    // getClientExtensionResults() und toJSON() liefern dieselben Erweiterungsergebnisse
     function makeCredential(r: any, response: any, json: any) {
         const cred = Object.create(w.PublicKeyCredential.prototype);
         return define(cred, {
@@ -121,12 +122,13 @@ import { WEBAUTHN_CHANNEL } from "../common/webauthnChannel";
             type: "public-key",
             authenticatorAttachment: "platform",
             response,
-            getClientExtensionResults: () => ({ credProps: { rk: true } }),
+            getClientExtensionResults: () => structuredClone(json.clientExtensionResults),
             toJSON: () => json
         });
     }
 
-    function attestationCredential(r: any) {
+    // credProps gehört nur zum Erstellen und nur, wenn die Seite es angefordert hat (wie Bitwarden)
+    function attestationCredential(r: any, credPropsRequested: boolean) {
         const response = Object.create(w.AuthenticatorAttestationResponse.prototype);
         define(response, {
             clientDataJSON: fromB64url(r.clientDataJSON),
@@ -141,7 +143,7 @@ import { WEBAUTHN_CHANNEL } from "../common/webauthnChannel";
             rawId: r.credentialId,
             type: "public-key",
             authenticatorAttachment: "platform",
-            clientExtensionResults: { credProps: { rk: true } },
+            clientExtensionResults: credPropsRequested ? { credProps: { rk: true } } : {},
             response: {
                 clientDataJSON: r.clientDataJSON,
                 attestationObject: r.attestationObject,
@@ -200,7 +202,7 @@ import { WEBAUTHN_CHANNEL } from "../common/webauthnChannel";
                 excludeCredentials: (pk.excludeCredentials ?? []).map(c => b64url(c.id)),
                 userVerification: pk.authenticatorSelection?.userVerification ?? "preferred"
             }, options.signal);
-            if (res.result === "ok") return attestationCredential(res.credential);
+            if (res.result === "ok") return attestationCredential(res.credential, !!pk.extensions?.credProps);
             if (res.result === "excluded") throw new DOMException("The authenticator already contains a credential for this account.", "InvalidStateError");
             if (res.result === "cancel") throw notAllowed();
             if (res.result === "security") throw new DOMException("The relying party ID is not allowed for this origin.", "SecurityError");
