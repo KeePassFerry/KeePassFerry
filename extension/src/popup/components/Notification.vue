@@ -133,6 +133,8 @@ export default {
 }
 .ferry-notification p {
     margin: 0 0 4px;
+    /* Absätze im Text (Leerzeile in _locales) */
+    white-space: pre-line;
 }
 .ferry-notification-actions {
     display: flex;

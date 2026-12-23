@@ -760,7 +760,7 @@
         "description": "KeePassFerry secure channel"
     },
     "security_server_key_changed": {
-        "message": "Die KeePass-Gegenstelle ist nicht die gekoppelte (anderer Schlüssel oder eine andere KeePass-Installation). KeePassFerry verbindet sich deshalb nicht. Falls du KeePass oder das Plugin neu eingerichtet hast oder ein anderes KeePass nutzen willst, setze die Kopplung in den Einstellungen zurück.",
+        "message": "Dieses KeePass ist nicht mit deinem Browser gekoppelt. KeePassFerry hat die Verbindung zu deiner Sicherheit unterbrochen.\n\nHast du KeePass neu eingerichtet oder nutzt du ein anderes KeePass? Dann öffne die Einstellungen und wähle „Kopplung zurücksetzen“.",
         "description": "KeePassFerry secure channel"
     },
     "passkey_create_heading": {

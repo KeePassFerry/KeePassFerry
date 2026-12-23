@@ -2,6 +2,10 @@
 
 English · [Deutsch](#deutsch)
 
+## Unreleased
+
+- Pairing: the notice shown when a different KeePass answers is now easier to understand and says what to do.
+
 ## 1.0.58 – 2026-12-23
 
 - Setup: with "Install for me only", the setup now checks right away whether it may write to the KeePass folder. If KeePass is installed under Program Files, it asks you to start again and choose "Install for all users" instead of failing later with an access error.
@@ -959,6 +963,10 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## Unveröffentlicht
+
+- Kopplung: Der Hinweis, wenn ein anderes KeePass antwortet, ist jetzt verständlicher und sagt, was zu tun ist.
 
 ## 1.0.58 – 2026-12-23
 

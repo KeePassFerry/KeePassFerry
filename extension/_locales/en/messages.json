@@ -760,7 +760,7 @@
     "description": "KeePassFerry secure channel"
   },
   "security_server_key_changed": {
-    "message": "The KeePass side is not the one KeePassFerry is paired with (different key or a different KeePass installation), so KeePassFerry will not connect. If you have set up KeePass or the plugin again, or want to use another KeePass, reset the pairing in the settings.",
+    "message": "This KeePass is not paired with your browser. KeePassFerry has stopped the connection for your security.\n\nHave you set up KeePass again, or are you using a different KeePass? Then open the settings and choose \"Reset pairing\".",
     "description": "KeePassFerry secure channel"
   },
   "passkey_create_heading": {
