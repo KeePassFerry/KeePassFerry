@@ -2113,6 +2113,18 @@
   "ferry_news_1_0_53_3_text": {
     "message": "“推荐”会立即创建安全的密码；在“自定义”中可自行设置长度和字符。生成器不再使用 KeePass 的配置，在 KeePass 锁定时也能使用。"
   },
+  "ferry_news_1_0_60_1_title": {
+    "message": "搜索范围更广"
+  },
+  "ferry_news_1_0_60_1_text": {
+    "message": "弹出窗口中的搜索现在也能按标题和用户名找到没有网址的条目，例如 Wi-Fi 密码或许可证。"
+  },
+  "ferry_news_1_0_60_2_title": {
+    "message": "再次查看已隐藏的提示"
+  },
+  "ferry_news_1_0_60_2_text": {
+    "message": "你隐藏的提示现在会列在其他提示下方，可以展开查看。"
+  },
   "ferry_news_1_0_59_1_title": {
     "message": "嵌入页面填写前确认"
   },

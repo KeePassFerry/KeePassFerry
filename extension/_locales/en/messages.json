@@ -2113,6 +2113,18 @@
   "ferry_news_1_0_53_3_text": {
     "message": "\"Recommended\" creates a secure password right away; under \"Custom\" you set length and characters yourself. The generator no longer uses profiles from KeePass and also works while KeePass is locked."
   },
+  "ferry_news_1_0_60_1_title": {
+    "message": "Search finds more"
+  },
+  "ferry_news_1_0_60_1_text": {
+    "message": "The search in the popup now also finds entries without a website address, such as Wi-Fi passwords or licenses, by title and user name."
+  },
+  "ferry_news_1_0_60_2_title": {
+    "message": "View hidden tips again"
+  },
+  "ferry_news_1_0_60_2_text": {
+    "message": "Tips you have hidden are now listed below the other tips and can be expanded."
+  },
   "ferry_news_1_0_59_1_title": {
     "message": "Confirmation for embedded pages"
   },

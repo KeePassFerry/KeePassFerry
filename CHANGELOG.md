@@ -2,6 +2,14 @@
 
 English · [Deutsch](#deutsch)
 
+## 1.0.60 – 2026-12-23
+
+- Popup search: entries without a website address, such as Wi-Fi passwords or licenses, are now found by title and user name. This needs the plugin of this version. Thanks to @jrafaelg for the report. (#86)
+- Tips: hidden tips are listed below the other tips and can be expanded to read them again.
+- Tips: if KeePassFerry is not available in the browser's language yet, a tip offers to help with proofreading a translation.
+- Popup: on special days, the logo is decorated and shows a short greeting. Which days these are depends on the date and time zone of the computer; nothing is sent.
+- Popup: the logo now looks the same when KeePass is not running.
+
 ## 1.0.59 – 2026-12-23
 
 - Pairing: the notice shown when a different KeePass answers is now easier to understand and says what to do.
@@ -967,6 +975,14 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## 1.0.60 – 2026-12-23
+
+- Suche im Popup: Einträge ohne Website-Adresse, z. B. WLAN-Passwörter oder Lizenzen, werden jetzt über Titel und Benutzername gefunden. Dafür ist das Plugin dieser Version nötig. Danke an @jrafaelg für die Meldung. (#86)
+- Tipps: Ausgeblendete Tipps stehen unter den anderen Tipps und lassen sich zum Nachlesen aufklappen.
+- Tipps: Gibt es KeePassFerry noch nicht in der Sprache des Browsers, bietet ein Tipp an, beim Gegenlesen einer Übersetzung zu helfen.
+- Popup: Zu besonderen Anlässen ist das Symbol geschmückt und zeigt einen kurzen Gruß. Welche das sind, richtet sich nach Datum und Zeitzone des Computers; gesendet wird nichts.
+- Popup: Das Symbol sieht jetzt auch gleich aus, wenn KeePass nicht läuft.
 
 ## 1.0.59 – 2026-12-23
 
