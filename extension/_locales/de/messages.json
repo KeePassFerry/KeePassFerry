@@ -4,7 +4,7 @@
         "description": "KeePassFerry"
     },
     "ferry_otp_convert": {
-        "message": "In das Format von KeePass und KeePassXC umwandeln",
+        "message": "In das KeePass-Format umwandeln",
         "description": "KeePassFerry"
     },
     "ferry_otp_convert_needs_history": {
