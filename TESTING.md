@@ -24,7 +24,7 @@ from your browser's store. You don't need to download anything from a prerelease
    [Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/angolndegdelnjcpligocioppklcocni) or
    [Google Chrome](https://chromewebstore.google.com/detail/lmkmlkpfplbclknbeicmhdfgklkhlbnf). The stores only show it
    through these links, not in their search.
-3. In KeePass, open **Tools → KeePassFerry → Options … → Updates**, tick **Use the extension "KeePassFerry Prerelease"**
+3. In KeePass, open **Tools → KeePassFerry Options... → Updates**, tick **Use the extension "KeePassFerry Prerelease"**
    and click OK. In older plugins the option is called "Also offer prereleases"; in 1.0.51 it is on the **General** tab.
 4. KeePass and the browser show the same six-digit code. Click **Connect** in KeePass if both codes match.
 5. If the popup reports that the plugin is older, click **Update now** there and follow the setup.
@@ -34,7 +34,7 @@ extension pauses meanwhile; you can leave it installed.
 
 ## Back to the release
 
-1. In KeePass, open **Tools → KeePassFerry → Options … → Updates**, clear the tick and click OK.
+1. In KeePass, open **Tools → KeePassFerry Options... → Updates**, clear the tick and click OK.
 2. The regular KeePassFerry extension connects again. If you removed it, install it from the store.
 3. You can remove "KeePassFerry Prerelease" from the browser. The plugin stays as it is and also works with the release.
 
@@ -70,7 +70,7 @@ dem Store deines Browsers installieren. Aus einer Vorabversion musst du nichts h
    [Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/angolndegdelnjcpligocioppklcocni) oder
    [Google Chrome](https://chromewebstore.google.com/detail/lmkmlkpfplbclknbeicmhdfgklkhlbnf). Die Stores zeigen sie nur
    über diese Links, nicht in der Suche.
-3. Öffne in KeePass **Extras → KeePassFerry → Optionen … → Updates**, kreuze **Erweiterung „KeePassFerry Prerelease“
+3. Öffne in KeePass **Extras → KeePassFerry-Optionen... → Updates**, kreuze **Erweiterung „KeePassFerry Prerelease“
    verwenden** an und klicke auf OK. In älteren Plugins heißt die Option „Auch Vorabversionen anbieten“, in 1.0.51 steht
    sie im Reiter **Allgemein**.
 4. KeePass und der Browser zeigen denselben sechsstelligen Code. Klicke in KeePass auf **Verbinden**, wenn beide Codes
@@ -82,7 +82,7 @@ KeePassFerry-Erweiterung pausiert solange; du kannst sie installiert lassen.
 
 ## Zurück zum Release
 
-1. Öffne in KeePass **Extras → KeePassFerry → Optionen … → Updates**, entferne das Häkchen und klicke auf OK.
+1. Öffne in KeePass **Extras → KeePassFerry-Optionen... → Updates**, entferne das Häkchen und klicke auf OK.
 2. Die normale KeePassFerry-Erweiterung verbindet sich wieder. Hast du sie entfernt, installiere sie aus dem Store.
 3. „KeePassFerry Prerelease“ kannst du aus dem Browser entfernen. Das Plugin bleibt, wie es ist, und funktioniert auch
    mit dem Release.

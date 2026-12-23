@@ -509,11 +509,9 @@ Technical detail: " + ex.Message);
             // Provide a menu item for the main location(s)
             if (t == PluginMenuType.Main)
             {
-                ToolStripMenuItem tsmi = new ToolStripMenuItem("KeePassFerry");
+                ToolStripMenuItem tsmi = new ToolStripMenuItem(FerryText.T("KeePassFerry-Optionen...", "KeePassFerry Options..."));
                 tsmi.Image = Resources.FerryIcon64;
-                ToolStripMenuItem options = new ToolStripMenuItem(FerryText.T("Optionen …", "Options …"));
-                options.Click += OnToolsOptions;
-                tsmi.DropDownItems.Add(options);
+                tsmi.Click += OnToolsOptions;
                 return tsmi;
             }
 

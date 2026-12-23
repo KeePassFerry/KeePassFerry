@@ -89,7 +89,7 @@ namespace KeePassFerry.Forms
             bool isString = !string.IsNullOrEmpty(valuePath) && valuePath != "." && valuePath != PwDefs.UserNameField && valuePath != PwDefs.PasswordField;
             if (isString && !existingStrings.Contains(valuePath))
                 comboSource.Items.Add(new Source { Path = valuePath, Text = FerryText.T("Stringfeld: ", "String field: ") + valuePath + FerryText.T(" (fehlt)", " (missing)") });
-            comboSource.Items.Add(new Source { Path = NewStringPath, Text = FerryText.T("Neues Stringfeld …", "New string field …") });
+            comboSource.Items.Add(new Source { Path = NewStringPath, Text = FerryText.T("Neues Stringfeld...", "New string field...") });
             // Alte Felder mit eigenem Wert bleiben bearbeitbar, neue Felder bekommen diese Wahl nicht mehr
             if (editing && valuePath == "." && type != FieldType.Toggle)
                 comboSource.Items.Add(new Source { Path = ".", Text = FerryText.T("Eigener Wert (nur in KeePassFerry)", "Own value (KeePassFerry only)") });

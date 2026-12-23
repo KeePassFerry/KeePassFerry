@@ -740,7 +740,7 @@
     "description": "KeePassFerry secure channel"
   },
   "pairing_needs_plugin_update": {
-    "message": "To pair, KeePassFerry needs a newer version of the KeePass plugin. Please update the plugin (KeePass → KeePassFerry → Options → Check now) and restart KeePass.",
+    "message": "To pair, KeePassFerry needs a newer version of the KeePass plugin. Please update the plugin (Tools → KeePassFerry Options → Updates → Check now) and restart KeePass.",
     "description": "KeePassFerry secure channel"
   },
   "security_server_key_changed": {
@@ -1368,7 +1368,7 @@
     "description": "KeePassFerry"
   },
   "ferry_status_other_channel_prerelease_hint": {
-    "message": "The extension \"KeePassFerry Prerelease\" is selected in KeePass. This extension stays paused meanwhile.\n\nSetting in KeePass: KeePassFerry → Options → Updates",
+    "message": "The extension \"KeePassFerry Prerelease\" is selected in KeePass. This extension stays paused meanwhile.\n\nSetting in KeePass: Tools → KeePassFerry Options → Updates",
     "description": "KeePassFerry"
   },
   "ferry_status_other_channel_stable": {
@@ -1376,7 +1376,7 @@
     "description": "KeePassFerry"
   },
   "ferry_status_other_channel_stable_hint": {
-    "message": "The extension \"KeePassFerry\" is selected in KeePass. This extension stays paused meanwhile.\n\nSetting in KeePass: KeePassFerry → Options → Updates",
+    "message": "The extension \"KeePassFerry\" is selected in KeePass. This extension stays paused meanwhile.\n\nSetting in KeePass: Tools → KeePassFerry Options → Updates",
     "description": "KeePassFerry"
   },
   "extName": {
@@ -2930,7 +2930,7 @@
     "description": "KeePassFerry"
   },
   "ferry_news_1_0_22_3_text": {
-    "message": "The setting is now under Tools → KeePassFerry → Options and applies to all databases on this PC. Existing values are taken over once.",
+    "message": "The setting is now under Tools → KeePassFerry Options and applies to all databases on this PC. Existing values are taken over once.",
     "description": "KeePassFerry"
   },
   "ferry_news_1_0_21_1_title": {
