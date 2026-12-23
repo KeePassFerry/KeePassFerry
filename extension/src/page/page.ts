@@ -434,8 +434,8 @@ if (document.body) {
                     targetsFound: (m.queryTargets ?? []).map(t => !!findTargetField(t))
                 } as AddonMessage);
             }
-            // Fremd eingebettet: nur nach der Nachfrage im Popup; in einer Sandbox nie
-            if (m.action == Action.FillField && (isSandboxed() || (isForeignEmbedded() && !m.fillConfirmed))) return;
+            // Fremd eingebettet oder in einer Sandbox: nur nach der Nachfrage im Popup
+            if (m.action == Action.FillField && isForeignEmbedded() && !m.fillConfirmed) return;
             if (m.action == Action.FillField && m.fillTarget) {
                 fillTargetField(m.fillTarget, m.fillValue);
             } else if (m.action == Action.FillField && m.fillKind) {

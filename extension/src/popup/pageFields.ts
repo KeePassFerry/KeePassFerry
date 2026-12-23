@@ -1,5 +1,5 @@
 import { reactive } from "vue";
-import type { FillResult } from "../background/pageFields";
+import type { FillConfirmation, FillResult } from "../background/pageFields";
 import type { PageFieldKind, PageFieldKinds, PageFieldTarget } from "../common/AddonMessage";
 
 // Welche Feldarten die aktuelle Seite hat; einmal je Popup-Öffnung abgefragt und von allen Zeilen geteilt
@@ -27,13 +27,14 @@ export async function pageHasTargets(targets: PageFieldTarget[]): Promise<boolea
 }
 
 // Offene Nachfrage "In eine eingebettete Seite eintragen?" (FillConfirm.vue zeigt sie im Popup)
-export const fillQuestion = reactive({ site: "", top: "", answer: null as (yes: boolean) => void });
+export const fillQuestion = reactive({ site: "", top: "", sandboxed: false, answer: null as (yes: boolean) => void });
 
-function askEmbedded(site: string, top: string): Promise<boolean> {
+function askEmbedded(site: string, top: string, sandboxed: boolean): Promise<boolean> {
     fillQuestion.answer?.(false);
     return new Promise(resolve => {
         fillQuestion.site = site;
         fillQuestion.top = top;
+        fillQuestion.sandboxed = sandboxed;
         fillQuestion.answer = yes => {
             fillQuestion.answer = null;
             resolve(yes);
@@ -43,16 +44,16 @@ function askEmbedded(site: string, top: string): Promise<boolean> {
 
 export type FillOutcome = "filled" | "canceled" | "failed";
 
-// ask: false = nur in die Seite selbst, ohne Nachfrage für fremde eingebettete Seiten
+// ask: false = nur in die Seite selbst, ohne Nachfrage für fremde eingebettete Seiten und Bereiche in einer Sandbox
 async function requestFill(msg: Record<string, unknown>, ask: boolean): Promise<FillOutcome> {
     try {
-        const send = (confirmed?: { frameId: number; site: string }): Promise<FillResult> =>
+        const send = (confirmed?: FillConfirmation): Promise<FillResult> =>
             chrome.runtime.sendMessage({ keepassferry: "fillField", ...msg, confirmed });
         let result = await send();
         while (result?.ask && ask) {
-            const { frameId, site, top } = result.ask;
-            if (!(await askEmbedded(site, top))) return "canceled";
-            result = await send({ frameId, site });
+            const { frameId, site, top, sandboxed } = result.ask;
+            if (!(await askEmbedded(site, top, !!sandboxed))) return "canceled";
+            result = await send({ frameId, site, sandboxed });
         }
         return result?.filled ? "filled" : "failed";
     } catch (e) {

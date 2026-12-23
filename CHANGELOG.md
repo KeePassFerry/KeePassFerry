@@ -7,7 +7,7 @@ English · [Deutsch](#deutsch)
 - Pairing: the notice shown when a different KeePass answers is now easier to understand and says what to do.
 - KeePassFerry is now available in Simplified Chinese: extension, KeePass plugin, setup and installer. The extension follows the browser language, the plugin the language of KeePass, setup and installer the Windows language. Thanks to @brokenpoems for the first translation and for proofreading. (#84)
 - KeePass windows: heights, columns and buttons now adapt to the text, so nothing is cut off in any language.
-- Embedded pages: filling in from the popup has been improved. If only an embedded page of another website has the matching field, KeePassFerry now asks first.
+- Embedded pages: filling in from the popup has been improved. If the matching field is only in an embedded page of another website or in an isolated area (sandbox), KeePassFerry now asks first.
 - Login fields: the tooltip on the KeePassFerry icon disappears when the list opens and no longer sits half behind it.
 
 ## 1.0.58 – 2026-12-23
@@ -973,7 +973,7 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 - Kopplung: Der Hinweis, wenn ein anderes KeePass antwortet, ist jetzt verständlicher und sagt, was zu tun ist.
 - KeePassFerry gibt es jetzt auf vereinfachtem Chinesisch: Erweiterung, KeePass-Plugin, Setup und Installer. Die Erweiterung folgt der Sprache des Browsers, das Plugin der Sprache von KeePass, Setup und Installer der Sprache von Windows. Danke an @brokenpoems für die erste Übersetzung und fürs Gegenlesen. (#84)
 - Fenster in KeePass: Höhen, Spalten und Knöpfe richten sich jetzt nach dem Text, damit in keiner Sprache etwas abgeschnitten wird.
-- Eingebettete Seiten: Das Eintragen aus dem Popup wurde verbessert. Hat nur eine eingebettete Seite einer anderen Website das passende Feld, fragt KeePassFerry jetzt nach.
+- Eingebettete Seiten: Das Eintragen aus dem Popup wurde verbessert. Liegt das passende Feld nur in einer eingebetteten Seite einer anderen Website oder in einem abgeschirmten Bereich (Sandbox), fragt KeePassFerry jetzt nach.
 - Anmeldefelder: Der Tooltip am KeePassFerry-Symbol verschwindet beim Öffnen der Liste und steckt nicht mehr halb dahinter.
 
 ## 1.0.58 – 2026-12-23

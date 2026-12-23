@@ -1,12 +1,12 @@
 <template>
-    <!-- Feld nur in einer fremden eingebetteten Seite: nachfragen, bevor ein Wert dorthin geht -->
+    <!-- Feld nur in einer fremden eingebetteten Seite oder einer Sandbox: nachfragen, bevor ein Wert dorthin geht -->
     <v-dialog :model-value="!!question.answer" max-width="340" @update:model-value="answer(false)">
         <v-card class="ferry-fill-confirm" rounded="lg" role="alertdialog" aria-labelledby="ferry-fill-title" aria-describedby="ferry-fill-text">
             <p id="ferry-fill-title" class="ferry-fill-title">
                 <tabler-alert-triangle class="ferry-ico" />
-                <span>{{ $i18n("ferry_fill_embedded_title") }}</span>
+                <span>{{ $i18n(question.sandboxed ? "ferry_fill_sandbox_title" : "ferry_fill_embedded_title") }}</span>
             </p>
-            <p id="ferry-fill-text" class="ferry-fill-text">{{ $i18n("ferry_fill_embedded_text", [site, top]) }}</p>
+            <p id="ferry-fill-text" class="ferry-fill-text">{{ $i18n(question.sandboxed ? "ferry_fill_sandbox_text" : "ferry_fill_embedded_text", [site, top]) }}</p>
             <div class="ferry-fill-actions">
                 <v-btn size="small" variant="text" autofocus @click="answer(false)">{{ $i18n("cancel") }}</v-btn>
                 <v-btn size="small" variant="flat" color="primary" @click="answer(true)">{{ $i18n("ferry_fill_embedded_ok") }}</v-btn>

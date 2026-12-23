@@ -3123,6 +3123,14 @@
         "message": "Das Feld gehört zu $1, eingebettet in $2. Trage deine Daten nur ein, wenn du beiden Websites vertraust.",
         "description": "KeePassFerry"
     },
+    "ferry_fill_sandbox_title": {
+        "message": "In einen abgeschirmten Bereich eintragen?",
+        "description": "KeePassFerry"
+    },
+    "ferry_fill_sandbox_text": {
+        "message": "Das Feld liegt in einem abgeschirmten Bereich (Sandbox) auf $1. Der Inhalt kann von Dritten stammen. Trage deine Daten nur ein, wenn du ihm vertraust.",
+        "description": "KeePassFerry"
+    },
     "ferry_fill_embedded_ok": {
         "message": "Eintragen",
         "description": "KeePassFerry"

@@ -96,10 +96,19 @@ describe("In die Seite eintragen: welche Frames den Wert bekommen", () => {
         expect(await fill()).toEqual({ filled: true });
     });
 
-    it("Feld nur in der Sandbox: kein Knopf, kein Wert, keine Nachfrage", async () => {
+    it.each(ways)("%s: nur in der Sandbox wird ebenso nachgefragt", async (_n, kind, custom) => {
         tab([{ url: TOP, has: false }, { url: TOP, sandboxed: true }]);
-        expect(await queryPageFields(1, [target])).toEqual({ username: false, password: false, otp: false, targetsFound: [false] });
-        expect(await fill()).toEqual({ filled: false });
+        expect(await queryPageFields(1, [target])).toEqual({ username: true, password: true, otp: true, targetsFound: [true] });
+        expect(await fill(kind, custom)).toEqual({ filled: false, ask: { frameId: 1, site: "shop.de", top: "shop.de", sandboxed: true } });
+        expect(receivers()).toEqual([]);
+        expect(await fill(kind, custom, { frameId: 1, site: "shop.de", sandboxed: true })).toEqual({ filled: true });
+        expect(receivers()).toEqual([1]);
+        expect(sent[1][0].fillConfirmed).toBe(true);
+    });
+
+    it("Bestätigung für eine eingebettete Seite gilt nicht für eine Sandbox unter derselben Adresse", async () => {
+        tab([{ url: TOP, has: false }, { url: "https://anbieter.de/", sandboxed: true }]);
+        expect((await fill("password", undefined, { frameId: 1, site: "anbieter.de" })).ask.sandboxed).toBe(true);
         expect(receivers()).toEqual([]);
     });
 

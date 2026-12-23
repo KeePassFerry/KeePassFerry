@@ -1,5 +1,6 @@
 import { ferry } from "./KF";
 import { Action } from "../common/Action";
+import type { Embedding } from "../common/Embedding";
 import { FerryURL } from "../common/FerryURL";
 import type { AddonMessage, PageFieldKind, PageFieldKinds, PageFieldTarget } from "../common/AddonMessage";
 
@@ -7,8 +8,8 @@ import type { AddonMessage, PageFieldKind, PageFieldKinds, PageFieldTarget } fro
 pageFields.ts: Knöpfe "In die Seite eintragen" im Popup. Fragt die Frames des Tabs, welche Feldarten
 (Benutzername, Passwort, Codefeld) es gibt, und füllt auf Wunsch eine Feldart mit dem Wert des Eintrags.
 Der Wert geht an die Seite selbst und an Frames derselben oder einer zugehörigen Website, die das Feld haben. Hat es nur
-eine fremde eingebettete Seite, fragt das Popup nach, und der Wert geht nur an diesen Frame (Vorbild: Bitwarden,
-autofillIframeWarning). Bereiche in einer Sandbox bekommen nichts.
+eine fremde eingebettete Seite oder ein Bereich in einer Sandbox, fragt das Popup nach, und der Wert geht nur an diesen
+Frame (Vorbild: Bitwarden, autofillIframeWarning).
 Der gefüllte Eintrag gilt danach als zuletzt benutzt (für den Einmalcode auf der Folgeseite).
 */
 
@@ -22,12 +23,17 @@ interface FrameFields {
 export interface FillConfirmation {
     frameId: number;
     site: string;
+    sandboxed?: boolean;
 }
 
 export interface FillResult {
     filled: boolean;
-    // Feld nur in einer fremden eingebetteten Seite: vor dem Eintragen nachfragen
+    // Feld nur in einer fremden eingebetteten Seite oder einer Sandbox: vor dem Eintragen nachfragen
     ask?: FillConfirmation & { top: string };
+}
+
+function sameEmbedding(a: { site: string; sandboxed?: boolean }, b: { site: string; sandboxed?: boolean }): boolean {
+    return a?.site === b?.site && !!a?.sandboxed === !!b?.sandboxed;
 }
 
 let nextQueryId = 1;
@@ -38,9 +44,9 @@ export function onFieldsAvailable(queryId: number, frameId: number, kinds: PageF
     pending.get(queryId)?.({ frameId, kinds, targetsFound: targetsFound ?? [] });
 }
 
-// Felder je Frame, ohne Bereiche in einer Sandbox; höchstens timeoutMs warten
+// Felder je Frame; höchstens timeoutMs warten
 async function askFrames(tabId: number, targets: PageFieldTarget[], timeoutMs: number): Promise<FrameFields[]> {
-    const ports = [...(ferry.tabStates.get(tabId)?.framePorts ?? [])].filter(([frameId]) => !ferry.foreignEmbeddingOf(tabId, frameId)?.sandboxed);
+    const ports = [...(ferry.tabStates.get(tabId)?.framePorts ?? [])];
     if (ports.length === 0) return [];
     const queryId = nextQueryId++;
     const answers: FrameFields[] = [];
@@ -95,20 +101,21 @@ export async function fillPageField(
     const answers = await askFrames(tabId, custom ? [custom.target] : [], 1000);
     const withField = answers.filter(a => (custom ? a.targetsFound[0] : a.kinds?.[kind])).map(a => a.frameId);
     let receivers = withField.filter(id => !ferry.foreignEmbeddingOf(tabId, id));
-    let site: string = null;
+    // Bestätigter Frame außerhalb der eigenen Website
+    let outside: Embedding = null;
     if (receivers.length === 0 && withField.length > 0) {
-        const frameId = confirmed ? withField.find(id => id === confirmed.frameId) : withField[0];
+        const frameId = confirmed ? withField.find(id => id === confirmed.frameId) : withField.find(id => !ferry.foreignEmbeddingOf(tabId, id)?.sandboxed) ?? withField[0];
         const embedding = ferry.foreignEmbeddingOf(tabId, frameId);
         if (!embedding) return { filled: false };
         // Auch wenn der bestätigte Frame inzwischen eine andere Website zeigt
-        if (confirmed?.site !== embedding.site) return { filled: false, ask: { frameId, site: embedding.site, top: embedding.top } };
+        if (!confirmed || !sameEmbedding(confirmed, embedding)) return { filled: false, ask: { frameId, ...embedding } };
         receivers = [frameId];
-        site = embedding.site;
+        outside = embedding;
     }
     if (receivers.length === 0) return { filled: false };
 
     const message: AddonMessage = custom ? { action: Action.FillField, fillTarget: custom.target } : { action: Action.FillField, fillKind: kind };
-    if (site) message.fillConfirmed = true;
+    if (outside) message.fillConfirmed = true;
     if (custom) {
         // Immer der aufgelöste Wert aus KeePass (#66), auch bei geschützten Feldern
         message.fillValue = await ferry.rpc.getEntryFieldValue(uuid, dbFileName, custom.field, true);
@@ -124,7 +131,7 @@ export async function fillPageField(
     }
     for (const frameId of receivers) {
         // Während der Abfrage in KeePass neu geladen: Einbettung noch einmal ansehen
-        if ((ferry.foreignEmbeddingOf(tabId, frameId)?.site ?? null) !== site) continue;
+        if (!sameEmbedding(ferry.foreignEmbeddingOf(tabId, frameId), outside)) continue;
         try {
             state.framePorts.get(frameId)?.postMessage(message);
         } catch (e) {
@@ -133,7 +140,7 @@ export async function fillPageField(
     }
 
     const tab = await chrome.tabs.get(tabId).catch(() => null);
-    const domain = site ?? FerryURL.fromString(tab?.url ?? "")?.domainOrIPAddress;
+    const domain = outside?.site ?? FerryURL.fromString(tab?.url ?? "")?.domainOrIPAddress;
     if (domain && uuid) {
         if (!ferry.persistentTabStates.get(tabId)) ferry.persistentTabStates.set(tabId, { items: [] });
         ferry.persistentTabStates.get(tabId).lastFilledEntry = { uuid, dbFileName, domain, at: Date.now() };

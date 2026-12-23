@@ -3123,6 +3123,14 @@
     "message": "The field belongs to $1, embedded in $2. Only fill in your data if you trust both websites.",
     "description": "KeePassFerry"
   },
+  "ferry_fill_sandbox_title": {
+    "message": "Fill in inside an isolated area?",
+    "description": "KeePassFerry"
+  },
+  "ferry_fill_sandbox_text": {
+    "message": "The field is in an isolated area (sandbox) on $1. The content may come from third parties. Only fill in your data if you trust it.",
+    "description": "KeePassFerry"
+  },
   "ferry_fill_embedded_ok": {
     "message": "Fill in",
     "description": "KeePassFerry"
