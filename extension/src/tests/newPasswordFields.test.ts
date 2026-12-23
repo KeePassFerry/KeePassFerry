@@ -85,6 +85,14 @@ describe("Felder für ein neues Passwort", () => {
         expect([value("user"), value("pass")]).toEqual(["max", "alt"]);
     });
 
+    // Kontofeld mit new-password, damit der Browser nichts einträgt (#85)
+    const ACCOUNT = '<input id="konto" type="text" autocomplete="new-password" placeholder="账号"><input id="pass" type="password">';
+
+    it.each([[true], [false]])("Kontofeld mit new-password bekommt den Benutzernamen, nie das Passwort (automatisch: %s)", async automated => {
+        await fill(ACCOUNT, automated);
+        expect([value("konto"), value("pass")]).toEqual(["max", "alt"]);
+    });
+
     it("neues Passwort wird beim Absenden gemeldet, auch neben dem eingetragenen Benutzernamen", async () => {
         const { port, saving } = await fill('<input id="user" type="text" autocomplete="username">' + CHANGE, true);
         expect([value("user"), value("neu")]).toEqual(["max", ""]);

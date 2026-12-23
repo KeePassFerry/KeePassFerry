@@ -14,7 +14,7 @@ import { isOtpField } from "./OtpFields";
 const TEXT_TYPES = ["text", "email", "tel", ""];
 const LOGIN_NAME = /\b(user|username|login|log in|logon|sign in|signin|e-?mail|benutzer|benutzername|anmeldename|anmeldung|identifier)\b/i;
 
-function isShown(el: HTMLElement): boolean {
+export function isShown(el: HTMLElement): boolean {
     if (el.offsetWidth <= 0 && el.offsetHeight <= 0) return false;
     const style = getComputedStyle(el);
     return style.visibility !== "hidden" && style.display !== "none";

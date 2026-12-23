@@ -65,6 +65,35 @@ describe("getFormFields", () => {
         expect(findUsernameField().id).toBe("username");
     });
 
+    describe("text field declared as new-password (#85)", () => {
+        const passwords = () => new FormUtils(logger).getFormFields(document.forms[0], false, 50).pwFields.map(f => f.DOMelement.id);
+
+        it("stays a text field next to a visible password field, also when that one is revealed", () => {
+            document.body.innerHTML = '<form><input id="account" type="text" autocomplete="new-password"><input id="pw" type="password"></form>';
+            expect(passwords()).toEqual(["pw"]);
+            (document.getElementById("pw") as HTMLInputElement).type = "text";
+            expect(passwords()).toEqual(["pw"]);
+        });
+
+        it("counts as password when revealed with the eye, next to another password field", () => {
+            document.body.innerHTML = '<form><input id="old" type="password"><input id="new" type="password" autocomplete="new-password"></form>';
+            passwords();
+            (document.getElementById("new") as HTMLInputElement).type = "text";
+            expect(passwords()).toEqual(["old", "new"]);
+        });
+
+        it("counts as password when the page swaps it with a hidden password field", () => {
+            document.body.innerHTML = `<form><input id="hidden" type="password" style="display:none">
+                <input id="shown" type="text" autocomplete="new-password"></form>`;
+            expect(passwords()).toEqual(["hidden", "shown"]);
+        });
+
+        it("a text field declared as current-password always counts as password", () => {
+            document.body.innerHTML = '<form><input id="old" type="text" autocomplete="current-password"><input id="new" type="password"></form>';
+            expect(passwords()).toEqual(["old", "new"]);
+        });
+    });
+
     it("uses the text field right before the password when nothing is declared", () => {
         document.body.innerHTML = `
             <form>

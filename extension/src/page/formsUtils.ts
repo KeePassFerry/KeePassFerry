@@ -1,5 +1,5 @@
 import { isOtpField } from "./OtpFields";
-import { isUsernameField } from "./loginFields";
+import { isShown, isUsernameField } from "./loginFields";
 import { FerryLogger } from "../common/Logger";
 import { MatchedField } from "./MatchedField";
 import { Field } from "../common/model/Field";
@@ -9,10 +9,18 @@ import { findInputsInOpenShadowRoots } from "./shadowDom";
   This contains code related to the management and manipulation of forms and form fields.
 */
 
-// autocomplete="current-password" oder "new-password"
-function declaresPassword(el: HTMLInputElement): boolean {
+// Textfeld mit autocomplete="current-password" oder "new-password". Manche Seiten setzen "new-password" am Kontofeld,
+// damit der Browser nichts einträgt (#85): Steht sichtbar daneben ein echtes Passwortfeld, bleibt es ein Textfeld
+function declaresPassword(el: HTMLInputElement, elements: any[]): boolean {
     const tokens = (el.getAttribute?.("autocomplete") ?? "").toLowerCase().split(/\s+/);
-    return tokens.includes("current-password") || tokens.includes("new-password");
+    if (tokens.includes("current-password")) return true;
+    if (!tokens.includes("new-password")) return false;
+    return !isShown(el) || !elements.some(e => e !== el && isRealPasswordField(e) && isShown(e) && !isOtpField(e));
+}
+
+// type="password", auch wenn die Seite es inzwischen eingeblendet hat (Auge)
+function isRealPasswordField(el: any): boolean {
+    return el.localName === "input" && (el.type === "password" || !!el.ferryPasswordField);
 }
 
 export class FormUtils {
@@ -89,7 +97,7 @@ export class FormUtils {
         const elements =
             form.nodeType === Node.ELEMENT_NODE
                 ? [...Array.from(form.elements), ...findInputsInOpenShadowRoots(form)]
-                : form.elements;
+                : (Array.from(form.elements) as any[]);
         const totalElements = elements.length;
         const elementLimit = totalElements < 2000 ? totalElements : 2000;
         for (let i = 0; i < elementLimit; i++) {
@@ -111,9 +119,9 @@ export class FormUtils {
             if (domType == "fieldset") continue; // not interested in fieldsets
 
             // Ein Passwortfeld bleibt eines, auch wenn die Seite es eingeblendet hat (Auge, type="text"), wie bei
-            // KeePassXC: einmal als Passwortfeld gesehen oder mit autocomplete current-/new-password
+            // KeePassXC: einmal als Passwortfeld gesehen oder mit autocomplete current-/new-password (declaresPassword)
             if (domType == "password") elements[i].ferryPasswordField = true;
-            else if (domType == "text" && (elements[i].ferryPasswordField || declaresPassword(elements[i]))) domType = "password";
+            else if (domType == "text" && (elements[i].ferryPasswordField || declaresPassword(elements[i], elements))) domType = "password";
 
             if (
                 domType != "password" &&

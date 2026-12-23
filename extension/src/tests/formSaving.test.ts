@@ -177,6 +177,13 @@ describe("FormSaving beim Absenden", () => {
         expect(fields).toEqual([["text", "max@example.com"], ["password", "geheim"]]);
     });
 
+    it("nimmt ein als new-password gekennzeichnetes Kontofeld neben dem Passwortfeld als Benutzernamen (#85)", () => {
+        const fields = submitRegistration(`
+            <input type="text" autocomplete="new-password" placeholder="账号" value="mein-konto">
+            <input type="password" value="geheim">`);
+        expect(fields).toEqual([["text", "mein-konto"], ["password", "geheim"]]);
+    });
+
     it("übernimmt von verschiedenen Passwörtern nur das erste (Passwort vor Sicherheitsantwort)", () => {
         const fields = submitRegistration(`
             <input name="email" type="email" value="max@example.com">
