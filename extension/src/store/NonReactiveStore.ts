@@ -6,7 +6,6 @@ import { SaveEntryResult } from "../common/SaveEntryResult";
 import { Field } from "../common/model/Field";
 import { Database } from "../common/model/Database";
 import { FerryNotification } from "../common/FerryNotification";
-import { PasswordProfile } from "../common/model/PasswordProfile";
 import type { SubmittedData } from "../common/SubmittedData";
 import { EntrySummary } from "../common/model/EntrySummary";
 import { Mutation } from "./Mutation";
@@ -50,8 +49,6 @@ export default class NonReactiveStore {
             this.updateCurrentSearchTerm(mutation.payload, false);
         } else if (mutation.type === types.updateEntryUpdateStartedAtTimestamp) {
             this.updateEntryUpdateStartedAtTimestamp(mutation.payload, false);
-        } else if (mutation.type === types.updateGeneratedPassword) {
-            this.updateGeneratedPassword(mutation.payload, false);
         } else if (mutation.type === types.updateKeePassDatabases) {
             this.updateKeePassDatabases(mutation.payload, false);
         } else if (mutation.type === types.updateLastRpcRefresh) {
@@ -62,8 +59,6 @@ export default class NonReactiveStore {
             this.updateLoginsFound(mutation.payload, false);
         } else if (mutation.type === types.updateNotifications) {
             this.updateNotifications(mutation.payload, false);
-        } else if (mutation.type === types.updatePasswordProfiles) {
-            this.updatePasswordProfiles(mutation.payload, false);
         } else if (mutation.type === types.updateSaveEntryResult) {
             this.updateSaveEntryResult(mutation.payload, false);
         } else if (mutation.type === types.updateSaveState) {
@@ -130,16 +125,6 @@ export default class NonReactiveStore {
         undefAbort(payload);
         this.state.notifications = payload;
         if (distribute) this.distributeAction?.(new Mutation(types.updateNotifications, payload));
-    }
-    public updatePasswordProfiles(payload: PasswordProfile[], distribute: boolean = true) {
-        undefAbort(payload);
-        this.state.PasswordProfiles = payload;
-        if (distribute) this.distributeAction?.(new Mutation(types.updatePasswordProfiles, payload));
-    }
-    public updateGeneratedPassword(payload: string, distribute: boolean = true) {
-        undefAbort(payload);
-        this.state.generatedPassword = payload;
-        if (distribute) this.distributeAction?.(new Mutation(types.updateGeneratedPassword, payload));
     }
     public updateSubmittedData(payload: SubmittedData, distribute: boolean = true) {
         undefAbort(payload);

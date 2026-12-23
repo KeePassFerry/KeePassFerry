@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using KeePass;
 using KeePass.Forms;
@@ -330,13 +331,15 @@ namespace KeePassFerry
             MatchAccuracyMethod mam)
         {
             int bestMatchSoFar = MatchAccuracy.None;
+            url = URLSummary.WithoutUserInfo(url);
 
             List<string> URLs = new List<string>(3);
             URLs.Add(pwe.Strings.ReadSafe("URL"));
             URLs.AddRange(Extensions.AllAdditionalUrls(pwe.Strings, conf));
 
-            foreach (string entryURL in URLs)
+            foreach (string storedUrl in URLs)
             {
+                string entryURL = URLSummary.WithoutUserInfo(storedUrl);
                 if (entryURL == url)
                     return MatchAccuracy.Best;
 
@@ -391,14 +394,56 @@ namespace KeePassFerry
             return bestMatchSoFar;
         }
 
-        // hostname-wide blocks are not natively supported but can be emulated using an appropriate regex
         private bool matchesAnyBlockedURL(PwEntry pwe, EntryConfigv2 conf, string url)
         {
-            if (conf.BlockedUrls != null)
-                foreach (string altURL in conf.BlockedUrls)
-                    if (altURL.Contains(url))
-                        return true;
-            return false;
+            return conf.BlockedUrls != null && conf.BlockedUrls.Any(rule => IsUrlBlockedBy(rule, url));
+        }
+
+        private static readonly TimeSpan PatternTimeout = TimeSpan.FromMilliseconds(250);
+
+        /// <summary>
+        /// Passt die Adresse (ohne Benutzername und Passwort vor dem Server) zum Muster (regulärer Ausdruck) des Eintrags?
+        /// Rechnet das Muster zu lange, gilt onTimeout.
+        /// Ungültiges Muster: ArgumentException.
+        /// </summary>
+        internal static bool IsPatternMatch(string url, string pattern, bool onTimeout)
+        {
+            if (string.IsNullOrEmpty(pattern)) return false;
+            try
+            {
+                return Regex.IsMatch(URLSummary.WithoutUserInfo(url), pattern, RegexOptions.None, PatternTimeout);
+            }
+            catch (RegexMatchTimeoutException)
+            {
+                return onTimeout;
+            }
+        }
+
+        /// <summary>
+        /// Gesperrte Adresse: derselbe Server samt Port (Subdomains zählen nicht), die Adresse selbst und alles darunter.
+        /// http und https gelten gleich, in der Sperre darf das Protokoll fehlen.
+        /// </summary>
+        internal static bool IsUrlBlockedBy(string rule, string url)
+        {
+            if (string.IsNullOrWhiteSpace(rule) || string.IsNullOrEmpty(url)) return false;
+            Uri blocked, page;
+            if (!Uri.TryCreate(rule.Contains("://") ? rule.Trim() : "https://" + rule.Trim(), UriKind.Absolute, out blocked)
+                || !Uri.TryCreate(url, UriKind.Absolute, out page))
+                return rule == url;
+
+            if (!(IsHttp(blocked) && IsHttp(page)) && blocked.Scheme != page.Scheme) return false;
+            if (!string.Equals(blocked.IdnHost, page.IdnHost, StringComparison.OrdinalIgnoreCase)) return false;
+            if (blocked.Port != page.Port && !(blocked.IsDefaultPort && page.IsDefaultPort)) return false;
+
+            string start = (blocked.PathAndQuery + blocked.Fragment).TrimEnd('/');
+            string rest = page.PathAndQuery + page.Fragment;
+            if (!rest.StartsWith(start, StringComparison.Ordinal)) return false;
+            return rest.Length == start.Length || "/?#&".IndexOf(rest[start.Length]) >= 0;
+        }
+
+        private static bool IsHttp(Uri uri)
+        {
+            return uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps;
         }
 
         /// <summary>
@@ -524,6 +569,49 @@ namespace KeePassFerry
             string password = source.Strings.ReadSafe(PwDefs.PasswordField);
             if (!References.WriteThrough(destination, PwDefs.PasswordField, password, db, protectPassword))
                 destination.Strings.Set(PwDefs.PasswordField, new ProtectedString(protectPassword, password));
+        }
+
+        /// <summary>
+        /// Prüft einen aus Browserdaten gebauten Eintrag vor dem Speichern: Kein Wert darf einen neuen KeePass-Platzhalter
+        /// enthalten. Erlaubt ist ein Platzhalter nur, wenn derselbe Wert schon an derselben Stelle im Zieleintrag steht
+        /// (destination null: neuer Eintrag, dann gar nicht). Wirft PlaceholderRejectedException, bevor sich etwas ändert.
+        /// </summary>
+        internal static void RejectNewPlaceholders(PwEntry source, PwEntry destination)
+        {
+            EntryConfigv2 destConfig = destination == null ? null : destination.GetFerryConfigNormalised(MatchAccuracySettings.Default);
+            var storedUrls = new List<string>();
+            if (destination != null)
+            {
+                storedUrls.Add(destination.Strings.ReadSafe(PwDefs.UrlField));
+                storedUrls.AddRange(Extensions.AllAdditionalUrls(destination.Strings, destConfig));
+            }
+
+            foreach (KeyValuePair<string, ProtectedString> kv in source.Strings)
+            {
+                bool isUrl = kv.Key == PwDefs.UrlField || kv.Key.StartsWith(Extensions.AdditionalUrlFieldPrefix, StringComparison.OrdinalIgnoreCase);
+                string[] stored = destination == null ? null
+                    : isUrl ? storedUrls.ToArray()
+                    : new[] { destination.Strings.Exists(kv.Key) ? destination.Strings.ReadSafe(kv.Key) : null };
+                References.RejectNewPlaceholder(kv.Value.ReadString(), stored);
+            }
+
+            EntryConfigv2 sourceConfig = source.GetFerryConfigNormalised(MatchAccuracySettings.Default);
+            if (sourceConfig == null) return;
+            References.RejectNewPlaceholder(sourceConfig.HttpRealm, destConfig == null ? null : destConfig.HttpRealm);
+            if (sourceConfig.Fields == null) return;
+            foreach (Field field in sourceConfig.Fields)
+            {
+                if (field == null || string.IsNullOrEmpty(field.Value)) continue;
+                string name = null;
+                if (destination != null)
+                {
+                    if (!string.IsNullOrEmpty(field.ValuePath) && field.ValuePath != "." && destination.Strings.Exists(field.ValuePath))
+                        name = field.ValuePath;
+                    else if (destConfig != null)
+                        name = KnownStringOfField(field, destConfig.Fields, destination);
+                }
+                References.RejectNewPlaceholder(field.Value, name == null ? null : destination.Strings.ReadSafe(name));
+            }
         }
 
         private void MergeEntries(PwEntry destination, PwEntry source, int urlMergeMode, PwDatabase db)

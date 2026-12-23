@@ -48,6 +48,7 @@
                                     <div class="hint" id="ferryStatusDetail"></div>
                                 </div>
                                 <button class="btn btn-primary" type="button" id="ferryPluginUpdate" data-i18n="ferry_plugin_update_button" hidden></button>
+                                <button class="btn btn-primary" type="button" id="ferryKeePassRestart" data-i18n="ferry_plugin_restart_button" hidden></button>
                             </div>
                             <div class="setting">
                                 <div class="setting-text">
@@ -73,6 +74,20 @@
                             <div class="checkbox">
                                 <label class="setting"><span class="setting-text"><span data-i18n="ferry_setting_networkAuth"></span><span class="hint" data-i18n="ferry_setting_networkAuth_hint"></span></span><input type="checkbox" class="switch" data-ferry-setting="ferryNetworkAuth" /></label>
                                 <label class="setting sub" data-parent-setting="ferryNetworkAuth"><span class="setting-text"><span data-i18n="pref_when_one_matching_network_login"></span></span><input type="checkbox" class="switch" id="pref_when_one_matching_network_login" /></label>
+                            </div>
+                            <div class="form-horizontal">
+                                <div class="form-group formSettingGroup setting" id="clearClipboard">
+                                    <div class="formSettingLabel setting-text"><span data-i18n="ferry_setting_clearClipboard"></span><span class="hint" data-i18n="ferry_setting_clearClipboard_hint"></span></div>
+                                    <div class="formSettingDropdown">
+                                        <select class="form-control" id="ferryClearClipboardSeconds">
+                                            <option value="0" data-i18n="ferry_clear_clipboard_never"></option>
+                                            <option value="30" data-i18n="ferry_clear_clipboard_30s"></option>
+                                            <option value="60" data-i18n="ferry_clear_clipboard_1m"></option>
+                                            <option value="120" data-i18n="ferry_clear_clipboard_2m"></option>
+                                            <option value="300" data-i18n="ferry_clear_clipboard_5m"></option>
+                                        </select>
+                                    </div>
+                                </div>
                             </div>
                         </section>
 
@@ -165,9 +180,6 @@
                             </div>
                             <div class="checkbox nonSiteSpecificField">
                                 <label class="setting"><span class="setting-text"><span data-i18n="show_confirmation_after_save"></span></span><input type="checkbox" class="switch" id="pref_showConfirmationAfterSave_label" /></label>
-                            </div>
-                            <div class="checkbox nonSiteSpecificField">
-                                <label class="setting"><span class="setting-text"><span data-i18n="pref_preferToSkipWhere_label"></span></span><input type="checkbox" class="switch" id="pref_rememberMRUGroup_label" /></label>
                             </div>
                             <div class="checkbox nonSiteSpecificField">
                                 <label class="setting"><span class="setting-text"><span data-i18n="pref_saveFavicons_label"></span></span><input type="checkbox" class="switch" id="pref_saveFavicons_label" /></label>

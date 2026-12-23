@@ -2,6 +2,84 @@
 
 English · [Deutsch](#deutsch)
 
+## 1.0.57 – 2026-12-21
+
+- Download: the new installer `KeePassFerry-Installer.exe` stays the same across versions; it downloads the setup of the latest release, checks its signature and starts it. Because the file does not change, Windows SmartScreen warns less often over time. The extension's welcome page offers it; `KeePassFerry-Setup.exe` remains available as before.
+- Passkeys: new passkeys are created with KeePassFerry's own AAGUID, which is registered with the FIDO Alliance, so websites can attribute them to KeePassFerry. Until now, some websites such as Google showed them as "iCloud Keychain". (#69)
+- Login fields that are not inside a form are now also recognized when the page has a search field outside a form as well (e.g. dns-shop.ru). (#76)
+- Toolbar icon: when KeePass starts again locked, the icon now shows the lock right away instead of the normal icon.
+- Plugin update notice: if Smart App Control is turned on in Windows, the notice mentions that Windows may block the update.
+- KeePass options: the checkbox "Allow the test version of the extension" was removed.
+
+## 1.0.56 – 2026-12-20
+
+- Website addresses are read consistently when matching entries: finding, filling in and one-time codes always use the actual server of an address. A user name or password in front of the server is left out.
+- Entries whose saved address contains sign-in data (e.g. `http://name:password@192.168.1.1/`) are now also found when the page is opened without it, also with the matching method "Exact".
+- New entries no longer take over a user name or password from the page address.
+
+## 1.0.55 – 2026-12-19
+
+- Security: values that come from the browser are no longer saved if they contain a KeePass placeholder such as `{REF:…}`. This applies to saving and updating logins, the edit window, added fields, two-factor keys, passkeys and new groups. Placeholders that are already in an entry stay and keep working, also when the entry is updated from the browser. In the edit window, the field shows a notice and "Next" or "Save" stays disabled until the placeholder is removed. Placeholders can still be entered in KeePass directly.
+- Security: the search for matching entries, field hints, one-time codes and the offer to save a login only use the page address the browser reports for the frame.
+- Security: if an entry is only saved for https and the page is opened via http, its one-time code is no longer filled in automatically, as already applies to the password. The icon appears in the field, and a click on it fills in the code.
+- Passkeys: when creating one, an entry that already has a passkey is no longer preselected. Replacing the existing passkey now takes a click on "Replace"; Enter and double-click no longer do it.
+- Passkeys: in pages embedded from another website, KeePassFerry only answers if the outer page allows passkeys there, as the browser requires. Otherwise the request goes to the browser.
+- Browser sign-in dialogs: with the option to sign in without asking, KeePassFerry does so on http pages only if the entry contains an address of exactly this server that is not saved for https. Otherwise the selection appears.
+- Read-only databases (e.g. shared view-only): changes from the browser are now rejected before anything in the entry changes, with a notice. Entries of such databases are no longer offered for new passkeys, two-factor keys and texts from the context menu. If only read-only databases are open, the browser or Windows handles the creation of a passkey. Filling in and signing in with existing passkeys still work.
+- Entries in the KeePass recycle bin can no longer be reached from the browser, not even if they were used there shortly before.
+- Chrome and Edge: websites can no longer detect KeePassFerry by the fixed address of the list at the field; the address now changes with every browser start, as in Bitwarden. Firefox already uses a random address.
+- Address patterns (regular expressions, KeePassFerry tab of an entry): a pattern that takes too long for an address is stopped after a quarter of a second, so that it no longer blocks the search. For matching it then counts as not matching, for blocking the entry is not offered.
+- Security: the background only accepts the popup and the list at the field from the extension's own pages.
+- Entries hidden from the browser (access per group and per entry) are now also left out for passkeys, for entries looked up by their ID and in the list of leaked passwords.
+- Blocked addresses (KeePassFerry tab of an entry) apply to the address and everything below it on the same server; http and https count the same. Before, the addresses were only compared as text.
+- Browser sign-in dialogs via a proxy: with the option to sign in without asking, KeePassFerry does so only with an entry for exactly that proxy.
+- New setting under "Security": clear copied passwords from the clipboard after 30 seconds, 1, 2 or 5 minutes (default: never). It applies to passwords, protected fields and generated passwords, not to one-time codes. As in Bitwarden, the clipboard is only cleared if it still contains the copied value. This needs the permission to read the clipboard; if it has not been granted yet, the browser asks once. The tooltip of the copy button shows when the value is cleared. The Windows clipboard history (Win+V) cannot be cleared.
+- Passkeys: the flag "user verified" is no longer set if the website states that it does not want a verification (`userVerification: "discouraged"`). Otherwise it stays set as before, since the unlocked database counts as verification, as in KeePassXC.
+- Popup: switching the leak check of an entry on or off updates the notice, the counter at the bottom and the warning at the entry right away. Before, this needed the popup to be reopened.
+- Removed the option "Save new entries in the last used group without asking" and the check box "Always save new entries here". New entries always show the group selection, with the last used group preselected; this also applies to passkeys.
+- The plugin no longer offers the unused calls `RemoveEntry` and `RemoveGroup`.
+- Privacy policy: mentions the request of passkey sign-ins to `/.well-known/webauthn`.
+
+## 1.0.54 – 2026-12-19
+
+- Security: if a website embeds the sign-in form of another website, KeePassFerry no longer fills it in automatically, including one-time codes. You choose the entry in the list yourself; a notice above it names both websites. Related domains such as iCloud and Apple are not affected.
+- The list at the field can be used with the keyboard again (arrow keys, Enter). Chrome and Edge from version 158 on no longer let it take the focus.
+- Setup: the last page offers to add the extension to your browsers only on a first installation. On an update it no longer does, as the extension is already there (the regular one or the prerelease).
+- For sign-ins embedded in another page, the list now opens directly at the field and is only as high as needed, instead of in the middle of the page.
+- After cancelling a passkey sign-in, the icons in the sign-in fields are refreshed. On PayPal the one in the user name field was missing until you switched tabs.
+- Sign-in forms with another text field before the user name (e.g. a selection list on eltern.kitaplus.de): the user name now goes into the recognised user name field. Before, only the password was filled in.
+- Sign-in to the learning platform ANTON (anton.app): its sign-in field is an editable text area instead of an input field. KeePassFerry now shows its icon there and fills in the entry you choose: the user name or, for entries without one, the password (sign-in code).
+- Several Windows accounts on one computer: if KeePassFerry was updated in another account while KeePass was running here, KeePass keeps using the old version until it is restarted. The extension now detects this, shows a notice with the orange dot and offers "Restart KeePass". KeePass asks about unsaved changes first. This applies to updates installed after this version.
+- After such an update, the browser connects again once KeePass has been restarted. Previously the extension reported "KeePass is not running" until the browser was restarted.
+
+## 1.0.53 – 2026-12-18
+
+- Plugin updates now come from the extension (#72): it knows which plugin version it needs, reports it in the popup and, on "Update now", has the plugin download exactly that version. The plugin verifies signature, checksum and version as before and never installs an older one. KeePass itself no longer reports plugin updates, and the plugin no longer searches for them in the background; "Check now" in the KeePass options remains. Older plugins update as before; if their own update finds nothing yet, the browser downloads the matching setup.
+- New users: the welcome page downloads the plugin that matches the extension, also for "KeePassFerry Prerelease". If the plugin is missing in KeePass, the popup shows the button "Install plugin", which opens the welcome page. Firefox now also reports a missing plugin instead of "KeePass is not running".
+- KeePass options, tab "Updates": the option for testers is now called "Use the extension "KeePassFerry Prerelease"" and only selects which extension connects. An existing setting is kept.
+- Password generator: there are now two profiles, "Recommended" (20 characters with upper-case and lower-case letters, digits and common special characters, shorter if the password field accepts fewer) and "Custom" with length, kinds of characters, excluding look-alike characters and excluding given characters. Your settings stay in the browser. "Suitable for …" for websites with known password rules remains.
+- Password generator: KeePassFerry no longer reads or changes the generator profiles of KeePass. Since KeePass 2.62, changing the profile for new entries from the browser (1.0.52) made KeePass report at the next start that the password generator profiles had been disabled. Your own KeePass profiles, for example with a pattern, are available in the generator of KeePass.
+- The generator in the popup can also be used while KeePass is locked or not running.
+
+## 1.0.52 – 2026-12-18
+
+- Prerelease extension: it now uses the same icon as the normal one. On the orange icon, the orange dot for notices and the orange "something to save" state were hard to see. The tooltip of the icon and a "Prerelease" label in the popup tell the two apart; the paused one shows "OFF".
+- Fewer update notices (#72): the plugin keeps its version when only the extension has changed, and KeePass then does not report an update. KeePass reports a new plugin only once the matching extension is available in the stores.
+- Passkeys with both the normal and the prerelease extension installed: the Windows window no longer opens next to the KeePassFerry window. The paused extension now passes the request on to the other one; the browser only gets it if you choose "Use another device" or neither is connected to KeePass.
+- Saving a two-factor key or adding a selection or field to an entry while the database is locked: the window now shows "KeePass is locked" with an "Unlock" button like the normal popup. After unlocking, the window opens again if it was closed and lists the matching entries. Previously it said "No matching entry found" and suggested a new entry. A two-factor key that turns out to be saved already is reported as such.
+- Popup: notices, for example that the plugin needs an update, no longer replace the view below them. "Unlock", "Start KeePass", the pairing code and "Reconnect" stay visible. "Unlock" also stays when the popup reports unsaved changes. While KeePass is not running, the update notice says that you can update once KeePass is connected.
+- Toolbar icon: a notice such as a plugin update is now shown as an orange dot at the top right until it is done. The icon only ever has one addition: while KeePass is locked or not running, you see just the lock or "OFF", and the dot returns once KeePass is unlocked. Previously the whole icon turned orange, back to normal on opening the popup and orange again on closing it. An entirely orange icon now always means that there is something to save in the tab.
+- Password generator: rules that a website states on the password field itself (`passwordrules`) are used in addition to the known rules for websites; the matching profile "Suitable for …" is then preselected.
+- Password generator: the KeePass profile "Automatically generated passwords for new entries" is in the list, with the same options as in KeePass: length, upper case, lower case, digits, minus, underline, space, special characters, brackets, Latin-1 and additional characters, and under "Advanced" each character at most once, exclude look-alike characters and exclude given characters. It is the same profile as in KeePass: changes apply there too, to the password of new entries. It is preselected unless you last chose another one; previously it was the first profile from KeePass, often "Hex Key - 40-Bit", which many websites reject. If the password is longer than the website's password field allows, a note says so.
+- Setting up a two-factor key: the code of another account is no longer entered into the confirmation field when the QR code appears right after a password prompt. If the QR code is recognized only later, a code that was entered automatically is removed again.
+- One-time codes: the code field in customer portals based on WHMCS (used by many hosting providers, for example United Hoster) is recognized. The field itself has no label there; only its form says that it is a two-factor prompt.
+- Several accounts on one website: after saving a new account, password prompts and one-time codes in that tab use the new entry instead of the one filled in there before.
+- Browser sign-in dialogs (HTTP sign-in, e.g. routers): with the option to sign in without asking when there is exactly one match, KeePassFerry now does so only for the page you opened (and your proxy). If embedded content from another server asks for a sign-in, the dialog appears with the entry and you decide.
+- Passkeys: the plugin never passes the private key of a passkey to the browser as a field value, even if a form field, a placeholder or a reference in an entry points to it. Signing in with passkeys works as before.
+- Changing a password: KeePassFerry no longer fills fields that the website marks as "new password" (`autocomplete="new-password"`) on its own, like Bitwarden. Previously the old password could end up there. Clicking the entry still fills them, and the new password is offered for updating as before.
+- Plugin update ("Update now" in the extension, "Check now" in KeePass): the setup now opens visibly and guides you through the installation instead of running on its own. It asks before closing KeePass, and you can cancel at any point before installing. It behaves the same however you start it. This applies to updates started from version 1.0.52 on.
+- KeePass options: new tab "Updates". The extension "KeePassFerry Prerelease" for testers is linked there for Edge and Chrome; turning on "Also offer prereleases" no longer opens store pages by itself.
+
 ## 1.0.51 – 2026-12-15
 
 - "Add this field to the entry" with existing fields (#70): when a page field is added to an entry, the edit window offers the entry's existing string fields under "Value from", e.g. "Postleitzahl" for a ZIP code field. The page field is then linked to it instead of creating a second field. If the field is already assigned to a page field (for example under an old ID), the assignment moves to the new one. The field's form opens right away; a string field with the same name is already suggested under "Value from", and its value from KeePass stays until you change it. The entry changes only with "Apply"; X undoes adding the field. Like "Value from" in the KeePassFerry tab in KeePass.
@@ -872,6 +950,84 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## 1.0.57 – 2026-12-21
+
+- Download: Der neue Installer `KeePassFerry-Installer.exe` bleibt über alle Versionen gleich; er lädt das Setup des neuesten Releases, prüft dessen Signatur und startet es. Weil sich die Datei nicht ändert, warnt Windows SmartScreen mit der Zeit seltener. Die Willkommensseite der Erweiterung bietet ihn an; `KeePassFerry-Setup.exe` gibt es weiterhin.
+- Passkeys: Neue Passkeys werden mit der eigenen AAGUID von KeePassFerry angelegt, die bei der FIDO Alliance eingetragen ist. Websites können sie so KeePassFerry zuordnen. Bisher zeigten manche Websites wie Google sie als „iCloud-Schlüsselbund“ an. (#69)
+- Anmeldefelder ohne Formular werden jetzt auch erkannt, wenn die Seite zusätzlich ein Suchfeld ohne Formular hat (z. B. dns-shop.ru). (#76)
+- Symbol in der Symbolleiste: Startet KeePass gesperrt neu, zeigt das Symbol jetzt gleich das Schloss statt des normalen Symbols.
+- Hinweis auf ein Plugin-Update: Ist in Windows Smart App Control eingeschaltet, weist der Hinweis darauf hin, dass Windows das Update blockieren kann.
+- KeePass-Optionen: Das Häkchen „Testversion der Erweiterung zulassen“ ist entfernt.
+
+## 1.0.56 – 2026-12-20
+
+- Website-Adressen werden beim Zuordnen einheitlich gelesen: Beim Suchen, Ausfüllen und bei Einmalcodes zählt immer der tatsächliche Server einer Adresse. Ein Benutzername oder Passwort vor dem Server wird weggelassen.
+- Einträge, deren gespeicherte Adresse Anmeldedaten enthält (z. B. `http://name:passwort@192.168.1.1/`), werden jetzt auch gefunden, wenn die Seite ohne sie geöffnet wird, auch beim Abgleich „Exact“.
+- Neue Einträge übernehmen keinen Benutzernamen und kein Passwort mehr aus der Adresse der Seite.
+
+## 1.0.55 – 2026-12-19
+
+- Sicherheit: Werte aus dem Browser werden nicht mehr gespeichert, wenn sie einen KeePass-Platzhalter wie `{REF:…}` enthalten. Das gilt für das Speichern und Aktualisieren von Anmeldungen, das Bearbeiten-Fenster, hinzugefügte Felder, Zwei-Faktor-Schlüssel, Passkeys und neue Gruppen. Platzhalter, die schon in einem Eintrag stehen, bleiben erhalten und funktionieren weiter, auch wenn der Eintrag aus dem Browser aktualisiert wird. Im Bearbeiten-Fenster zeigt das Feld einen Hinweis, und „Weiter“ bzw. „Speichern“ bleibt gesperrt, bis der Platzhalter entfernt ist. Platzhalter lassen sich weiterhin direkt in KeePass eintragen.
+- Sicherheit: Die Suche nach passenden Einträgen, Feldhinweise, Einmalcodes und das Angebot zum Speichern verwenden nur noch die Seitenadresse, die der Browser für den Frame meldet.
+- Sicherheit: Ist ein Eintrag nur für https gespeichert und die Seite über http geöffnet, wird auch der Einmalcode nicht mehr von selbst eingetragen, wie bisher schon das Passwort. Im Feld erscheint das Symbol, ein Klick darauf trägt den Code ein.
+- Passkeys: Beim Anlegen ist ein Eintrag, der schon einen Passkey hat, nicht mehr vorausgewählt. Den vorhandenen Passkey ersetzt nur noch ein Klick auf „Ersetzen“, nicht mehr Enter oder ein Doppelklick.
+- Passkeys: In eingebetteten Seiten einer anderen Website antwortet KeePassFerry nur, wenn die äußere Seite Passkeys dort freigibt, wie es der Browser verlangt. Sonst geht die Anfrage an den Browser.
+- Anmeldefenster des Browsers: Ist die Anmeldung ohne Rückfrage eingeschaltet, gilt sie auf http-Seiten nur noch, wenn der Eintrag eine Adresse genau dieses Servers enthält, die nicht für https gespeichert ist. Sonst erscheint die Auswahl.
+- Schreibgeschützte Datenbanken (z. B. nur lesend geteilt): Änderungen aus dem Browser werden jetzt mit einem Hinweis abgelehnt, bevor sich am Eintrag etwas ändert. Für neue Passkeys, Zwei-Faktor-Schlüssel und Texte aus dem Kontextmenü stehen Einträge solcher Datenbanken nicht mehr zur Auswahl. Sind nur schreibgeschützte Datenbanken offen, übernimmt beim Anlegen eines Passkeys der Browser bzw. Windows. Ausfüllen und Anmelden mit vorhandenen Passkeys gehen weiter.
+- Einträge im Papierkorb von KeePass sind für den Browser nicht mehr erreichbar, auch wenn sie dort kurz vorher benutzt wurden.
+- Chrome und Edge: Websites können KeePassFerry nicht mehr an der festen Adresse der Liste am Feld erkennen; sie wechselt jetzt bei jedem Browserstart, wie bei Bitwarden. Firefox verwendet schon eine zufällige Adresse.
+- Adressmuster (reguläre Ausdrücke, KeePassFerry-Reiter eines Eintrags): Rechnet ein Muster bei einer Adresse zu lange, wird es nach einer Viertelsekunde abgebrochen und hält die Suche nicht mehr auf. Beim Zuordnen gilt es dann als nicht passend, beim Sperren wird der Eintrag nicht angeboten.
+- Sicherheit: Der Hintergrund nimmt das Popup und die Liste am Feld nur noch von den eigenen Seiten der Erweiterung an.
+- Für den Browser ausgeblendete Einträge (Zugriff pro Gruppe und pro Eintrag) bleiben jetzt auch bei Passkeys, bei Einträgen, die über ihre ID abgerufen werden, und in der Liste der Datenlecks außen vor.
+- Gesperrte Adressen (KeePassFerry-Reiter eines Eintrags) gelten für die Adresse und alles darunter auf demselben Server; http und https zählen gleich. Bisher wurden die Adressen nur als Text verglichen.
+- Anmeldefenster des Browsers über einen Proxy: Mit der Option, ohne Rückfrage anzumelden, tut KeePassFerry das nur mit einem Eintrag für genau diesen Proxy.
+- Neue Einstellung unter „Sicherheit“: Kopierte Passwörter nach 30 Sekunden, 1, 2 oder 5 Minuten aus der Zwischenablage löschen (Standard: nie). Das gilt für Passwörter, geschützte Felder und erzeugte Passwörter, nicht für Einmalcodes. Wie bei Bitwarden wird nur gelöscht, wenn noch derselbe Wert in der Zwischenablage steht. Dafür braucht KeePassFerry die Erlaubnis, die Zwischenablage zu lesen; ist sie noch nicht erteilt, fragt der Browser einmalig danach. Der Tooltip des Kopieren-Knopfs nennt, wann der Wert gelöscht wird. Den Windows-Zwischenablageverlauf (Win+V) kann KeePassFerry nicht leeren.
+- Passkeys: Das Kennzeichen „Nutzer geprüft“ wird nicht mehr gesetzt, wenn die Website ausdrücklich keine Prüfung möchte (`userVerification: "discouraged"`). Sonst bleibt es wie bisher gesetzt, weil die entsperrte Datenbank als Prüfung gilt, wie bei KeePassXC.
+- Popup: Wird die Datenleck-Prüfung für einen Eintrag ein- oder ausgeschaltet, aktualisieren sich der Hinweis, der Zähler unten und die Warnung am Eintrag sofort. Bisher musste man das Popup dafür neu öffnen.
+- Die Option „Neue Einträge ohne Nachfrage in der zuletzt verwendeten Gruppe speichern“ und das Ankreuzfeld „Neue Einträge immer hier speichern“ sind entfallen. Neue Einträge zeigen immer die Gruppenauswahl, die zuletzt verwendete Gruppe ist vorausgewählt; das gilt auch für Passkeys.
+- Das Plugin bietet die ungenutzten Aufrufe `RemoveEntry` und `RemoveGroup` nicht mehr an.
+- Datenschutzerklärung: nennt die Abfrage von `/.well-known/webauthn` bei Passkey-Anmeldungen.
+
+## 1.0.54 – 2026-12-19
+
+- Sicherheit: Bettet eine Website die Anmeldung einer anderen Website ein, füllt KeePassFerry sie nicht mehr automatisch aus, auch keine Einmalcodes. Du wählst den Eintrag in der Liste selbst aus; ein Hinweis darüber nennt beide Websites. Zusammengehörige Domains wie iCloud und Apple sind nicht betroffen.
+- Die Liste am Feld lässt sich wieder mit der Tastatur bedienen (Pfeiltasten, Enter). Chrome und Edge ließen sie ab Version 158 den Fokus nicht mehr übernehmen.
+- Setup: Die letzte Seite bietet nur noch bei einer Erstinstallation an, die Erweiterung in deinen Browsern hinzuzufügen. Bei einem Update entfällt das, weil die Erweiterung schon da ist (die normale oder die Prerelease).
+- Bei Anmeldungen, die in eine andere Seite eingebettet sind, öffnet sich die Liste jetzt direkt am Feld und nur so hoch wie nötig, statt mitten auf der Seite.
+- Nach dem Abbrechen einer Passkey-Anmeldung werden die Symbole in den Anmeldefeldern aktualisiert. Bei PayPal fehlte das im Benutzerfeld, bis man den Tab gewechselt hat.
+- Anmeldeformulare mit einem weiteren Textfeld vor dem Benutzernamen (z. B. einer Auswahlliste auf eltern.kitaplus.de): Der Benutzername kommt jetzt in das erkannte Benutzerfeld. Bisher wurde nur das Passwort ausgefüllt.
+- Anmeldung bei der Lernplattform ANTON (anton.app): Das Anmeldefeld ist dort ein bearbeitbarer Textbereich statt eines Eingabefelds. KeePassFerry zeigt dort jetzt sein Symbol und trägt den gewählten Eintrag ein: den Benutzernamen oder, bei Einträgen ohne Benutzernamen, das Passwort (Anmelde-Code).
+- Mehrere Windows-Konten auf einem Computer: Wurde KeePassFerry in einem anderen Konto aktualisiert, während KeePass hier lief, arbeitet KeePass bis zum Neustart mit der alten Version weiter. Die Erweiterung erkennt das jetzt, zeigt einen Hinweis mit dem orangen Punkt und bietet „KeePass neu starten“ an. KeePass fragt vorher nach ungespeicherten Änderungen. Das gilt für Updates, die nach dieser Version installiert werden.
+- Nach einem solchen Update verbindet sich der Browser wieder, sobald KeePass neu gestartet wurde. Bisher meldete die Erweiterung „KeePass läuft nicht“, bis man den Browser neu startete.
+
+## 1.0.53 – 18.12.2026
+
+- Plugin-Updates kommen jetzt aus der Erweiterung (#72): Sie weiß, welche Plugin-Version sie braucht, meldet das im Popup und lässt das Plugin bei „Jetzt aktualisieren“ genau diese Version laden. Das Plugin prüft wie bisher Signatur, Prüfsumme und Version und installiert nie eine ältere. KeePass selbst meldet keine Plugin-Updates mehr, und das Plugin sucht nicht mehr im Hintergrund danach; „Jetzt suchen“ in den KeePass-Optionen bleibt. Ältere Plugins aktualisieren sich wie bisher; findet ihr eigenes Update noch nichts, lädt der Browser das passende Setup.
+- Neue Nutzer: Die Willkommensseite lädt das Plugin, das zur Erweiterung passt, auch bei „KeePassFerry Prerelease“. Fehlt das Plugin in KeePass, zeigt das Popup den Knopf „Plugin installieren“, der die Willkommensseite öffnet. Auch Firefox meldet jetzt ein fehlendes Plugin statt „KeePass läuft nicht“.
+- KeePass-Optionen, Reiter „Updates“: Die Option für Tester heißt jetzt „Erweiterung „KeePassFerry Prerelease“ verwenden“ und legt nur noch fest, welche Erweiterung sich verbindet. Eine vorhandene Einstellung bleibt erhalten.
+- Passwortgenerator: Es gibt jetzt zwei Profile, „Empfohlen“ (20 Zeichen mit Groß- und Kleinbuchstaben, Ziffern und gängigen Sonderzeichen, kürzer, wenn das Passwortfeld weniger annimmt) und „Manuell“ mit Länge, Zeichenarten, Ausschluss ähnlich aussehender und Ausschluss bestimmter Zeichen. Deine Einstellungen bleiben im Browser. „Passend für …“ für Websites mit bekannten Passwortregeln bleibt.
+- Passwortgenerator: KeePassFerry liest und ändert die Generator-Profile von KeePass nicht mehr. Seit KeePass 2.62 führte eine Änderung des Profils für neue Einträge aus dem Browser (1.0.52) dazu, dass KeePass beim nächsten Start die Passwortgenerator-Profile als deaktiviert meldete. Eigene KeePass-Profile, zum Beispiel mit einem Muster, stehen im Generator von KeePass zur Verfügung.
+- Der Generator im Popup lässt sich auch verwenden, wenn KeePass gesperrt ist oder nicht läuft.
+
+## 1.0.52 – 18.12.2026
+
+- Prerelease-Erweiterung: Sie hat jetzt dasselbe Symbol wie die normale. Auf dem orangen Symbol waren der orange Punkt für Hinweise und das orange Symbol für „etwas zu speichern“ kaum zu erkennen. Unterscheiden kannst du beide am Text beim Überfahren des Symbols und am Schild „Prerelease“ im Popup; die pausierte zeigt „OFF“.
+- Weniger Update-Hinweise (#72): Das Plugin behält seine Version, wenn sich nur die Erweiterung geändert hat; KeePass meldet dann kein Update. Ein neues Plugin meldet KeePass erst, wenn die passende Erweiterung in den Stores verfügbar ist.
+- Passkeys, wenn die normale und die Prerelease-Erweiterung installiert sind: Neben dem Fenster von KeePassFerry öffnet sich nicht mehr gleichzeitig das von Windows. Die pausierte Erweiterung gibt die Anfrage jetzt an die andere weiter; der Browser erhält sie nur, wenn du „Anderes Gerät verwenden“ wählst oder keine der beiden mit KeePass verbunden ist.
+- Zwei-Faktor-Schlüssel speichern oder eine Markierung bzw. ein Feld zu einem Eintrag hinzufügen, während die Datenbank gesperrt ist: Das Fenster zeigt jetzt „KeePass ist gesperrt“ mit dem Knopf „Entsperren“ wie das normale Popup. Nach dem Entsperren öffnet es sich wieder, falls es zuging, und zeigt die passenden Einträge. Vorher stand dort „Kein passender Eintrag gefunden“, und ein neuer Eintrag war vorausgewählt. Ist ein Zwei-Faktor-Schlüssel schon gespeichert, sagt das Fenster das jetzt.
+- Popup: Hinweise, zum Beispiel auf ein Plugin-Update, verdrängen nicht mehr die Ansicht darunter. „Entsperren“, „KeePass starten“, der Prüfcode beim Koppeln und „Erneut verbinden“ bleiben sichtbar. „Entsperren“ bleibt auch, wenn das Popup ungespeicherte Änderungen meldet. Läuft KeePass nicht, sagt der Update-Hinweis, dass du aktualisieren kannst, sobald KeePass verbunden ist.
+- Symbol in der Leiste: Ein Hinweis wie ein Plugin-Update erscheint jetzt als oranger Punkt oben rechts, bis er erledigt ist. Das Symbol hat immer nur einen Zusatz: Ist KeePass gesperrt oder läuft es nicht, siehst du nur das Schloss oder „OFF“; der Punkt kommt nach dem Entsperren wieder. Bisher wurde das ganze Symbol orange, beim Öffnen des Popups normal und beim Schließen wieder orange. Ein ganz oranges Symbol heißt jetzt immer: In diesem Tab gibt es etwas zu speichern.
+- Passwortgenerator: Regeln, die eine Website direkt am Passwortfeld angibt (`passwordrules`), werden zusätzlich zu den bekannten Regeln für Websites beachtet; das passende Profil „Passend für …“ ist dann vorausgewählt.
+- Passwortgenerator: Das KeePass-Profil „Automatisch generierte Passwörter für neue Einträge“ steht in der Liste, mit denselben Optionen wie in KeePass: Länge, Groß- und Kleinbuchstaben, Ziffern, Minus, Unterstrich, Leerzeichen, Sonderzeichen, Klammern, Lateinisch-1 und zusätzliche Zeichen, dazu unter „Erweitert“ jedes Zeichen höchstens einmal, ähnlich aussehende und angegebene Zeichen ausschließen. Es ist dasselbe Profil wie in KeePass: Änderungen gelten auch dort, für das Passwort neuer Einträge. Es ist vorausgewählt, solange du kein anderes wählst; bisher war es das erste Profil aus KeePass, oft „Hex-Schlüssel - 40 Bit“, das viele Websites ablehnen. Ist das Passwort länger, als das Passwortfeld der Website erlaubt, steht ein Hinweis dabei.
+- Zwei-Faktor-Schlüssel einrichten: Der Code eines anderen Kontos wird nicht mehr in das Bestätigungsfeld eingetragen, wenn der QR-Code direkt nach einer Passwortabfrage erscheint. Wird der QR-Code erst später erkannt, verschwindet ein automatisch eingetragener Code wieder.
+- Einmalcodes: Das Codefeld in Kundenportalen auf Basis von WHMCS (bei vielen Hostern im Einsatz, zum Beispiel United Hoster) wird erkannt. Das Feld selbst hat dort keine Beschriftung, nur das Formular nennt die Zwei-Faktor-Abfrage.
+- Mehrere Konten auf einer Website: Nach dem Speichern eines neuen Kontos nehmen Passwortabfragen und Einmalcodes in diesem Tab den neuen Eintrag statt des dort vorher ausgefüllten.
+- Anmeldefenster des Browsers (HTTP-Anmeldung, z. B. Router): Mit der Option, bei genau einem Treffer ohne Rückfrage anzumelden, macht KeePassFerry das nur noch für die Seite, die du aufgerufen hast (und deinen Proxy). Verlangt ein eingebetteter Inhalt eines fremden Servers eine Anmeldung, erscheint das Fenster mit dem Eintrag, und du entscheidest.
+- Passkeys: Das Plugin gibt den privaten Schlüssel eines Passkeys nie als Feldwert an den Browser, auch nicht, wenn ein Formularfeld, ein Platzhalter oder eine Referenz in einem Eintrag darauf verweist. Das Anmelden mit Passkeys funktioniert wie bisher.
+- Passwort ändern: KeePassFerry füllt Felder, die die Website als „neues Passwort“ kennzeichnet (`autocomplete="new-password"`), nicht mehr von selbst aus, wie Bitwarden. Bisher konnte dort das alte Passwort landen. Ein Klick auf den Eintrag füllt sie weiterhin, und das neue Passwort wird wie bisher zum Aktualisieren angeboten.
+- Plugin-Update („Jetzt aktualisieren“ in der Erweiterung, „Jetzt suchen“ in KeePass): Das Setup öffnet sich jetzt sichtbar und führt dich durch die Installation, statt von allein durchzulaufen. Bevor es KeePass schließt, fragt es nach, und bis zum Installieren kannst du jederzeit abbrechen. Es verhält sich immer gleich, egal wie du es startest. Das gilt für Updates, die ab Version 1.0.52 gestartet werden.
+- KeePass-Optionen: neuer Reiter „Updates“. Die Erweiterung „KeePassFerry Prerelease“ für Tester ist dort für Edge und Chrome verlinkt; „Auch Vorabversionen anbieten“ öffnet keine Store-Seiten mehr von selbst.
 
 ## 1.0.51 – 15.12.2026
 

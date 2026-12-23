@@ -7,15 +7,19 @@ den Browser (Windows Hello, Sicherheitsschlüssel, KeePassPasskey).
 Bedingte Anfragen (mediation: "conditional", Passkey-Vorschläge im Benutzerfeld) gehen vorerst immer an den Browser.
 */
 
+import { WEBAUTHN_CHANNEL } from "../common/webauthnChannel";
+
 (() => {
     const w = window as any;
-    if (w.__keepassferryWebAuthn || !navigator.credentials || !w.PublicKeyCredential) return;
+    // Einmal je Erweiterung (normale und Prerelease können nebeneinander laufen)
+    const installed = "__" + WEBAUTHN_CHANNEL;
+    if (w[installed] || !navigator.credentials || !w.PublicKeyCredential) return;
     // Undurchsichtiger Ursprung (Sandbox-iframe, about:blank, data:): dort gibt es keine Passkeys, und postMessage mit
     // dem Ziel 'null' wirft "Invalid target origin" – Seite bleibt beim Browser
     if (window.location.origin === "null") return;
-    w.__keepassferryWebAuthn = true;
+    w[installed] = true;
 
-    const CHANNEL = "keepassferry-webauthn";
+    const CHANNEL = WEBAUTHN_CHANNEL;
     const credentials = navigator.credentials;
     const nativeCreate = credentials.create.bind(credentials);
     const nativeGet = credentials.get.bind(credentials);
@@ -193,7 +197,8 @@ Bedingte Anfragen (mediation: "conditional", Passkey-Vorschläge im Benutzerfeld
                 rp: { id: pk.rp?.id ?? null, name: pk.rp?.name ?? "" },
                 user: { id: b64url(pk.user.id), name: pk.user.name ?? "", displayName: pk.user.displayName ?? "" },
                 challenge: b64url(pk.challenge),
-                excludeCredentials: (pk.excludeCredentials ?? []).map(c => b64url(c.id))
+                excludeCredentials: (pk.excludeCredentials ?? []).map(c => b64url(c.id)),
+                userVerification: pk.authenticatorSelection?.userVerification ?? "preferred"
             }, options.signal);
             if (res.result === "ok") return attestationCredential(res.credential);
             if (res.result === "excluded") throw new DOMException("The authenticator already contains a credential for this account.", "InvalidStateError");
@@ -247,7 +252,8 @@ Bedingte Anfragen (mediation: "conditional", Passkey-Vorschläge im Benutzerfeld
             const res = await ask("get", {
                 rpId: pk.rpId ?? null,
                 challenge: b64url(pk.challenge),
-                allowCredentials: (pk.allowCredentials ?? []).map(c => b64url(c.id))
+                allowCredentials: (pk.allowCredentials ?? []).map(c => b64url(c.id)),
+                userVerification: pk.userVerification ?? "preferred"
             }, options.signal);
             if (res.result === "ok") return assertionCredential(res.credential);
             if (res.result === "cancel") throw notAllowed();

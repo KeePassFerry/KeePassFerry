@@ -1,0 +1,9 @@
+The extension works with KeePass, a free desktop app. No account or login is needed. It downloads and executes no code and talks only to the local KeePassFerry plugin via native messaging. No remote code, no servers of our own, no telemetry.
+
+Build from source (Node.js 24, as in our CI): cd extension, npm ci, npm run build-firefox:prod. The output is in extension/extension.
+
+How to test:
+1. Install KeePass 2 from https://keepass.info/download.html and create a database.
+2. Install the plugin: https://github.com/KeePassFerry/KeePassFerry/releases/latest/download/KeePassFerry-Setup.exe
+3. With the database open, click the extension icon and confirm the six-digit code in KeePass.
+4. Add an entry for https://github.com/login and open that page. The extension fills in the form.

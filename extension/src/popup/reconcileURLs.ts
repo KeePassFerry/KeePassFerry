@@ -1,5 +1,6 @@
 import { getAllFrameURLs } from "./getAllFrameURLs";
 import { FerryURL } from "../common/FerryURL";
+import { withoutUserInfo } from "../common/urlUserInfo";
 
 export async function reconcileURLs(oldUrls: string[], submittedUrl?: string) {
     const currentTab = !submittedUrl
@@ -7,7 +8,7 @@ export async function reconcileURLs(oldUrls: string[], submittedUrl?: string) {
         : null;
 
     // primary url to compare against entry being edited
-    const compareUrl = submittedUrl ?? currentTab.url;
+    const compareUrl = withoutUserInfo(submittedUrl ?? currentTab.url);
 
     // An Exact match, regardless of the existing entry's configuration
     if (oldUrls.some(url => url === compareUrl)) {

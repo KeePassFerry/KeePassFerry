@@ -7,7 +7,7 @@ import * as types from "../store/mutation-types";
 /*
 pageState.ts: Was die Inhaltsskripte in Webseiten vom Zustand erfahren. Sie laufen im Prozess der jeweiligen Webseite
 (auch in fremden iframes) und lesen nur Verbindung, offene Datenbanken (Dateiname, Fähigkeiten) und den Zeitpunkt der
-letzten Eintragsänderung. Passwörter aus dem Speichern- bzw. Bearbeiten-Fenster, erzeugte Passwörter, Suchergebnisse,
+letzten Eintragsänderung. Passwörter aus dem Speichern- bzw. Bearbeiten-Fenster, Suchergebnisse,
 Benachrichtigungen und der Datenbankbaum mit allen Einträgen bleiben im Hintergrund, im Popup und in den eigenen Panels.
 */
 
@@ -19,14 +19,13 @@ export function pageDatabasesOf(databases: Database[]): Database[] {
 }
 
 // Jedes Feld frisch aufgebaut: der Store nutzt "defaults" selbst als lebenden Zustand, eine Kopie davon enthielte
-// den aktuellen Speichern-Zustand, das erzeugte Passwort und die Suchergebnisse
+// den aktuellen Speichern-Zustand und die Suchergebnisse
 export function pageStateOf(state: FerryState): FerryState {
     return {
         latestConnectionError: "",
         lastRpcRefresh: 0,
         ActiveKeePassDatabaseIndex: state.ActiveKeePassDatabaseIndex,
         KeePassDatabases: pageDatabasesOf(state.KeePassDatabases),
-        PasswordProfiles: [],
         notifications: [],
         connected: state.connected,
         connectedNative: state.connectedNative,
@@ -35,7 +34,6 @@ export function pageStateOf(state: FerryState): FerryState {
         loginsFound: false,
         searchResults: null,
         saveState: new SaveState(),
-        generatedPassword: "",
         saveEntryResult: { result: null, receivedAt: new Date(), fileName: null, uuid: null },
         entryUpdateStartedAtTimestamp: state.entryUpdateStartedAtTimestamp
     };

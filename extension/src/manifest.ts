@@ -64,7 +64,7 @@ export async function getManifest() {
                 "48": "assets/images/48.png",
                 "64": "assets/images/64.png"
             },
-            "default_title": "KeePassFerry",
+            "default_title": isPrerelease ? "KeePassFerry Prerelease" : "KeePassFerry",
             default_popup: "dist/popup/index.html"
         },
         options_ui: {
@@ -164,6 +164,10 @@ export async function getManifest() {
 
         // required in Chromium until bug 40252021/40738001 is fixed. Prohibited in Firefox
         manifest.permissions?.push("offscreen");
+
+        // Panel-Seiten nur unter einer Adresse, die je Browsersitzung wechselt: Websites erkennen die Erweiterung nicht an
+        // der festen ID (wie Bitwarden). Firefox vergibt von sich aus eine zufällige
+        (manifest.web_accessible_resources as any[]).forEach(entry => (entry.use_dynamic_url = true));
     } else {
         delete manifest.version_name;
         (manifest as any).background = {

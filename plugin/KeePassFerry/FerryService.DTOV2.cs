@@ -171,9 +171,6 @@ namespace KeePassFerry
             List<Field> fields = new List<Field>();
 
             foreach (ResolvedField incomingField in entry.Fields)
-                References.RejectFromBrowser(incomingField.Value);
-
-            foreach (ResolvedField incomingField in entry.Fields)
             {
                 if (incomingField.ValuePath == PwDefs.PasswordField)
                 {

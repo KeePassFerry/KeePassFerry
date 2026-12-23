@@ -3,15 +3,12 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
-using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using Jayrock.JsonRpc;
 using KeePass;
-using KeePass.Resources;
 using KeePass.Util;
 using KeePassLib;
 using KeePassLib.Collections;
-using KeePassLib.Cryptography.PasswordGenerator;
 using KeePassLib.Security;
 using KeePassLib.Serialization;
 using KeePassLib.Utility;
@@ -183,178 +180,7 @@ namespace KeePassFerry
             OpenIfRequired(ioci, true);
         }
 
-        /// <summary>
-        /// Gets a list of all password profiles available in the current KeePass instance
-        /// </summary>
-        [JsonRpcMethod]
-        public string[] GetPasswordProfiles()
-        {
-            List<PwProfile> profiles = PwGeneratorUtil.GetAllProfiles(true);
-            List<string> profileNames = new List<string>(profiles.Count);
-            foreach (PwProfile prof in profiles)
-                profileNames.Add(prof.Name);
-
-            return profileNames.ToArray();
-        }
-
-        [JsonRpcMethod]
-        public string GeneratePassword(string profileName, string url)
-        {
-            PwProfile profile = null;
-
-            if (string.IsNullOrEmpty(profileName))
-                profile = Program.Config.PasswordGenerator.LastUsedProfile;
-            else
-            {
-                foreach (PwProfile pp in PwGeneratorUtil.GetAllProfiles(false))
-                {
-                    if (pp.Name == profileName)
-                    {
-                        profile = pp;
-                        Program.Config.PasswordGenerator.LastUsedProfile = pp;
-                        break;
-                    }
-                }
-            }
-
-            if (profile == null)
-                return "";
-
-            ProtectedString newPassword = new ProtectedString();
-            PwGenerator.Generate(out newPassword, profile, null, _host.PwGeneratorPool);
-            // url: nur noch für ältere Erweiterungen im Protokoll (erzeugte Passwörter werden nicht mehr gesichert)
-            return newPassword.ReadString();
-        }
-
         #endregion
-
-        #region Removal of entries and groups by UUID (config V1 and V2)
-
-        /// <summary>
-        /// removes a single entry from the database
-        /// </summary>
-        /// <param name="uuid">The unique indentifier of the entry we want to remove</param>
-        /// <returns>true if entry removed successfully, false if it failed</returns>
-        [JsonRpcMethod]
-        public bool RemoveEntry(string uuid)
-        {
-            // Make sure there is an active database
-            if (!EnsureDBisOpen()) return false;
-
-            if (uuid != null && uuid.Length > 0)
-            {
-                PwUuid pwuuid = new PwUuid(MemUtil.HexStringToByteArray(uuid));
-
-                PwEntry matchedLogin = BrowserAccess.FindEntry(_host.Database, pwuuid);
-
-                if (matchedLogin == null)
-                    throw new Exception("Could not find requested entry.");
-
-                PwGroup matchedLoginParent = matchedLogin.ParentGroup;
-                if (matchedLoginParent == null) return false; // Can't remove
-
-                matchedLoginParent.Entries.Remove(matchedLogin);
-
-                PwGroup recycleBin = _host.Database.RootGroup.FindGroup(_host.Database.RecycleBinUuid, true);
-
-                if (_host.Database.RecycleBinEnabled == false)
-                {
-                    if (!MessageService.AskYesNo(KPRes.DeleteEntriesQuestionSingle,
-                            KPRes.DeleteEntriesTitleSingle))
-                        return false;
-
-                    PwDeletedObject pdo = new PwDeletedObject();
-                    pdo.Uuid = matchedLogin.Uuid;
-                    pdo.DeletionTime = DateTime.Now;
-                    _host.Database.DeletedObjects.Add(pdo);
-                }
-                else
-                {
-                    if (recycleBin == null)
-                    {
-                        recycleBin = new PwGroup(true, true, KPRes.RecycleBin, PwIcon.TrashBin);
-                        recycleBin.EnableAutoType = false;
-                        recycleBin.EnableSearching = false;
-                        _host.Database.RootGroup.AddGroup(recycleBin, true);
-
-                        _host.Database.RecycleBinUuid = recycleBin.Uuid;
-                    }
-
-                    recycleBin.AddEntry(matchedLogin, true);
-                    matchedLogin.Touch(false);
-                }
-
-                //matchedLogin.ParentGroup.Entries.Remove(matchedLogin);
-                _host.MainWindow.BeginInvoke(new dlgSaveDB(saveDB), _host.Database);
-                return true;
-            }
-
-            return false;
-        }
-
-        /// <summary>
-        /// removes a single group and its contents from the database
-        /// </summary>
-        /// <param name="uuid">The unique indentifier of the group we want to remove</param>
-        /// <returns>true if group removed successfully, false if it failed</returns>
-        [JsonRpcMethod]
-        public bool RemoveGroup(string uuid)
-        {
-            // Make sure there is an active database
-            if (!EnsureDBisOpen()) return false;
-
-            if (uuid != null && uuid.Length > 0)
-            {
-                PwUuid pwuuid = new PwUuid(MemUtil.HexStringToByteArray(uuid));
-
-                PwGroup matchedGroup = BrowserAccess.FindGroup(_host.Database, pwuuid);
-
-                if (matchedGroup == null)
-                    throw new Exception("Could not find requested entry.");
-
-                PwGroup matchedGroupParent = matchedGroup.ParentGroup;
-                if (matchedGroupParent == null) return false; // Can't remove
-
-                matchedGroupParent.Groups.Remove(matchedGroup);
-
-                PwGroup recycleBin = _host.Database.RootGroup.FindGroup(_host.Database.RecycleBinUuid, true);
-
-                if (_host.Database.RecycleBinEnabled == false)
-                {
-                    if (!MessageService.AskYesNo(KPRes.DeleteGroupQuestion, KPRes.DeleteGroupTitle))
-                        return false;
-
-                    PwDeletedObject pdo = new PwDeletedObject();
-                    pdo.Uuid = matchedGroup.Uuid;
-                    pdo.DeletionTime = DateTime.Now;
-                    _host.Database.DeletedObjects.Add(pdo);
-                }
-                else
-                {
-                    if (recycleBin == null)
-                    {
-                        recycleBin = new PwGroup(true, true, KPRes.RecycleBin, PwIcon.TrashBin);
-                        recycleBin.EnableAutoType = false;
-                        recycleBin.EnableSearching = false;
-                        _host.Database.RootGroup.AddGroup(recycleBin, true);
-
-                        _host.Database.RecycleBinUuid = recycleBin.Uuid;
-                    }
-
-                    recycleBin.AddGroup(matchedGroup, true);
-                    matchedGroup.Touch(false);
-                }
-
-                _host.MainWindow.BeginInvoke(new dlgSaveDB(saveDB), _host.Database);
-
-                return true;
-            }
-
-            return false;
-        }
-
-        #endregion
-
 
         #region V1 Retrival and manipulation of entries and groups
 
@@ -374,11 +200,13 @@ namespace KeePassFerry
             PwEntry newLogin = new PwEntry(true, true);
 
             setPwEntryFromEntry(newLogin, login);
+            RejectNewPlaceholders(newLogin, null);
             MoveNewEntryFieldsToStrings(newLogin);
             ApplyNewExpiry(newLogin, login.NewExpiryTime);
 
             // find the database
             PwDatabase chosenDB = SelectDatabase(dbFileName);
+            BrowserAccess.RejectReadOnly(chosenDB);
 
             PwGroup parentGroup = chosenDB.RootGroup; // if in doubt we'll stick it in the root folder
 
@@ -415,6 +243,8 @@ namespace KeePassFerry
             // Make sure there is an active database
             if (!EnsureDBisOpen()) return null;
 
+            References.RejectNewPlaceholder(name);
+            BrowserAccess.RejectReadOnly(_host.Database);
             PwGroup newGroup = new PwGroup(true, true);
             newGroup.Name = name;
 
@@ -477,6 +307,8 @@ namespace KeePassFerry
             if (entryToUpdate == null)
                 throw new Exception("oldLoginUUID could not be resolved to an existing entry.");
 
+            BrowserAccess.RejectReadOnly(chosenDB);
+            RejectNewPlaceholders(newLoginData, entryToUpdate);
             MergeEntries(entryToUpdate, newLoginData, urlMergeMode, chosenDB);
             ApplyNewExpiry(entryToUpdate, login.NewExpiryTime);
 
@@ -793,7 +625,7 @@ namespace KeePassFerry
 
                     foreach (PwEntry pwe in output)
                     {
-                        if (IsHiddenExpired(pwe) || BrowserAccess.IsBlockedByGroup(pwe)) continue;
+                        if (IsHiddenExpired(pwe) || BrowserAccess.IsBlocked(pwe)) continue;
                         Entry kpe = (Entry)GetEntryFromPwEntry(pwe, MatchAccuracy.None, true, db);
                         if (kpe != null)
                         {
@@ -872,8 +704,7 @@ namespace KeePassFerry
                             {
                                 try
                                 {
-                                    if (!string.IsNullOrEmpty(regexPattern) &&
-                                        Regex.IsMatch(url, regexPattern))
+                                    if (IsPatternMatch(url, regexPattern, false))
                                     {
                                         entryIsAMatch = true;
                                         bestMatchAccuracy = MatchAccuracy.Best;
@@ -921,8 +752,7 @@ namespace KeePassFerry
                                 {
                                     try
                                     {
-                                        if (!string.IsNullOrEmpty(pattern) &&
-                                            Regex.IsMatch(URL, pattern))
+                                        if (IsPatternMatch(URL, pattern, true))
                                         {
                                             entryIsAMatch = false;
                                             break;
@@ -994,10 +824,12 @@ namespace KeePassFerry
             PwEntry newLogin = new PwEntry(true, true);
 
             setPwEntryFromEntry2(newLogin, entry);
+            RejectNewPlaceholders(newLogin, null);
             MoveNewEntryFieldsToStrings(newLogin);
 
             // find the database
             PwDatabase chosenDb = SelectDatabase(dbFileName);
+            BrowserAccess.RejectReadOnly(chosenDb);
 
             PwGroup parentGroup = chosenDb.RootGroup; // if in doubt we'll stick it in the root folder
 
@@ -1065,6 +897,8 @@ namespace KeePassFerry
             if (entryToUpdate == null)
                 throw new Exception("oldLoginUUID could not be resolved to an existing entry.");
 
+            BrowserAccess.RejectReadOnly(chosenDb);
+            RejectNewPlaceholders(newPwEntryData, entryToUpdate);
             MergeEntries(entryToUpdate, newPwEntryData, urlMergeMode, chosenDb);
             _host.MainWindow.BeginInvoke(new dlgSaveDB(saveDB), chosenDb);
             return (Entry2)GetEntry2FromPwEntry(entryToUpdate, MatchAccuracy.Best, true, chosenDb, true);
@@ -1257,6 +1091,7 @@ namespace KeePassFerry
 
                     foreach (PwEntry pwe in output)
                     {
+                        if (IsHiddenExpired(pwe) || BrowserAccess.IsBlocked(pwe)) continue;
                         Entry2 kpe = (Entry2)GetEntry2FromPwEntry(pwe, MatchAccuracy.None, true, db, true);
                         if (kpe != null)
                         {
@@ -1334,8 +1169,7 @@ namespace KeePassFerry
                             {
                                 try
                                 {
-                                    if (!string.IsNullOrEmpty(regexPattern) &&
-                                        Regex.IsMatch(url, regexPattern))
+                                    if (IsPatternMatch(url, regexPattern, false))
                                     {
                                         entryIsAMatch = true;
                                         bestMatchAccuracy = MatchAccuracy.Best;
@@ -1383,8 +1217,7 @@ namespace KeePassFerry
                                 {
                                     try
                                     {
-                                        if (!string.IsNullOrEmpty(pattern) &&
-                                            Regex.IsMatch(url, pattern))
+                                        if (IsPatternMatch(url, pattern, true))
                                         {
                                             entryIsAMatch = false;
                                             break;

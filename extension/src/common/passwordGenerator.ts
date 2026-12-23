@@ -1,0 +1,114 @@
+import { cryptoRandom } from "./passwordRules";
+
+/*
+passwordGenerator.ts: Die Profile "Empfohlen" und "Manuell" des Passwortgenerators. Beide gehören zur Erweiterung und
+haben keine Verbindung zu den Generator-Profilen von KeePass. Aus jeder gewählten Zeichenart kommt mindestens ein
+Zeichen vor.
+*/
+
+const LOOK_ALIKES = "O0Il1|";
+
+export const CHAR_SETS = {
+    upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    lower: "abcdefghijklmnopqrstuvwxyz",
+    digit: "0123456789",
+    special: "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
+};
+// Sonderzeichen für "Empfohlen": ohne Anführungszeichen, Klammern, Schrägstriche und andere oft abgelehnte Zeichen
+export const COMMON_SPECIAL = "!#$%&*+-=?@_";
+
+export type CharSetName = keyof typeof CHAR_SETS;
+export const ALL_SETS = Object.keys(CHAR_SETS) as CharSetName[];
+
+export interface ManualProfile {
+    length: number;
+    sets: CharSetName[];
+    exclude: string;
+    noLookAlikes: boolean;
+}
+
+export interface GeneratorSettings {
+    // Zuletzt gewähltes Profil
+    profile: "recommended" | "manual";
+    manual: ManualProfile;
+}
+
+export const MIN_LENGTH = 4;
+export const MAX_LENGTH = 100;
+const RECOMMENDED_LENGTH = 20;
+
+export const MANUAL_DEFAULT: ManualProfile = { length: RECOMMENDED_LENGTH, sets: ALL_SETS, exclude: "", noLookAlikes: false };
+
+// Eingetippte Länge auf den Bereich begrenzen, den das Fenster anbietet
+export function validLength(value: unknown): number {
+    return Math.min(MAX_LENGTH, Math.max(MIN_LENGTH, Math.round(Number(value)) || RECOMMENDED_LENGTH));
+}
+
+// Je Zeichenart die verwendbaren Zeichen
+function usableSets(p: ManualProfile): string[][] {
+    const excluded = new Set(Array.from(p.exclude + (p.noLookAlikes ? LOOK_ALIKES : "")));
+    return p.sets.map(k => Array.from(CHAR_SETS[k]).filter(c => !excluded.has(c))).filter(chars => chars.length > 0);
+}
+
+// Wie viele verschiedene Zeichen zur Verfügung stehen
+export function poolSize(p: ManualProfile): number {
+    return usableSets(p).flat().length;
+}
+
+function shuffle<T>(list: T[], random: (n: number) => number): T[] {
+    for (let i = list.length - 1; i > 0; i--) {
+        const j = random(i + 1);
+        [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+}
+
+function passwordFrom(sets: string[][], length: number, random: (n: number) => number): string {
+    const pool = sets.flat();
+    if (!pool.length) return "";
+    // Mehr Zeichenarten als Stellen: eine zufällige Auswahl davon
+    const chars = shuffle([...sets], random).slice(0, length).map(set => set[random(set.length)]);
+    while (chars.length < length) chars.push(pool[random(pool.length)]);
+    return shuffle(chars, random).join("");
+}
+
+// Passwort mit genau der gewählten Länge; "" wenn die Auswahl keine Zeichen enthält
+export function manualPassword(p: ManualProfile, random: (n: number) => number = cryptoRandom): string {
+    return passwordFrom(usableSets(p), p.length, random);
+}
+
+// Länge für "Empfohlen"; pageMaxLength: Höchstlänge am Passwortfeld der Seite (0: keine Angabe)
+export function recommendedLength(pageMaxLength = 0): number {
+    return pageMaxLength ? Math.min(RECOMMENDED_LENGTH, pageMaxLength) : RECOMMENDED_LENGTH;
+}
+
+export function recommendedPassword(pageMaxLength = 0, random: (n: number) => number = cryptoRandom): string {
+    const sets = [CHAR_SETS.upper, CHAR_SETS.lower, CHAR_SETS.digit, COMMON_SPECIAL].map(s => Array.from(s));
+    return passwordFrom(sets, recommendedLength(pageMaxLength), random);
+}
+
+// Gespeicherte Einstellungen prüfen und ergänzen
+export function validSettings(stored: any): GeneratorSettings {
+    const m = stored?.manual;
+    const manual: ManualProfile = {
+        length: validLength(m?.length),
+        sets: Array.isArray(m?.sets) ? ALL_SETS.filter(k => m.sets.includes(k)) : ALL_SETS,
+        exclude: typeof m?.exclude === "string" ? m.exclude.slice(0, 100) : "",
+        noLookAlikes: m?.noLookAlikes === true
+    };
+    return {
+        profile: stored?.profile === "manual" ? "manual" : "recommended",
+        manual: poolSize(manual) ? manual : { ...MANUAL_DEFAULT }
+    };
+}
+
+const SETTINGS_KEY = "ferryPasswordGenerator";
+
+export async function loadGeneratorSettings(): Promise<GeneratorSettings> {
+    const stored = await chrome.storage.local.get(SETTINGS_KEY).catch(() => null);
+    return validSettings(stored?.[SETTINGS_KEY]);
+}
+
+export function saveGeneratorSettings(settings: GeneratorSettings): void {
+    chrome.storage.local.set({ [SETTINGS_KEY]: JSON.parse(JSON.stringify(settings)) }).catch(() => undefined);
+}

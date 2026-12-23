@@ -57,11 +57,6 @@ async function start() {
 
                         store.$patch(m.initialState);
                         vueApp.mount("#main");
-
-                        //TODO:5: Could be done earlier to speed up initial rendering?
-                        Port.postMessage({
-                            action: Action.GetPasswordProfiles
-                        });
                     } catch (e) {
                         FerryLog.error("Failed to create user interface.", e);
                     }

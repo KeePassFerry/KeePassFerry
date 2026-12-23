@@ -2,6 +2,7 @@ import { timeWork } from "./pageLoad";
 import { Action } from "../common/Action";
 import type { AddonMessage } from "../common/AddonMessage";
 import { findLoginFields } from "./loginFields";
+import { findSiteField, setEditableText, valueForSiteField } from "./siteFields";
 import { FilledField } from "./FilledField";
 import { PanelStub, PanelStubOptions } from "./PanelStub";
 import { FormUtils } from "./formsUtils";
@@ -23,9 +24,13 @@ import NonReactiveStore from "../store/NonReactiveStore";
 import { findInputsInOpenShadowRoots, isHostedInForm } from "./shadowDom";
 import { httpsEntryOnHttpPage } from "../common/insecurePage";
 import { isEditable } from "./OtpFields";
+import { fieldsToFillAutomatically } from "./newPasswordFields";
 import { passwordStepHidden } from "./hiddenPasswordStep";
 import { isVisible as isReallyVisible } from "./visibility";
 import { pageDiag } from "./ferryDiagPage";
+import { isForeignEmbedded } from "./frameEmbedding";
+import { EmbeddedPanel, fieldRectInPage, findEmbeddingFrame } from "./embeddedPanel";
+import { fieldFrameRect } from "./fieldFrame";
 import { utils } from "../common/utils";
 import { fieldHasValue } from "../common/secrets";
 
@@ -74,6 +79,9 @@ export function passwordlessFormUse(
     if (noUsernameField) return "skip";
     return marked ? "fill" : "manual";
 }
+
+// Vorrang des erkannten Benutzerfelds; kleiner als eine passende ID (50), ein passender Name (40) und Sichtbarkeit (35)
+const USERNAME_FIELD_BONUS = 20;
 
 export class FormFilling {
     private findLoginOp: any = {};
@@ -160,12 +168,16 @@ export class FormFilling {
             this.matchResult.mostRelevantFormIndex != null &&
             this.matchResult.mostRelevantFormIndex >= 0
         ) {
-            if (this.matchResult.entries[this.matchResult.mostRelevantFormIndex].length == 1) {
+            const count = this.matchResult.entries[this.matchResult.mostRelevantFormIndex].length;
+            if (count > 0 && isForeignEmbedded()) {
+                // Fremd eingebettet: Liste mit dem Hinweis statt sofort ausfüllen
+                this.requestPanelFromTopPage(document.activeElement);
+            } else if (count == 1) {
                 this.fillAndSubmit(false, this.matchResult.mostRelevantFormIndex, 0);
                 this.closeMatchedLoginsPanel();
-            } else if (
-                this.matchResult.entries[this.matchResult.mostRelevantFormIndex].length > 1
-            ) {
+            } else if (count > 1 && this.parentFrameId !== 0) {
+                this.requestPanelFromTopPage(document.activeElement);
+            } else if (count > 1) {
                 this.closeMatchedLoginsPanel();
                 this.matchedLoginsPanelStub = new PanelStub(
                     PanelStubOptions.MatchedLogins,
@@ -181,18 +193,53 @@ export class FormFilling {
         }
     }
 
-    public createMatchedLoginsPanelInCenter(specificFrameId: number) {
+    // Oberste Seite: Liste für einen iframe, am Feld darin oder (Lage unbekannt) mittig
+    public createMatchedLoginsPanelForFrame(specificFrameId: number, panel: EmbeddedPanel) {
         this.closeMatchedLoginsPanel();
-        this.matchedLoginsPanelStub = new PanelStub(
-            PanelStubOptions.MatchedLogins,
-            null,
-            specificFrameId
-        );
-        this.matchedLoginsPanelStub.onOutsideClick = () => this.closeMatchedLoginsPanel();
-        this.matchedLoginsPanelStub.createPanel();
+        const options = panel ? { ...PanelStubOptions.MatchedLogins, width: panel.width, height: panel.height } : PanelStubOptions.MatchedLogins;
+        const stub = new PanelStub(options, null, specificFrameId);
+        const frame = panel?.field ? findEmbeddingFrame(panel) : null;
+        if (frame) stub.anchor = () => fieldRectInPage(frame, panel.field);
+        this.matchedLoginsPanelStub = stub;
+        stub.onOutsideClick = () => this.closeMatchedLoginsPanel();
+        stub.createPanel();
+        if (!frame) return;
+        // Klicks im iframe erreichen diese Seite nicht: Liste schließen, wenn der Fokus aus ihr dorthin zurückgeht
+        let panelHadFocus = false;
+        const follow = () => {
+            if (this.matchedLoginsPanelStub !== stub) return;
+            if (stub.hasFocus()) panelHadFocus = true;
+            if (!frame.isConnected || (panelHadFocus && document.activeElement === frame)) {
+                this.closeMatchedLoginsPanel();
+                return;
+            }
+            stub.updateBoundingClientRect();
+            this.matchedLoginsPanelStubRaf = requestAnimationFrame(follow);
+        };
+        this.matchedLoginsPanelStubRaf = requestAnimationFrame(follow);
+    }
+
+    // iframe: Liste von der obersten Seite zeichnen lassen, am übergebenen Feld
+    private requestPanelFromTopPage(target: Element) {
+        const size = PanelStub.matchedLoginsSize(this.matchedEntryCount(), this.matchedEntryTexts(), this.matchedRelatedCount());
+        const panel: EmbeddedPanel = {
+            width: size.width,
+            height: size.height,
+            frameWidth: window.innerWidth,
+            frameHeight: window.innerHeight
+        };
+        if (window.parent === window.top && (target instanceof HTMLInputElement || (target instanceof HTMLElement && target === this.siteField))) {
+            const r = fieldFrameRect(target);
+            panel.field = { left: r.left, top: r.top, width: r.width, height: r.height };
+        }
+        this.myPort.postMessage({ action: Action.ShowMatchedLoginsPanel, embeddedPanel: panel } as AddonMessage);
     }
 
     public createMatchedLoginsPanelNearNode(target: HTMLElement) {
+        if (this.parentFrameId !== 0) {
+            this.requestPanelFromTopPage(target);
+            return;
+        }
         this.closeMatchedLoginsPanel();
         this.matchedLoginsPanelStub = new PanelStub(
             PanelStubOptions.MatchedLogins,
@@ -517,7 +564,8 @@ export class FormFilling {
         currentPage,
         scoreConfig: FieldMatchScoreConfig,
         automated: boolean,
-        locatorOnly = false
+        locatorOnly = false,
+        usernameIndex = -1
     ) {
         this.Logger.debug("_fillManyFormFields started");
 
@@ -547,9 +595,12 @@ export class FormFilling {
                 // Formulare ohne Passwortfeld (#47): auch Benutzername/Passwort nur in ihr eigenes Feld, sonst landet z. B.
                 // der Benutzername in einem anderen Textfeld des Formulars
                 const allowed = (j === 0 && !locatorOnly) || sameFieldTarget(formFields[i].field.locators[0], dataFields[j].locators[0]);
-                const score = allowed
+                let score = allowed
                     ? this.calculateFieldMatchScore(formFields[i], dataFields[j], currentPage, scoreConfig)
                     : 0;
+                // Benutzername bei sonst gleicher Punktzahl ins erkannte Benutzerfeld (eltern.kitaplus.de: Auswahlfeld als
+                // Textfeld vor der E-Mail); passende ID oder passender Name aus dem Eintrag zählen mehr
+                if (score > 0 && j === 0 && i === usernameIndex) score += USERNAME_FIELD_BONUS;
                 this.Logger.debug(
                     "Suitability of putting data field " +
                         j +
@@ -664,13 +715,20 @@ export class FormFilling {
             forms.push(pseudoForm);
         }
 
+        const url = new URL(window.document.URL);
+        url.hostname = punycode.toUnicode(url.hostname);
+
+        this.siteField = findSiteField();
+        if (this.siteField) {
+            this.initMatchResult(behaviour);
+            this.matchFinder(url.href, true);
+            return;
+        }
+
         if (!forms || forms.length == 0) {
             this.Logger.info("No forms found on this page.");
             return;
         }
-
-        const url = new URL(window.document.URL);
-        url.hostname = punycode.toUnicode(url.hostname);
 
         this.Logger.info(
             "Finding matches in a document. readyState: " + window.document.readyState
@@ -681,6 +739,8 @@ export class FormFilling {
         this.watchedFields = [];
 
         const conf = configManager.siteConfigFor(url.href);
+        // Ersatzformular (Felder ohne <form>): ausgeschlossene Felder wie das Suchfeld "q" einzeln entfernen (dns-shop.ru, #76)
+        if (pseudoForm) pseudoForm.elements = pseudoForm.elements.filter(el => !configManager.isFieldExcluded(el, conf));
 
         this.Logger.debug("findMatches processing " + forms.length + " forms");
 
@@ -902,6 +962,10 @@ export class FormFilling {
         const validEntries = entries.filter(
             e => Entry.getUsernameField(e) || Entry.getPasswordField(e)
         );
+        if (this.siteField) {
+            this.offerSiteFieldEntries(validEntries);
+            return;
+        }
 
         this.matchResult = this.getRelevanceOfLoginMatchesAgainstAllForms(
             validEntries,
@@ -921,6 +985,51 @@ export class FormFilling {
         this.matchResult.previousUsernameUnknown = !!previousUsernameUnknown && !preferred && !this.hasVisibleUsernameField();
 
         this.fillAndSubmit(true);
+    }
+
+    // Anmeldefeld einer Website aus siteFields.ts (kein <input>); dann gibt es für diese Seite kein Formular
+    private siteField: HTMLElement = null;
+
+    // Neues Anmeldefeld aus siteFields.ts, für das noch nicht gesucht wurde
+    public siteFieldChanged(): boolean {
+        const found = findSiteField();
+        return !!found && found !== this.siteField;
+    }
+
+    // Symbol und Auswahlliste; ausgefüllt wird erst, wenn der Nutzer einen Eintrag auswählt
+    private offerSiteFieldEntries(entries: Entry[]) {
+        const ordered = this.sortMatchedEntries(
+            entries.map((e, i) => Object.assign(new Entry(e), { formIndex: 0, entryIndex: i, relevanceScore: 0 }))
+        );
+        ordered.forEach((e, i) => (e.entryIndex = i));
+        this.matchResult.entries = [ordered];
+        this.matchResult.mostRelevantFormIndex = 0;
+        pageDiag("anmeldefeld der website", { eintraege: ordered.length });
+        if (ordered.length === 0) return;
+        this.myPort.postMessage({ entries: ordered });
+        if (this.store.state.connected && this.store.state.KeePassDatabases.length > 0) {
+            this.fieldIcon.addFieldIconToElement(this.siteField, ordered.length);
+        }
+    }
+
+    private async fillSiteField(entryIndex: number) {
+        const field = this.siteField;
+        const chosen = this.matchResult.entries?.[0]?.[entryIndex];
+        if (!chosen) return;
+        const generation = this.matchGeneration;
+        const entry = await this.requestEntrySecrets(chosen);
+        if (!entry || generation !== this.matchGeneration || !field.isConnected) {
+            pageDiag("ausfüllen abgebrochen", { grund: !entry ? "keine werte" : "neue suche" });
+            return;
+        }
+        const value = valueForSiteField(Entry.getUsernameField(entry)?.value, Entry.getPasswordField(entry)?.value);
+        if (!value) return;
+        setEditableText(field, value, "liste");
+        pageDiag("ausgefüllt", { automatisch: false, anmeldefeldDerWebsite: true });
+        this.myPort.postMessage({
+            action: Action.EntryFilled,
+            filledEntry: { uuid: entry.uuid, dbFileName: entry.database.fileName }
+        } as AddonMessage);
     }
 
     private hasVisibleUsernameField(): boolean {
@@ -1112,6 +1221,11 @@ export class FormFilling {
                 entryIndex
         );
 
+        if (this.siteField) {
+            if (!automated && entryIndex != null) await this.fillSiteField(Number(entryIndex));
+            return;
+        }
+
         const matchResult = this.matchResult;
         let submitTargetNeighbour;
 
@@ -1188,6 +1302,11 @@ export class FormFilling {
         if (automated && matchResult.manualOnlyForms?.[matchResult.mostRelevantFormIndex]) {
             matchResult.cannotAutoFillForm = true;
             pageDiag("kein automatisches ausfüllen", { grund: "benutzerfeld ohne merkmal" });
+        }
+        if (automated && isForeignEmbedded()) {
+            matchResult.cannotAutoFillForm = true;
+            matchResult.cannotAutoSubmitForm = true;
+            pageDiag("kein automatisches ausfüllen", { grund: "fremd eingebettet" });
         }
         if (automated && matchResult.autosubmitOnSuccess === false) {
             matchResult.cannotAutoSubmitForm = true;
@@ -1403,10 +1522,24 @@ export class FormFilling {
                         -1,
                         scoreConfig,
                         automated,
-                        locatorOnly
+                        locatorOnly,
+                        matchResult.usernameIndexArray[matchResult.mostRelevantFormIndex]
                     );
+                    // Felder für ein neues Passwort nur auf Wunsch des Nutzers (Klick oder gewählter Eintrag)
+                    const fillable =
+                        automated && !matchResult.mustAutoFillForm
+                            ? fieldsToFillAutomatically(
+                                  passwordFields,
+                                  otherFields?.[matchResult.usernameIndexArray[matchResult.mostRelevantFormIndex]]
+                              )
+                            : passwordFields;
+                    const newPasswordSkipped = (passwordFields?.length ?? 0) > 0 && fillable.length === 0;
+                    if (newPasswordSkipped) {
+                        pageDiag("neues passwort nicht automatisch ausgefüllt", { felder: passwordFields.length });
+                        action.submit = false;
+                    }
                     const lastFilledPasswords = this.fillManyFormFields(
-                        passwordFields,
+                        fillable,
                         matchingLogin.fields.filter(f => f.type === "password"),
                         -1,
                         scoreConfig,
@@ -1421,7 +1554,8 @@ export class FormFilling {
                         passwortfelder: (lastFilledPasswords ?? []).map(describeFilled)
                     });
                     matchResult.formReadyForSubmit = true;
-                    matchResult.lastFilledPasswords = lastFilledPasswords;
+                    // null: kein Passwort eingetragen, beim Absenden zählt jedes als geändert (formSaving.ts)
+                    matchResult.lastFilledPasswords = newPasswordSkipped ? null : lastFilledPasswords;
                     matchResult.lastFilledOther = lastFilledOther;
                     if (lastFilledPasswords && lastFilledPasswords.length > 0) {
                         submitTargetNeighbour = lastFilledPasswords[0].DOMelement;
@@ -2172,6 +2306,28 @@ export class FormFilling {
         };
     }
 
+    // Nach einer abgebrochenen Passkey-Anmeldung: Seiten wie PayPal fragen den Passkey schon beim Laden ab und bauen das
+    // Formular währenddessen bzw. danach um. Neu suchen wie beim Wechsel in den Tab, ohne noch einmal auszufüllen;
+    // später nur, wenn an einem Anmeldefeld das Symbol fehlt
+    private iconRefreshTimers: number[] = [];
+
+    public refreshIconsAfterPasskey() {
+        this.iconRefreshTimers.forEach(t => clearTimeout(t));
+        this.iconRefreshTimers = [500, 2000, 4500].map((delay, i) =>
+            window.setTimeout(() => {
+                if (!this.store.state.connected || this.store.state.KeePassDatabases.length === 0) return;
+                const fields = findLoginFields();
+                const missing = fields.filter(el => !this.fieldIcon.isDisplayed(el));
+                pageDiag("symbole nach passkey-abbruch", {
+                    felder: fields.map(el => ({ id: el.id, name: el.name, symbol: this.fieldIcon.has(el), sichtbar: this.fieldIcon.isDisplayed(el) }))
+                });
+                if (i > 0 && missing.length === 0) return;
+                this.removeFieldIconFromAllFields();
+                this.findMatchesInThisFrame({ autofillOnSuccess: false, autosubmitOnSuccess: false });
+            }, delay)
+        );
+    }
+
     public removeFieldIconFromAllFields() {
         this.fieldIcon.removeFieldIconFromAllFields();
     }
@@ -2220,7 +2376,7 @@ export class FormFilling {
     // Datenbank gesperrt: Gesperrt-Symbol an erkannten Anmeldefeldern, Klick entsperrt
     public lockFieldIcons(onUnlockRequested: () => void) {
         this.fieldIcon.onUnlockRequested = onUnlockRequested;
-        this.fieldIcon.lockFieldIcons(findLoginFields(), this.store.state.noDatabaseLoaded);
+        this.fieldIcon.lockFieldIcons([...findLoginFields(), findSiteField()].filter(Boolean), this.store.state.noDatabaseLoaded);
     }
 }
 

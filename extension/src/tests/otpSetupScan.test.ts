@@ -79,3 +79,37 @@ describe("Einrichtungsseite erkennen", () => {
         expect(found[0]?.otpUri).toMatch(/^otpauth:\/\/totp\/Example:me\?secret=JBSWY3DPEHPK3PXP/);
     });
 });
+
+// Cloudflare: Passwortabfrage, kurz danach Codefeld und QR-Code. Die gedrosselte Suche lief gerade erst; der Code eines
+// anderen Kontos darf trotzdem nicht vor dem QR-Code angefragt werden
+describe("Codefeld kurz nach der letzten Suche", () => {
+    it("meldet die Einrichtung vor der Code-Anfrage", async () => {
+        document.body.innerHTML = "<input type=\"password\">";
+        const fields = new OtpFields();
+        fields.scanSoon();
+        await vi.advanceTimersByTimeAsync(400);
+        posted.length = 0;
+        document.body.innerHTML = squareImg + codeField;
+        fields.scanSoon();
+        await vi.advanceTimersByTimeAsync(400);
+        const actions = posted.map(m => m.action).filter(a => a === Action.OtpSetupCandidate || a === Action.RequestOtp);
+        expect(actions).toEqual([Action.OtpSetupCandidate, Action.RequestOtp]);
+        vi.useRealTimers();
+    });
+
+    it("nimmt einen von selbst eingetragenen Code zurück, aber keinen geänderten", () => {
+        vi.useRealTimers();
+        document.body.innerHTML = codeField;
+        const input = document.querySelector("input");
+        const fields = new OtpFields();
+        (fields as any).showIcon = () => undefined;
+        fields.fill("123456");
+        expect(input.value).toBe("123456");
+        fields.withdrawAutoFilled();
+        expect(input.value).toBe("");
+        fields.fill("123456");
+        input.value = "654321";
+        fields.withdrawAutoFilled();
+        expect(input.value).toBe("654321");
+    });
+});

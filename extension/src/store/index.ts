@@ -11,7 +11,6 @@ import { FerryNotification } from "~/common/FerryNotification";
 import { Database } from "~/common/model/Database";
 import { Entry } from "~/common/model/Entry";
 import { EntrySummary } from "~/common/model/EntrySummary";
-import { PasswordProfile } from "~/common/model/PasswordProfile";
 import { SubmittedData } from "~/common/SubmittedData";
 
 /**
@@ -29,10 +28,7 @@ import { SubmittedData } from "~/common/SubmittedData";
 const useStore = defineStore("ferry", {
     state: (): FerryState => (defaults),
     getters: {
-        showGeneratePasswordLink: (state: FerryState) => state.connected,
         showMatchedLogins: (state: FerryState) => !!state.loginsFound,
-        showNotifications: (state: FerryState) =>
-            state.notifications && !!state.notifications.length,
         databaseIsOpen: (state: FerryState) =>
             state.connected && !!state.KeePassDatabases.length,
 
@@ -118,8 +114,6 @@ const useStore = defineStore("ferry", {
                 this.updateCurrentSearchTerm(mutation.payload, false);
             } else if (mutation.type === types.updateEntryUpdateStartedAtTimestamp) {
                 this.updateEntryUpdateStartedAtTimestamp(mutation.payload, false);
-            } else if (mutation.type === types.updateGeneratedPassword) {
-                this.updateGeneratedPassword(mutation.payload, false);
             } else if (mutation.type === types.updateKeePassDatabases) {
                 this.updateKeePassDatabases(mutation.payload, false);
             } else if (mutation.type === types.updateLastRpcRefresh) {
@@ -130,8 +124,6 @@ const useStore = defineStore("ferry", {
                 this.updateLoginsFound(mutation.payload, false);
             } else if (mutation.type === types.updateNotifications) {
                 this.updateNotifications(mutation.payload, false);
-            } else if (mutation.type === types.updatePasswordProfiles) {
-                this.updatePasswordProfiles(mutation.payload, false);
             } else if (mutation.type === types.updateSaveEntryResult) {
                 this.updateSaveEntryResult(mutation.payload, false);
             } else if (mutation.type === types.updateSaveState) {
@@ -183,14 +175,6 @@ const useStore = defineStore("ferry", {
         updateNotifications(payload: FerryNotification[], distribute: boolean = true) {
             this.notifications = payload;
             if (distribute) this.distributeAction?.(new Mutation(types.updateNotifications, payload));
-        },
-        updatePasswordProfiles(payload: PasswordProfile[], distribute: boolean = true) {
-            this.PasswordProfiles = payload;
-            if (distribute) this.distributeAction?.(new Mutation(types.updatePasswordProfiles, payload));
-        },
-        updateGeneratedPassword(payload: string, distribute: boolean = true) {
-            this.generatedPassword = payload;
-            if (distribute) this.distributeAction?.(new Mutation(types.updateGeneratedPassword, payload));
         },
         updateSubmittedData(payload: SubmittedData, distribute: boolean = true) {
             if (!this.saveState) {

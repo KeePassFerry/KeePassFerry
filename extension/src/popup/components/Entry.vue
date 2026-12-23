@@ -28,7 +28,7 @@
                         <tabler-clock-exclamation v-else class="ferry-ico" />
                         <v-tooltip location="top" activator="parent">{{ expiryTitle }}</v-tooltip>
                     </span>
-                    <span v-if="entrySummary.passwordLeaked" class="ferry-entry-mark ferry-entry-leak">
+                    <span v-if="passwordLeaked" class="ferry-entry-mark ferry-entry-leak">
                         <tabler-alert-triangle class="ferry-ico" />
                         <v-tooltip location="top" activator="parent">{{ $i18n("ferry_password_leaked") }}</v-tooltip>
                     </span>
@@ -95,7 +95,7 @@
             <!-- Eine Zeile: Befund (rot) bzw. ausgenommen (grau), rechts der Schalter "prüfen". Ausschalten = bewusst so
                  gelassen (Testkonto, Gast-WLAN …), wie "Excluded" in HIBP Offline Check -->
             <div
-                v-if="entrySummary.passwordLeaked || leakExcluded" class="ferry-row ferry-leak-row"
+                v-if="passwordLeaked || leakExcluded" class="ferry-row ferry-leak-row"
                 :class="{ danger: !leakExcluded }">
                 <span class="ferry-row-icon">
                     <tabler-alert-triangle v-if="!leakExcluded" class="ferry-ico" />
@@ -109,10 +109,12 @@
                 <span class="ferry-switch-cell">
                     <button
                         type="button" role="switch" class="ferry-switch" :class="{ on: !leakExcluded }" :aria-checked="!leakExcluded"
-                        :aria-label="leakExcluded ? $i18n('ferry_leak_include') : $i18n('ferry_leak_exclude')" :disabled="leakBusy"
+                        :aria-label="leakExcluded ? $i18n('ferry_leak_include') : $i18n('ferry_leak_exclude')" :disabled="leakBusy || readOnly"
                         @click.stop="setLeakExcluded(!leakExcluded)">
                         <span class="ferry-switch-knob" />
-                        <v-tooltip location="top" activator="parent">{{ leakExcluded ? $i18n("ferry_leak_include") : $i18n("ferry_leak_exclude") }}</v-tooltip>
+                        <v-tooltip location="top" activator="parent">
+                            {{ readOnly ? $i18n("ferry_edit_read_only") : leakExcluded ? $i18n("ferry_leak_include") : $i18n("ferry_leak_exclude") }}
+                        </v-tooltip>
                     </button>
                 </span>
             </div>
@@ -129,7 +131,7 @@
                 </span>
             </div>
             <!-- Eine Linie unter dem Block Adresse / Datenleck / Ablauf -->
-            <hr v-if="entrySummary.passwordLeaked || leakExcluded || expiry" class="ferry-sep" />
+            <hr v-if="passwordLeaked || leakExcluded || expiry" class="ferry-sep" />
             <Field
                 v-for="f of allFields" :key="f.uuid" :field="f" :kind="fillKind(f)" :source="referenceSource(f)"
                 :uuid="entrySummary.uuid" :db-file-name="entrySummary.dbFileName" />
@@ -170,6 +172,8 @@ import { $STR, $STRF } from "~/common/DollarPolyfills";
 import { configManager } from "../../common/ConfigManager";
 import { expiryState, expirySoonTitle, formatExpiryDate } from "../../common/expiry";
 import { isWebUrl } from "../../common/webUrl";
+import { LEAKS_CHANGED_EVENT } from "../leaksChanged";
+import type { Leak } from "./LeaksView.vue";
 import { iconNeedsLightTile } from "../../common/iconTile";
 
 export default {
@@ -192,6 +196,8 @@ export default {
         loadedDetails: null as Entry,
         // Datenleck-Prüfung für diesen Eintrag ausgenommen (null = wie vom Plugin gemeldet); Umschalten läuft
         leakExcludedNow: null as boolean,
+        // Ergebnis der erneuten Prüfung nach "Wieder prüfen" (null = wie vom Plugin gemeldet)
+        leakFoundNow: null as { count: number } | false,
         leakBusy: false
     }),
     computed: {
@@ -201,6 +207,11 @@ export default {
         },
         leakExcluded: function (): boolean {
             return this.leakExcludedNow ?? !!(this.entrySummary as EntrySummary).passwordLeakExcluded;
+        },
+        passwordLeaked: function (): boolean {
+            if (this.leakExcluded) return false;
+            if (this.leakFoundNow !== null) return !!this.leakFoundNow;
+            return !!(this.entrySummary as EntrySummary).passwordLeaked;
         },
         // Vollständiger Eintrag: aus der Suche bzw. dem Store, sonst beim Aufklappen geholt
         details: function (): Entry {
@@ -279,7 +290,7 @@ export default {
             return e.database.name + " > " + e.parentGroup.path;
         },
         leakTitle: function () {
-            const n = (this.entrySummary as EntrySummary).passwordLeakCount;
+            const n = this.leakFoundNow ? this.leakFoundNow.count : (this.entrySummary as EntrySummary).passwordLeakCount;
             return n > 0
                 ? $STRF("ferry_password_leaked_count", [n.toLocaleString()])
                 : $STR("ferry_password_leaked");
@@ -308,6 +319,7 @@ export default {
         // Frischer Prüfstand aus KeePass (auch dort geändert): gilt statt der eben im Popup gesetzten Anzeige
         leakState: function () {
             this.leakExcludedNow = null;
+            this.leakFoundNow = null;
         },
         // Nach dem Speichern eines Eintrags lädt die Erweiterung die Datenbanken neu: selbst geholte Details auch
         // Aufgeklappt: neu holen und erst dann austauschen (kein Flackern); zugeklappt: beim nächsten Aufklappen holen
@@ -397,7 +409,29 @@ export default {
                 .sendMessage({ keepassferry: "setHibpExcluded", uuid: this.entrySummary.uuid, dbFileName: this.entrySummary.dbFileName, excluded })
                 .catch(() => null);
             this.leakBusy = false;
-            if (result !== "ok") this.leakExcludedNow = null;
+            if (result !== "ok") {
+                this.leakExcludedNow = null;
+                return;
+            }
+            // Hinweis oben und Zähler in der Fußleiste (App.vue) neu laden
+            window.dispatchEvent(new CustomEvent(LEAKS_CHANGED_EVENT));
+            if (!excluded) await this.awaitLeakRecheck();
+        },
+        // Nach "Wieder prüfen" prüft KeePass den Eintrag im Hintergrund neu: Ergebnis bis zu 30 s lang abfragen
+        async awaitLeakRecheck() {
+            const uuid = this.entrySummary.uuid;
+            const dbFileName = this.entrySummary.dbFileName;
+            for (let i = 0; i < 15 && this.leakExcludedNow === false; i++) {
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                if (this.leakExcludedNow !== false) return;
+                const leaks: Leak[] = (await chrome.runtime.sendMessage({ keepassferry: "getHibpLeaks", since: "" }).catch(() => null)) ?? [];
+                const found = leaks.find(l => l.uuid === uuid && l.dbFileName === dbFileName);
+                if (found) {
+                    this.leakFoundNow = { count: found.count ?? 0 };
+                    window.dispatchEvent(new CustomEvent(LEAKS_CHANGED_EVENT));
+                    return;
+                }
+            }
         },
         // Erst Apples Liste (ohne Netz), beim Aufklappen auch /.well-known/change-password bei der Website selbst
         async lookupChangeUrl(quick = false) {

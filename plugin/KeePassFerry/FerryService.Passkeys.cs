@@ -29,7 +29,7 @@ namespace KeePassFerry
 
     public class PasskeyCreateResult
     {
-        public string status; // ok | exists | notfound | error
+        public string status; // ok | exists | notfound | placeholder | readonly | error
         public string credentialId;
         public string attestationObject;
         public string authenticatorData;
@@ -48,7 +48,7 @@ namespace KeePassFerry
 
     /// <summary>
     /// Passkeys (WebAuthn) im KeePassXC-Format KPEX_PASSKEY_*, kompatibel mit KeePassXC, KeePassium und KeePassPasskey.
-    /// Algorithmus ES256 (P-256), Attestation "none", Zähler 0, Flags UP|UV|BE|BS.
+    /// Algorithmus ES256 (P-256), Attestation "none", Zähler 0, Flags UP|BE|BS, UV außer bei userVerification "discouraged".
     /// Private Schlüssel verlassen KeePass nie.
     /// </summary>
     public partial class FerryService
@@ -73,14 +73,8 @@ namespace KeePassFerry
             var result = new List<PasskeyInfo>();
             foreach (PwDatabase db in _host.MainWindow.DocumentManager.GetOpenDatabases())
             {
-                foreach (PwEntry e in db.RootGroup.GetEntries(true))
-                {
-                    if ((db.RecycleBinEnabled && IsInRecycleBin(db, e)) || IsHiddenExpired(e) || BrowserAccess.IsBlockedByGroup(e)) continue;
-                    bool rpMatch = string.Equals(e.Strings.ReadSafe(FieldRelyingParty), rpId, StringComparison.OrdinalIgnoreCase);
-                    bool hostMatch = UrlHostMatchesRpId(e.Strings.ReadSafe(PwDefs.UrlField), rpId);
-                    if (!rpMatch && !hostMatch) continue;
-                    result.Add(ToInfo(e, db, rpMatch));
-                }
+                foreach (PwEntry e in OfferedEntries(db, c => IsPasskeyOf(c, rpId) || UrlHostMatchesRpId(c.Strings.ReadSafe(PwDefs.UrlField), rpId)))
+                    result.Add(ToInfo(e, db, IsPasskeyOf(e, rpId)));
             }
             // Passkey dieser RP zuerst
             // Stabil: innerhalb gleicher Treffer die Reihenfolge aus KeePass (List.Sort wäre nicht stabil)
@@ -99,10 +93,8 @@ namespace KeePassFerry
             var result = new List<PasskeyInfo>();
             foreach (PwDatabase db in _host.MainWindow.DocumentManager.GetOpenDatabases())
             {
-                foreach (PwEntry e in db.RootGroup.GetEntries(true))
+                foreach (PwEntry e in OfferedEntries(db, c => IsPasskeyOf(c, rpId)))
                 {
-                    if ((db.RecycleBinEnabled && IsInRecycleBin(db, e)) || IsHiddenExpired(e) || BrowserAccess.IsBlockedByGroup(e)) continue;
-                    if (!string.Equals(e.Strings.ReadSafe(FieldRelyingParty), rpId, StringComparison.OrdinalIgnoreCase)) continue;
                     string credId = e.Strings.ReadSafe(FieldCredentialId);
                     if (string.IsNullOrEmpty(credId) || string.IsNullOrEmpty(e.Strings.ReadSafe(FieldPrivateKey))) continue;
                     if (allowed.Count > 0 && !allowed.Contains(NormalizeB64Url(credId))) continue;
@@ -115,12 +107,13 @@ namespace KeePassFerry
         /// <summary>
         /// Erzeugt einen Passkey. targetUuid leer → neuer Eintrag in der Gruppe "Passkeys" der gewählten Datenbank.
         /// Vorhandener Passkey im Ziel → status "exists", außer overwrite ist gesetzt (alter Stand in der Historie).
+        /// userVerified: Kennzeichen UV setzen (die Website hat die Nutzerprüfung nicht mit "discouraged" abgelehnt)
         /// </summary>
         [JsonRpcMethod]
         public PasskeyCreateResult PasskeyCreate(string rpId, string rpName, string userIdB64Url, string userName,
-            string origin, string targetUuid, string dbFileName, bool overwrite)
+            string origin, string targetUuid, string dbFileName, bool overwrite, bool userVerified = true)
         {
-            return CreatePasskey(rpId, rpName, userIdB64Url, userName, origin, targetUuid, dbFileName, overwrite, null);
+            return CreatePasskey(rpId, rpName, userIdB64Url, userName, origin, targetUuid, dbFileName, overwrite, null, userVerified);
         }
 
         /// <summary>
@@ -129,19 +122,22 @@ namespace KeePassFerry
         /// </summary>
         [JsonRpcMethod]
         public PasskeyCreateResult PasskeyCreateInGroup(string rpId, string rpName, string userIdB64Url, string userName,
-            string origin, string targetUuid, string dbFileName, bool overwrite, string groupUuid)
+            string origin, string targetUuid, string dbFileName, bool overwrite, string groupUuid, bool userVerified = true)
         {
-            return CreatePasskey(rpId, rpName, userIdB64Url, userName, origin, targetUuid, dbFileName, overwrite, groupUuid);
+            return CreatePasskey(rpId, rpName, userIdB64Url, userName, origin, targetUuid, dbFileName, overwrite, groupUuid, userVerified);
         }
 
         private PasskeyCreateResult CreatePasskey(string rpId, string rpName, string userIdB64Url, string userName,
-            string origin, string targetUuid, string dbFileName, bool overwrite, string groupUuid)
+            string origin, string targetUuid, string dbFileName, bool overwrite, string groupUuid, bool userVerified)
         {
             if (!EnsureDBisOpen()) return new PasskeyCreateResult { status = "error" };
             if (string.IsNullOrEmpty(rpId) || string.IsNullOrEmpty(userIdB64Url)) return new PasskeyCreateResult { status = "error" };
+            foreach (string value in new[] { rpId, rpName, userIdB64Url, userName, origin })
+                if (References.ContainsPlaceholder(value)) return new PasskeyCreateResult { status = "placeholder" };
 
             PwDatabase db = SelectDatabase(dbFileName);
             if (db == null) return new PasskeyCreateResult { status = "notfound" };
+            if (IsDatabaseReadOnly(db, true)) return new PasskeyCreateResult { status = "readonly" };
 
             PwEntry entry = null;
             if (!string.IsNullOrEmpty(targetUuid))
@@ -168,7 +164,8 @@ namespace KeePassFerry
             byte[] rawPub = FerryCrypto.RawFromCngPublicBlob(key.Export(CngKeyBlobFormat.EccPublicBlob));
             key.Dispose();
 
-            byte[] authData = PasskeyCrypto.BuildAuthData(rpId, 0x5D, credentialId, PasskeyCrypto.CoseKeyEs256(rawPub)); // UP|UV|BE|BS|AT
+            byte flags = (byte)(0x59 | (userVerified ? 0x04 : 0)); // UP|BE|BS|AT, UV
+            byte[] authData = PasskeyCrypto.BuildAuthData(rpId, flags, credentialId, PasskeyCrypto.CoseKeyEs256(rawPub));
             byte[] attestationObject = PasskeyCrypto.AttestationObjectNone(authData);
 
             if (entry == null)
@@ -213,10 +210,11 @@ namespace KeePassFerry
         }
 
         /// <summary>
-        /// Anmeldung: signiert authenticatorData || clientDataHash mit dem Passkey des Eintrags (ES256, DER)
+        /// Anmeldung: signiert authenticatorData || clientDataHash mit dem Passkey des Eintrags (ES256, DER).
+        /// userVerified: Kennzeichen UV setzen (die Website hat die Nutzerprüfung nicht mit "discouraged" abgelehnt)
         /// </summary>
         [JsonRpcMethod]
-        public PasskeyAssertionResult PasskeyGetAssertion(string uuid, string dbFileName, string rpId, string clientDataHashB64Url)
+        public PasskeyAssertionResult PasskeyGetAssertion(string uuid, string dbFileName, string rpId, string clientDataHashB64Url, bool userVerified = true)
         {
             if (!EnsureDBisOpen()) return new PasskeyAssertionResult { status = "error" };
             PwDatabase db = SelectDatabase(dbFileName);
@@ -229,7 +227,7 @@ namespace KeePassFerry
 
             bool be = entry.Strings.ReadSafe(FieldFlagBe) != "0";
             bool bs = be && entry.Strings.ReadSafe(FieldFlagBs) != "0";
-            byte flags = (byte)(0x01 | 0x04 | (be ? 0x08 : 0) | (bs ? 0x10 : 0)); // UP|UV|BE|BS
+            byte flags = (byte)(0x01 | (userVerified ? 0x04 : 0) | (be ? 0x08 : 0) | (bs ? 0x10 : 0)); // UP|UV|BE|BS
             byte[] authData = PasskeyCrypto.BuildAuthData(rpId, flags, null, null);
 
             byte[] signature;
@@ -264,6 +262,7 @@ namespace KeePassFerry
             PwDatabase db;
             PwEntry entry = FindPasskeyEntry(uuid, dbFileName, rpId, credentialId, out db);
             if (entry == null) return "notfound";
+            if (IsDatabaseReadOnly(db, true)) return "readonly";
 
             string status;
             if (IsPasskeyOnly(entry) && db.RecycleBinEnabled && entry.ParentGroup != null)
@@ -293,9 +292,11 @@ namespace KeePassFerry
         public string PasskeyUpdateUser(string uuid, string dbFileName, string rpId, string credentialId, string name)
         {
             if (!EnsureDBisOpen() || string.IsNullOrEmpty(name)) return "error";
+            if (References.ContainsPlaceholder(name)) return "rejected";
             PwDatabase db;
             PwEntry entry = FindPasskeyEntry(uuid, dbFileName, rpId, credentialId, out db);
             if (entry == null) return "notfound";
+            if (IsDatabaseReadOnly(db, true)) return "readonly";
             string old = entry.Strings.ReadSafe(FieldPasskeyUsername);
             if (old == name) return "unchanged";
 
@@ -349,7 +350,7 @@ namespace KeePassFerry
             db = SelectDatabase(dbFileName);
             if (db == null || string.IsNullOrEmpty(uuid)) return null;
             PwEntry e = BrowserAccess.FindEntry(db, new PwUuid(MemUtil.HexStringToByteArray(uuid)));
-            if (e == null || IsInRecycleBin(db, e)) return null;
+            if (e == null) return null;
             if (!string.Equals(e.Strings.ReadSafe(FieldRelyingParty), rpId, StringComparison.OrdinalIgnoreCase)) return null;
             if (NormalizeB64Url(e.Strings.ReadSafe(FieldCredentialId)) != NormalizeB64Url(credentialId)) return null;
             return e;
@@ -373,15 +374,19 @@ namespace KeePassFerry
             entry.Touch(false);
         }
 
-        private static bool IsInRecycleBin(PwDatabase db, PwEntry e)
+        private static bool IsPasskeyOf(PwEntry e, string rpId)
         {
-            PwGroup g = e.ParentGroup;
-            while (g != null)
+            return string.Equals(e.Strings.ReadSafe(FieldRelyingParty), rpId, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Passende Einträge, die der Browser sehen darf: nicht im Papierkorb, nicht ausgeblendet oder gesperrt</summary>
+        internal static IEnumerable<PwEntry> OfferedEntries(PwDatabase db, Func<PwEntry, bool> matches)
+        {
+            foreach (PwEntry e in db.RootGroup.GetEntries(true))
             {
-                if (g.Uuid.Equals(db.RecycleBinUuid)) return true;
-                g = g.ParentGroup;
+                if (!matches(e) || (db.RecycleBinEnabled && BrowserAccess.IsInRecycleBin(db, e)) || IsHiddenExpired(e)) continue;
+                if (!BrowserAccess.IsBlocked(e)) yield return e;
             }
-            return false;
         }
 
         // RP-ID passt zum Host der URL (gleich oder Subdomain davon)

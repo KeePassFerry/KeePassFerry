@@ -229,6 +229,13 @@ namespace KeePassFerry
                     return true;
 
             string host = NativeHostRegistration.FindHostExe();
+            if (host != null && HostProcessInfo.IsReplacedHost(actual, NormalizePath(host)))
+            {
+                // Host von vor dem Update, den der Browser noch geöffnet hat: beenden, die Erweiterung startet den neuen
+                bool ended = HostProcessInfo.Terminate(pid);
+                FerryUpdater.Log("alter host beendet " + ended);
+                return false;
+            }
             if (host == null || !string.Equals(actual, NormalizePath(host), StringComparison.OrdinalIgnoreCase))
             {
                 Log("Pipe client rejected: " + clientExe);

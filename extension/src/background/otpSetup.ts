@@ -1,3 +1,4 @@
+import { inWritableDatabase } from "../common/writableDatabases";
 import jsQR from "jsqr";
 import { ferry } from "./KF";
 import { FerryURL } from "../common/FerryURL";
@@ -277,6 +278,10 @@ async function isAlreadyStored(url: string, domain: string, tabId: number, uri: 
     return false;
 }
 
+// Tabs, deren Fund nach dem Entsperren schon in KeePass stand: die Auswahl meldet das statt "nicht gefunden"
+const settledAt = new Map<number, number>();
+const SETTLED_NOTICE_MS = 60 * 1000;
+
 // Ohne offene Datenbank gemerkten Fund prüfen, sobald sie verfügbar ist; schon gespeichert -> Fund verwerfen
 // und den bereits gezeigten Hinweis in der Seite schließen
 function settleIfStored(tabId: number, setup: PendingOtpSetup): Promise<boolean> {
@@ -287,6 +292,7 @@ function settleIfStored(tabId: number, setup: PendingOtpSetup): Promise<boolean>
             .then(stored => {
                 if (stored && pending.get(tabId) === setup) {
                     pending.delete(tabId);
+                    settledAt.set(tabId, Date.now());
                     persistPending();
                     hideNotice(tabId);
                 }
@@ -481,6 +487,7 @@ export function otpSetupViewing(tabId: number): boolean {
 
 export function forgetOtpSetup(tabId: number) {
     if (pending.delete(tabId)) persistPending();
+    settledAt.delete(tabId);
     lastQrScan.delete(tabId);
 }
 
@@ -510,15 +517,25 @@ export async function getOtpSetupSummary(tabId: number): Promise<{ issuer: strin
 export async function getOtpSetupForPopup(tabId: number) {
     await restored;
     const setup = pending.get(tabId);
+    if (!setup && Date.now() - (settledAt.get(tabId) ?? 0) < SETTLED_NOTICE_MS) return { stored: true };
     if (!setup || Date.now() - setup.at > MAX_AGE_MS) return null;
 
     const candidates: OtpSetupCandidate[] = [];
     const seen = new Set<string>();
     const last = ferry.persistentTabStates.get(tabId)?.lastFilledEntry;
-    const found: Entry[] = (await ferry.rpc.findLogins(setup.url, null, null, null, null, null, true)) ?? [];
+    // Ohne geöffnete Datenbank nicht suchen: das Popup zeigt "KeePass ist gesperrt" und lädt nach dem Entsperren neu
+    const locked = !databaseOpen();
+    if (!locked) {
+        await ferry.waitBrieflyForAllDatabases();
+        if (await settleIfStored(tabId, setup)) return { stored: true };
+    }
+    const found: Entry[] = locked ? [] : (await ferry.rpc.findLogins(setup.url, null, null, null, null, null, true)) ?? [];
+    // Nur Einträge, in die der Schlüssel gespeichert werden kann
+    const writable = inWritableDatabase(ferry.store.state.KeePassDatabases);
+    const targets = found.filter(e => writable({ dbFileName: e.database.fileName }));
     const ordered = last && sameSite(last.domain, setup.domain)
-        ? [...found.filter(e => e.uuid === last.uuid), ...found.filter(e => e.uuid !== last.uuid)]
-        : found;
+        ? [...targets.filter(e => e.uuid === last.uuid), ...targets.filter(e => e.uuid !== last.uuid)]
+        : targets;
     for (const e of ordered.slice(0, 8)) {
         if (seen.has(e.uuid)) continue;
         seen.add(e.uuid);
@@ -543,6 +560,7 @@ export async function getOtpSetupForPopup(tabId: number) {
         account: setup.account,
         domain: setup.domain,
         origin,
+        locked,
         candidates,
         lastFilledUuid: last && sameSite(last.domain, setup.domain) ? last.uuid : null
     };

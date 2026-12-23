@@ -41,8 +41,7 @@ export function groupKey(dbFileName: string, uuid: string) {
 export function passkeyGroupChoices(
     databases: DatabaseNode[],
     activeIndex: number,
-    mruGroup: { [key: string]: string },
-    rememberMruGroup: boolean
+    mruGroup: { [key: string]: string }
 ): { groups: PasskeyGroupChoice[]; preferredKey: string; ask: boolean } {
     const writable = (databases ?? []).filter(db => db?.root && !db.readOnly);
     const groups: PasskeyGroupChoice[] = [];
@@ -72,5 +71,5 @@ export function passkeyGroupChoices(
     const fallback = activeDb ? groups.find(g => g.key === groupKey(activeDb.fileName, activeDb.root.uuid)) : undefined;
 
     const preferred = remembered ?? fallback;
-    return { groups, preferredKey: preferred?.key ?? "", ask: !(rememberMruGroup && remembered) };
+    return { groups, preferredKey: preferred?.key ?? "", ask: true };
 }

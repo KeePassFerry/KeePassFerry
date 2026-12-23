@@ -5,29 +5,28 @@ using System.IO;
 using System.Net;
 using System.Reflection;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using KeePass.Util;
 
 namespace KeePassFerry
 {
     /// <summary>
-    /// Aktualisiert das Plugin mit einem Klick: neueste Version aus version.txt prüfen, KeePassFerry-Setup.exe
-    /// aus dem neuesten GitHub-Release laden und nur starten, wenn
+    /// Aktualisiert das Plugin mit einem Klick: KeePassFerry-Setup.exe aus einem GitHub-Release laden (aus dem
+    /// Browser genau die Version, die die Erweiterung braucht; in den Optionen die neueste) und nur starten, wenn
     /// - SHA256SUMS.txt mit dem Release-Schlüssel (FerryReleaseKey, privater Teil nur offline beim Herausgeber) signiert ist,
-    /// - die Liste eine neuere Version als die installierte nennt (kein Zurückspielen alter Setups) und
+    /// - die Liste eine neuere Version als die installierte nennt, aus dem Browser genau die verlangte (kein Zurückspielen alter Setups), und
     /// - das geladene Setup die dort genannte Prüfsumme hat.
     /// Downloads folgen Umleitungen nur über HTTPS zu github.com bzw. *.githubusercontent.com.
-    /// Das Setup beendet KeePass, ersetzt das Plugin und startet KeePass wieder (eigener [Run]-Eintrag, nicht Restart Manager).
+    /// Das Setup läuft sichtbar mit seinem Assistenten: Es fragt, ob es KeePass schließen soll, ersetzt das Plugin und
+    /// startet KeePass am Ende auf Wunsch wieder (eigener [Run]-Eintrag, nicht Restart Manager).
     /// </summary>
     internal static class FerryUpdater
     {
-        internal const string StableVersionUrl = "https://raw.githubusercontent.com/KeePassFerry/KeePassFerry/main/version.txt";
-        // Vorabversionen: neueste Vorab- oder normale Version (signing/sign-version.ps1 hält sie mindestens auf version.txt)
-        internal const string PrereleaseVersionUrl = "https://raw.githubusercontent.com/KeePassFerry/KeePassFerry/main/version-prerelease.txt";
         private const string LatestReleaseUrl = "https://github.com/KeePassFerry/KeePassFerry/releases/latest/download/";
         private const string TaggedReleaseUrl = "https://github.com/KeePassFerry/KeePassFerry/releases/download/v";
 
-        // KeePass-Optionen: "Auch Vorabversionen anbieten" (wie KeePassXC: "Include beta releases when checking for updates")
+        // KeePass-Optionen: welche Erweiterung sich verbindet, die normale oder "KeePassFerry Prerelease" (Schlüssel seit 1.0.51)
         internal const string PrereleaseConfigKey = "KeePassFerry.Prerelease";
 
         internal static bool Prerelease
@@ -45,10 +44,31 @@ namespace KeePassFerry
             }
         }
 
-        internal static string VersionUrl
+        internal const string SmartAppControlFeature = "KEEPASSFERRY_SMART_APP_CONTROL";
+
+        /// <summary>Smart App Control (Windows 11) ist eingeschaltet: Windows kann nicht signierte Dateien blockieren</summary>
+        internal static bool SmartAppControl
         {
-            get { return Prerelease ? PrereleaseVersionUrl : StableVersionUrl; }
+            get
+            {
+                try
+                {
+                    return IsSmartAppControlOn(Microsoft.Win32.Registry.GetValue(
+                        @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CI\Policy", "VerifiedAndReputablePolicyState", null));
+                }
+                catch (Exception)
+                {
+                    return false;
+                }
+            }
         }
+
+        // 0 = aus, 1 = ein, 2 = Auswertung; fehlt auf älteren Windows-Versionen
+        internal static bool IsSmartAppControlOn(object state)
+        {
+            return state is int && (int)state == 1;
+        }
+
         internal const string ReleasesPage = "https://github.com/KeePassFerry/KeePassFerry/releases/latest";
         private const string SetupName = "KeePassFerry-Setup.exe";
         private const string SumsName = "SHA256SUMS.txt";
@@ -69,28 +89,78 @@ namespace KeePassFerry
             }
         }
 
-        /// <summary>
-        /// Neueste veröffentlichte Version (Zeile "KeePassFerry:1.2.3" in version.txt) oder null; mit Vorabversionen die
-        /// höhere aus version-prerelease.txt und version.txt
-        /// </summary>
-        internal static string LatestVersion()
+        /// <summary>Angaben aus der signierten Prüfsummenliste eines Releases</summary>
+        internal sealed class Release
         {
-            string stable = VersionIn(Download(StableVersionUrl));
-            if (!Prerelease) return stable;
-            string pre = VersionIn(Download(PrereleaseVersionUrl));
-            if (pre == null) return stable;
-            return stable != null && IsNewer(stable, pre) ? stable : pre;
+            // null, "download_failed" oder "signature_invalid"
+            internal string Error;
+            // Version des Plugins im Setup und SHA-256 des Setups
+            internal string Version;
+            internal string SetupHash;
         }
 
-        internal static string VersionIn(byte[] data)
+        /// <summary>Plugin-Version im neuesten normalen Release (Vorab-Releases zählen bei GitHub nicht)</summary>
+        internal static Release LatestRelease()
         {
-            if (data == null) return null;
-            foreach (string line in System.Text.Encoding.UTF8.GetString(data).Split('\n'))
+            return ReadRelease(LatestReleaseUrl);
+        }
+
+        /// <summary>
+        /// Release mit genau dieser Plugin-Version. Version "1.2.3", sonst null (kommt von der Erweiterung und wird Teil der Adresse)
+        /// </summary>
+        internal static string ReleaseUrlFor(string version)
+        {
+            return version != null && Regex.IsMatch(version, @"\A[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}\z") ? TaggedReleaseUrl + version + "/" : null;
+        }
+
+        /// <summary>
+        /// Von der Erweiterung verlangtes Release prüfen: null, wenn es installiert werden kann, sonst das Ergebnis
+        /// ("uptodate", "download_failed", "signature_invalid")
+        /// </summary>
+        internal static string CheckRequested(string version)
+        {
+            string url = ReleaseUrlFor(version);
+            if (url == null) return "download_failed";
+            if (!IsNewer(version, InstalledVersion)) return "uptodate";
+            return Reject(ReadRelease(url), version, InstalledVersion);
+        }
+
+        // Nur ein gültiges, neueres Release; mit requested nur genau diese Version
+        internal static string Reject(Release release, string requested, string installed)
+        {
+            if (release.Error != null) return release.Error;
+            if (requested != null && release.Version != requested) return "signature_invalid";
+            return IsNewer(release.Version, installed) ? null : "uptodate";
+        }
+
+        private static Release ReadRelease(string url)
+        {
+            byte[] sums = Download(url + SumsName);
+            byte[] signature = Download(url + SignatureName);
+            Log("pruefsummen=" + (sums == null ? "fehlt" : sums.Length.ToString()) + " signatur=" + (signature == null ? "fehlt" : signature.Length.ToString()));
+            if (sums == null || signature == null) return new Release { Error = "download_failed" };
+            return SignatureValid(sums, signature) ? ParseSums(sums) : new Release { Error = "signature_invalid" };
+        }
+
+        // Signierte Liste: "<sha256>  KeePassFerry-Setup.exe" und die Versionszeile "<sha256>  KeePassFerry-Setup-1.2.3.exe"
+        // (gleiche Prüfsumme; seit 1.0.48 ohne eigene Datei im Release, belegt nur die Version)
+        internal static Release ParseSums(byte[] sums)
+        {
+            string expected = null, versionedHash = null, offered = null;
+            foreach (string line in System.Text.Encoding.ASCII.GetString(sums).Split('\n'))
             {
-                string l = line.Trim();
-                if (l.StartsWith("KeePassFerry:", StringComparison.Ordinal)) return l.Substring("KeePassFerry:".Length).Trim();
+                string[] parts = line.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length != 2) continue;
+                string name = parts[1];
+                if (name == SetupName) expected = parts[0].ToLowerInvariant();
+                else if (name.StartsWith(VersionedSetupPrefix, StringComparison.Ordinal) && name.EndsWith(".exe", StringComparison.Ordinal))
+                {
+                    offered = name.Substring(VersionedSetupPrefix.Length, name.Length - VersionedSetupPrefix.Length - 4);
+                    versionedHash = parts[0].ToLowerInvariant();
+                }
             }
-            return null;
+            if (expected == null || expected != versionedHash) return new Release { Error = "signature_invalid" };
+            return new Release { Version = offered, SetupHash = expected };
         }
 
         internal static bool IsNewer(string latest, string installed)
@@ -100,12 +170,12 @@ namespace KeePassFerry
         }
 
         /// <summary>
-        /// Lädt, prüft und startet das Setup. Ergebnis: "started", "uptodate", "download_failed",
-        /// "signature_invalid", "checksum_mismatch", "cancelled" (UAC abgelehnt) oder "start_failed".
+        /// Lädt, prüft und startet das Setup: genau die verlangte Version, bei null das neueste
+        /// normale Release. Ergebnis: "started", "uptodate", "download_failed", "signature_invalid", "checksum_mismatch", "cancelled" (UAC abgelehnt) oder "start_failed".
         /// </summary>
-        internal static string Run(bool onlyIfNewer)
+        internal static string Run(string version)
         {
-            string result = RunSteps(onlyIfNewer);
+            string result = RunSteps(version);
             Log("ergebnis " + result);
             return result;
         }
@@ -137,51 +207,81 @@ namespace KeePassFerry
             }
         }
 
-        private static string RunSteps(bool onlyIfNewer)
+        /// <summary>
+        /// Gleicher Ablauf wie beim Start des Setups von Hand, nur mit dem Ordner dieses KeePass vorausgewählt
+        /// </summary>
+        internal static string SetupArguments(string keepassDir)
         {
-            Log("start installiert=" + InstalledVersion + (Prerelease ? " vorabversionen" : ""));
-            string releaseUrl = LatestReleaseUrl;
-            if (onlyIfNewer || Prerelease)
+            return "/DIR=\"" + keepassDir + "\"";
+        }
+
+        private static Process _setup;
+
+        private static bool SetupOpen
+        {
+            get
             {
-                string latest = LatestVersion();
-                Log("neueste=" + (latest ?? "nicht abrufbar"));
-                if (latest == null) return "download_failed";
-                if (!IsNewer(latest, InstalledVersion)) return "uptodate";
-                // Vorab-Releases zählen bei GitHub nie als "latest": Release über die Version ansprechen
-                Version parsed;
-                if (Prerelease)
+                try
                 {
-                    if (!Version.TryParse(latest, out parsed)) return "download_failed";
-                    releaseUrl = TaggedReleaseUrl + parsed + "/";
+                    return _setup != null && !_setup.HasExited;
+                }
+                catch (Exception)
+                {
+                    return false;
                 }
             }
+        }
 
-            byte[] sums = Download(releaseUrl + SumsName);
-            byte[] signature = Download(releaseUrl + SignatureName);
-            Log("pruefsummen=" + (sums == null ? "fehlt" : sums.Length.ToString()) + " signatur=" + (signature == null ? "fehlt" : signature.Length.ToString()));
-            if (sums == null || signature == null) return "download_failed";
-            if (!SignatureValid(sums, signature)) return "signature_invalid";
-
-            // Signierte Liste: "<sha256>  KeePassFerry-Setup.exe" und die Versionszeile "<sha256>  KeePassFerry-Setup-1.2.3.exe"
-            // (gleiche Prüfsumme; seit 1.0.48 ohne eigene Datei im Release, belegt nur die Version)
-            string expected = null, versionedHash = null, offered = null;
-            foreach (string line in System.Text.Encoding.ASCII.GetString(sums).Split('\n'))
+        // Setup abgebrochen, KeePass läuft weiter: beim nächsten Start kein Hinweis auf ein unvollständiges Update
+        private static void WatchSetup(Process setup)
+        {
+            _setup = setup;
+            if (setup == null) return;
+            try
             {
-                string[] parts = line.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                if (parts.Length != 2) continue;
-                string name = parts[1];
-                if (name == SetupName) expected = parts[0].ToLowerInvariant();
-                else if (name.StartsWith(VersionedSetupPrefix, StringComparison.Ordinal) && name.EndsWith(".exe", StringComparison.Ordinal))
+                setup.Exited += delegate
                 {
-                    offered = name.Substring(VersionedSetupPrefix.Length, name.Length - VersionedSetupPrefix.Length - 4);
-                    versionedHash = parts[0].ToLowerInvariant();
-                }
+                    try
+                    {
+                        int code = setup.ExitCode;
+                        Log("setup beendet code=" + code);
+                        if (code == 0) return;
+                        KeePass.Program.MainForm.BeginInvoke(new MethodInvoker(delegate
+                        {
+                            ForgetUpdateStart();
+                            KeePass.Program.MainForm.SaveConfig();
+                        }));
+                    }
+                    catch (Exception ex)
+                    {
+                        Log("setup ende fehler " + ex.Message);
+                    }
+                };
+                setup.EnableRaisingEvents = true;
             }
-            if (expected == null || expected != versionedHash) return "signature_invalid";
-            if (!IsNewer(offered, InstalledVersion)) return "uptodate";
+            catch (Exception ex)
+            {
+                Log("setup beobachten fehler " + ex.Message);
+            }
+        }
+
+        private static string RunSteps(string version)
+        {
+            if (SetupOpen)
+            {
+                Log("setup ist schon offen");
+                return "started";
+            }
+            Log("start installiert=" + InstalledVersion + " verlangt=" + (version ?? "neueste"));
+            string releaseUrl = version == null ? LatestReleaseUrl : ReleaseUrlFor(version);
+            if (releaseUrl == null) return "download_failed";
+            Release release = ReadRelease(releaseUrl);
+            string rejected = Reject(release, version, InstalledVersion);
+            if (rejected != null) return rejected;
+            string expected = release.SetupHash;
 
             byte[] setup = Download(releaseUrl + SetupName);
-            Log("setup=" + (setup == null ? "fehlt" : setup.Length.ToString()) + " angeboten=" + offered);
+            Log("setup=" + (setup == null ? "fehlt" : setup.Length.ToString()) + " angeboten=" + release.Version);
             if (setup == null || setup.Length == 0) return "download_failed";
             string actual;
             using (var sha = SHA256.Create())
@@ -207,14 +307,7 @@ namespace KeePassFerry
             _lockedSetup = locked;
 
             string keepassDir = Path.GetDirectoryName(WinUtil.GetExecutable());
-            string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-            string programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-            bool needsAdmin = keepassDir.StartsWith(programFiles, StringComparison.OrdinalIgnoreCase)
-                || (!string.IsNullOrEmpty(programFilesX86) && keepassDir.StartsWith(programFilesX86, StringComparison.OrdinalIgnoreCase));
-
-            string args = "/SILENT /SP- /SUPPRESSMSGBOXES /CLOSEAPPLICATIONS /DIR=\"" + keepassDir + "\""
-                + (needsAdmin ? "" : " /CURRENTUSER");
-            var start = new ProcessStartInfo(path, args) { UseShellExecute = true };
+            var start = new ProcessStartInfo(path, SetupArguments(keepassDir)) { UseShellExecute = true };
             // Aus dem Browser gestartet ist KeePass nicht im Vordergrund: die Windows-Abfrage (UAC) erschiene dann nur
             // blinkend in der Taskleiste. Deshalb KeePass nach vorne holen und die Abfrage an sein Fenster hängen.
             IntPtr owner = BringMainWindowForward();
@@ -223,11 +316,11 @@ namespace KeePassFerry
                 start.ErrorDialog = true;
                 start.ErrorDialogParentHandle = owner;
             }
-            Log("setup starten admin=" + needsAdmin + " fenster=" + (owner != IntPtr.Zero));
+            Log("setup starten fenster=" + (owner != IntPtr.Zero));
             RememberUpdateStart();
             try
             {
-                Process.Start(start);
+                WatchSetup(Process.Start(start));
                 return "started";
             }
             catch (Win32Exception ex)
@@ -250,9 +343,9 @@ namespace KeePassFerry
         /// sonst blockiert ein langer Download oder die Windows-Abfrage alle weiteren Anfragen der Erweiterung.
         /// Ergebnis meldet KeePass selbst (wie „Jetzt suchen“ in den Optionen).
         /// </summary>
-        internal static void RunFromBrowser()
+        internal static void RunFromBrowser(string version)
         {
-            ReportResult(Run(true));
+            ReportResult(Run(version));
         }
 
         /// <summary>Meldung zum Ergebnis von Run (nur bei Fehlern; "started"/"uptodate"/"cancelled" ohne Meldung)</summary>

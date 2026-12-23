@@ -16,6 +16,52 @@ export interface NewsItem {
 // Neueste Version zuerst
 export const WHATS_NEW: { version: string; items: NewsItem[] }[] = [
     {
+        version: "1.0.57",
+        items: [
+            { icon: "fingerprint", key: "ferry_news_1_0_57_1" },
+            { icon: "wand", key: "ferry_news_1_0_57_2" }
+        ]
+    },
+    {
+        version: "1.0.56",
+        items: [
+            { icon: "shield-check", key: "ferry_news_1_0_56_1" },
+            { icon: "key", key: "ferry_news_1_0_56_2" }
+        ]
+    },
+    {
+        version: "1.0.55",
+        items: [
+            { icon: "shield-check", key: "ferry_news_1_0_55_1" },
+            { icon: "clock", key: "ferry_news_1_0_55_2" },
+            { icon: "lock", key: "ferry_news_1_0_55_3" }
+        ]
+    },
+    {
+        version: "1.0.54",
+        items: [
+            { icon: "shield-check", key: "ferry_news_1_0_54_1" },
+            { icon: "refresh", key: "ferry_news_1_0_54_2" },
+            { icon: "text-plus", key: "ferry_news_1_0_54_3" }
+        ]
+    },
+    {
+        version: "1.0.53",
+        items: [
+            { icon: "refresh", key: "ferry_news_1_0_53_1" },
+            { icon: "sparkles", key: "ferry_news_1_0_53_2" },
+            { icon: "wand", key: "ferry_news_1_0_53_3" }
+        ]
+    },
+    {
+        version: "1.0.52",
+        items: [
+            { icon: "lock", key: "ferry_news_1_0_52_2" },
+            { icon: "shield-check", key: "ferry_news_1_0_52_3" },
+            { icon: "refresh", key: "ferry_news_1_0_52_4" }
+        ]
+    },
+    {
         version: "1.0.51",
         items: [
             { icon: "text-plus", key: "ferry_news_1_0_51_1" },

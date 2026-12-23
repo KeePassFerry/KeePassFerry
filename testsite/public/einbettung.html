@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <link rel="icon" href="favicon.png" type="image/png">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Eingebettete Anmeldung – Spielwiese</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <p class="warnung">Nur zum Testen auf diesem Rechner – hier keine echten Zugangsdaten eingeben.</p>
+    <main>
+        <section class="karte">
+            <h1>Eingebettete Anmeldung</h1>
+            <p>Diese Seite läuft unter <code>localhost</code>, die Anmeldung darunter unter <code>127.0.0.1</code>.</p>
+            <iframe id="rahmen" title="Anmeldung von 127.0.0.1" style="width: 100%; height: 640px; border: 1px solid #94a3b8"></iframe>
+        </section>
+    </main>
+    <script>
+        document.getElementById("rahmen").src = "http://127.0.0.1:" + location.port + "/login.html";
+    </script>
+</body>
+</html>

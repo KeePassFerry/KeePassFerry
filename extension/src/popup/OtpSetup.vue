@@ -20,7 +20,7 @@
                     <img src="/assets/images/48.png" alt="" class="logo" />
                     <div>
                         <div class="ferry-sheet-title">{{ $i18n("otpSetup_heading") }}</div>
-                        <div v-if="setup" class="subtitle">{{ subtitle }}</div>
+                        <div v-if="setup && !setup.stored" class="subtitle">{{ subtitle }}</div>
                     </div>
                 </header>
 
@@ -29,6 +29,12 @@
                 <v-alert v-else-if="!setup" type="info" variant="tonal" density="comfortable" class="mt-3">
                     {{ $i18n("otpSetup_nothing") }}
                 </v-alert>
+
+                <v-alert v-else-if="setup.stored" type="success" variant="tonal" density="comfortable" class="mt-3">
+                    {{ $i18n("ferry_qr_stored") }}
+                </v-alert>
+
+                <LockedNotice v-else-if="setup.locked" kind="otp" @cancel="close" />
 
                 <template v-else>
                     <div class="question">{{ $i18n("otpSetup_choose") }}</div>
@@ -122,11 +128,13 @@
 </template>
 
 <script lang="ts">
+import { inWritableDatabase } from "../common/writableDatabases";
 import { mapActions, mapState } from "pinia";
 import useStore from "../store";
 import { SearcherAll } from "../common/SearcherAll";
 import { configManager } from "../common/ConfigManager";
 import Save1stParty from "./components/Save1stParty.vue";
+import LockedNotice from "./components/LockedNotice.vue";
 import { supplementEntryState } from "./supplementEntryState";
 import { SaveState } from "../common/SaveState";
 import { Entry } from "../common/model/Entry";
@@ -145,7 +153,7 @@ interface Candidate {
 }
 
 export default {
-    components: { Save1stParty },
+    components: { Save1stParty, LockedNotice },
     // resume: über das Symbol geöffnet, um einen begonnenen neuen Eintrag fortzusetzen (#54)
     props: { resume: { type: Boolean, default: false } },
     data: () => ({
@@ -157,6 +165,8 @@ export default {
             origin: string;
             candidates: Candidate[];
             lastFilledUuid: string;
+            locked?: boolean;
+            stored?: boolean;
         },
         query: "",
         selected: null as Candidate,
@@ -180,7 +190,7 @@ export default {
                 { KeePassDatabases: this.KeePassDatabases, ActiveKeePassDatabaseIndex: this.ActiveKeePassDatabaseIndex } as any,
                 { version: 1, searchAllDatabases: configManager.current.searchAllOpenDBs, maximumResults: 20 }
             );
-            const results = (search.execute(q, undefined, []) ?? []) as any[];
+            const results = ((search.execute(q, undefined, []) ?? []) as any[]).filter(inWritableDatabase(this.KeePassDatabases as any[]));
             return results.map(r => {
                 const known = this.setup.candidates.find(c => c.uuid === r.uuid);
                 return {
@@ -194,45 +204,58 @@ export default {
             });
         }
     },
+    watch: {
+        // KeePass wurde entsperrt, während die Auswahl offen ist: passende Einträge nachladen
+        KeePassDatabases: function (dbs: unknown[]) {
+            if (this.setup?.locked && !this.loading && dbs?.length > 0) this.load();
+        }
+    },
     mounted: async function () {
-        try {
-            this.setup = await chrome.runtime.sendMessage({ keepassferry: "getOtpSetup" });
-        } catch (e) {
-            this.setup = null;
-        }
-        // Vorauswahl: eben verwendeter Eintrag, sonst Benutzername = Konto aus dem QR-Code, sonst der einzige Vorschlag
-        const c = this.setup?.candidates ?? [];
-        const account = (this.setup?.account ?? "").trim().toLowerCase();
-        const byAccount = account ? c.find(x => (x.username ?? "").trim().toLowerCase() === account) : null;
-        if (byAccount && this.setup) {
-            this.setup.candidates = [byAccount, ...c.filter(x => x !== byAccount)];
-        }
-        this.selected = c.find(x => x.uuid === this.setup?.lastFilledUuid) ?? byAccount ?? (c.length === 1 ? c[0] : null);
-        // Kein Eintrag für die Seite: "Neuer Eintrag" ist vorausgewählt
-        this.newEntry = !!this.setup && c.length === 0;
-        this.loading = false;
-
-        // Schließt sich das Popup von selbst (Tab/Fenster gewechselt), öffnet das Symbol in diesem Tab diese Ansicht
-        // wieder (#54); "Abbrechen" und Speichern beenden das
-        if (this.setup) chrome.runtime.sendMessage({ keepassferry: "popupView", kind: "otp", on: true }).catch(() => undefined);
-
-        // Begonnener neuer Eintrag (Popup war zu): mit den Eingaben im Bearbeiten-Fenster weitermachen.
-        // Fund inzwischen weg (gespeichert, verworfen, zu alt): Zustand verwerfen und das normale Popup zeigen
-        if (this.resume) {
-            const pendingCreate = (this.saveState as SaveState)?.pendingCreate?.kind === "otp";
-            if (pendingCreate && this.setup) {
-                this.newEntry = true;
-                this.selected = null;
-                this.createOnSave = this.makeCreateOnSave();
-                this.editing = true;
-            } else if (!this.setup) {
-                if (pendingCreate) this.resetSaveState();
-                window.location.reload();
-            }
-        }
+        await this.load();
     },
     methods: {
         ...mapActions(useStore, ["updateSaveState"]),
+        load: async function (retry = true): Promise<void> {
+            this.loading = true;
+            try {
+                this.setup = await chrome.runtime.sendMessage({ keepassferry: "getOtpSetup" });
+            } catch (e) {
+                this.setup = null;
+            }
+            // Vorauswahl: eben verwendeter Eintrag, sonst Benutzername = Konto aus dem QR-Code, sonst der einzige Vorschlag
+            const c = this.setup?.candidates ?? [];
+            const account = (this.setup?.account ?? "").trim().toLowerCase();
+            const byAccount = account ? c.find(x => (x.username ?? "").trim().toLowerCase() === account) : null;
+            if (byAccount && this.setup) {
+                this.setup.candidates = [byAccount, ...c.filter(x => x !== byAccount)];
+            }
+            this.selected = c.find(x => x.uuid === this.setup?.lastFilledUuid) ?? byAccount ?? (c.length === 1 ? c[0] : null);
+            // Kein Eintrag für die Seite: "Neuer Eintrag" ist vorausgewählt
+            this.newEntry = !!this.setup && !this.setup.locked && c.length === 0;
+            this.loading = false;
+            // Während des Ladens entsperrt: gleich noch einmal mit geöffneter Datenbank
+            if (retry && this.setup?.locked && (this.KeePassDatabases as unknown[]).length > 0) return this.load(false);
+            if (this.setup?.stored) return;
+
+            // Schließt sich das Popup von selbst (Tab/Fenster gewechselt), öffnet das Symbol in diesem Tab diese Ansicht
+            // wieder (#54); "Abbrechen" und Speichern beenden das
+            if (this.setup) chrome.runtime.sendMessage({ keepassferry: "popupView", kind: "otp", on: true }).catch(() => undefined);
+
+            // Begonnener neuer Eintrag (Popup war zu): mit den Eingaben im Bearbeiten-Fenster weitermachen.
+            // Fund inzwischen weg (gespeichert, verworfen, zu alt): Zustand verwerfen und das normale Popup zeigen
+            if (this.resume && !this.setup?.locked) {
+                const pendingCreate = (this.saveState as SaveState)?.pendingCreate?.kind === "otp";
+                if (pendingCreate && this.setup) {
+                    this.newEntry = true;
+                    this.selected = null;
+                    this.createOnSave = this.makeCreateOnSave();
+                    this.editing = true;
+                } else if (!this.setup) {
+                    if (pendingCreate) this.resetSaveState();
+                    window.location.reload();
+                }
+            }
+        },
         isSelected: function (c: Candidate) {
             return !this.newEntry && this.selected?.uuid === c.uuid && this.selected?.dbFileName === c.dbFileName;
         },

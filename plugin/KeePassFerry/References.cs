@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using KeePass.Util.Spr;
 using KeePassLib;
@@ -26,7 +27,48 @@ namespace KeePassFerry
         public static string Resolve(PwEntry pwe, string value, PwDatabase db)
         {
             if (string.IsNullOrEmpty(value) || value.IndexOf('{') < 0) return value;
-            return SprEngine.Compile(value, new SprContext(pwe, db, BrowserFlags, false, false));
+            string result = SprEngine.Compile(value, new SprContext(WithoutPasskeySecret(pwe), db, BrowserFlags, false, false));
+            return ContainsPasskeySecret(result, db) ? "" : result;
+        }
+
+        private const string PasskeySecretPrefix = "KPEX_PASSKEY_PRIVATE";
+
+        /// <summary>
+        /// Feld mit dem privaten Schlüssel eines Passkeys: geht nie an den Browser, auch nicht, wenn ein Formularfeld oder
+        /// ein Platzhalter ({S:KPEX_PASSKEY_PRIVATE_KEY_PEM}) darauf verweist (wie KeePassRPC 2.1, SecretFieldGuard)
+        /// </summary>
+        internal static bool IsPasskeySecret(string name)
+        {
+            return name != null && name.StartsWith(PasskeySecretPrefix, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Über eine Referenz ({REF:…}) kann der Wert aus einem anderen Eintrag stammen: Ergebnis mit dessen Schlüssel
+        // vergleichen. Andere private Schlüssel in eigenen Feldern (z. B. SSH) bleiben nutzbar
+        private static bool ContainsPasskeySecret(string result, PwDatabase db)
+        {
+            if (result == null || result.IndexOf("PRIVATE KEY", StringComparison.Ordinal) < 0) return false;
+            if (db == null || db.RootGroup == null) return false;
+            foreach (PwEntry entry in db.RootGroup.GetEntries(true))
+                foreach (KeyValuePair<string, ProtectedString> kv in entry.Strings)
+                {
+                    if (!IsPasskeySecret(kv.Key)) continue;
+                    string secret = kv.Value.ReadString().Trim();
+                    if (secret.Length > 0 && result.IndexOf(secret, StringComparison.Ordinal) >= 0) return true;
+                }
+            return false;
+        }
+
+        // Kopie ohne den privaten Schlüssel zum Auflösen der Platzhalter; ohne Passkey der Eintrag selbst
+        private static PwEntry WithoutPasskeySecret(PwEntry pwe)
+        {
+            if (pwe == null) return null;
+            var names = new List<string>();
+            foreach (KeyValuePair<string, ProtectedString> kv in pwe.Strings)
+                if (IsPasskeySecret(kv.Key)) names.Add(kv.Key);
+            if (names.Count == 0) return pwe;
+            PwEntry copy = pwe.CloneDeep();
+            foreach (string name in names) copy.Strings.Remove(name);
+            return copy;
         }
 
         /// <summary>
@@ -40,17 +82,58 @@ namespace KeePassFerry
             return Resolve(pwe, value, db) != value;
         }
 
-        // Vom Browser kommende Werte dürfen keine Referenz enthalten: Sonst könnte eine Seite z. B. den Benutzernamen
-        // "{REF:P@T:Bank}" speichern lassen und bekäme beim nächsten Ausfüllen das Passwort eines anderen Eintrags
-        public static bool ContainsReference(string value)
+        // {Name} oder {Name:…} mit einem Namen, den KeePass als Platzhalter kennt; Groß-/Kleinschreibung egal
+        private static readonly Regex KnownPlaceholder = new Regex(
+            @"\{(?:(?:REF|S|C|CMD|T-[A-Z0-9_-]+|CLIPBOARD-SET|PICKCHARS|PICKFIELD|NEWPASSWORD|HMACOTP|URL|BASE|VKEY|VKEY-NX|VKEY-EX"
+            + @"|DELAY|APPACTIVATE|BEEP)\:[^}]*\}"
+            + @"|(?:TITLE|USERNAME|PASSWORD|PASSWORD_ENC|URL|NOTES|BASE|UUID|TIMEOTP|HMACOTP|TOTP|NEWPASSWORD|PICKCHARS|PICKFIELD"
+            + @"|CLIPBOARD|APPDIR|DOCDIR|INTERNETEXPLORER|FIREFOX|GOOGLECHROME|EDGE|SAFARI|OPERA|GROUP[A-Z_]*|DT_[A-Z_]+|DB_[A-Z_]+"
+            + @"|ENV_[A-Z0-9_]+|EXPIRYTIME[A-Z_]*|CREATIONTIME[A-Z_]*|LASTMODIFICATIONTIME[A-Z_]*|LASTACCESSTIME[A-Z_]*|TAGS|HOSTNAME"
+            + @"|USERDOMAIN|USERNAME_ENC)\})",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        private static PwDatabase _probeDb;
+        private static PwEntry _probeEntry;
+
+        /// <summary>
+        /// Wert enthält einen KeePass-Platzhalter, den KeePass beim Ausfüllen ersetzen würde, auch wenn er heute noch ins
+        /// Leere zeigt ({REF:…} ohne Treffer, {S:…} ohne Feld). Gewöhnliche geschweifte Klammern ("a{b}c") gelten nicht.
+        /// Zusätzlich zur Namensliste: Auflösen an einem leeren Eintrag, damit auch künftige Platzhalter erkannt werden.
+        /// </summary>
+        public static bool ContainsPlaceholder(string value)
         {
-            return value != null && value.IndexOf("{REF:", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (string.IsNullOrEmpty(value) || value.IndexOf('{') < 0) return false;
+            if (KnownPlaceholder.IsMatch(value)) return true;
+            try
+            {
+                if (_probeDb == null)
+                {
+                    var db = new PwDatabase();
+                    db.New(new KeePassLib.Serialization.IOConnectionInfo { Path = "probe.kdbx" }, new KeePassLib.Keys.CompositeKey());
+                    var entry = new PwEntry(true, true);
+                    db.RootGroup.AddEntry(entry, true);
+                    _probeEntry = entry;
+                    _probeDb = db;
+                }
+                return SprEngine.Compile(value, new SprContext(_probeEntry, _probeDb, BrowserFlags, false, false)) != value;
+            }
+            catch (Exception)
+            {
+                return true;
+            }
         }
 
-        public static void RejectFromBrowser(string value)
+        /// <summary>
+        /// Neuer Wert aus dem Browser: Platzhalter sind nur erlaubt, wenn genau dieser Wert schon so gespeichert ist (die
+        /// Erweiterung schickt gespeicherte Werte beim Bearbeiten unverändert zurück). Sonst PlaceholderRejectedException.
+        /// </summary>
+        public static void RejectNewPlaceholder(string value, params string[] storedValues)
         {
-            if (ContainsReference(value))
-                throw new ArgumentException("Values from the browser must not contain a KeePass field reference ({REF:…}).");
+            if (!ContainsPlaceholder(value)) return;
+            if (storedValues != null)
+                foreach (string stored in storedValues)
+                    if (stored != null && stored == value) return;
+            throw new PlaceholderRejectedException();
         }
 
         /// <summary>
@@ -108,6 +191,20 @@ namespace KeePassFerry
             if (targetField == PwDefs.PasswordField) HibpChecker.Invalidate(target);
             target.Touch(true, false);
             return true;
+        }
+    }
+
+    /// <summary>
+    /// Wert aus dem Browser enthält einen KeePass-Platzhalter ({REF:…}, {S:…}, {TITLE} …): wird nicht gespeichert.
+    /// Die Meldung beginnt mit PLACEHOLDER_REJECTED, daran erkennt die Erweiterung den Grund.
+    /// </summary>
+    public class PlaceholderRejectedException : ArgumentException
+    {
+        public const string Code = "PLACEHOLDER_REJECTED";
+
+        public PlaceholderRejectedException()
+            : base(Code + ": Values from the browser must not contain KeePass placeholders such as {REF:…}.")
+        {
         }
     }
 }

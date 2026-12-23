@@ -1,97 +1,54 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using KeePass.Util;
 using Microsoft.Win32;
 
 namespace KeePassFerry
 {
     /// <summary>
     /// Erweiterung "KeePassFerry Prerelease": eigene, versteckte Einträge in Edge Add-ons und Chrome Web Store für
-    /// Vorabversionen. Mit "Auch Vorabversionen anbieten" öffnet KeePassFerry deren Store-Seite in jedem installierten
-    /// Browser, in dem sie noch fehlt.
+    /// Vorabversionen. Die KeePass-Optionen (Reiter "Updates") verlinken sie.
     /// </summary>
     internal static class PrereleaseExtension
     {
-        // Erweiterungs-IDs der Store-Einträge (leer, solange es den Eintrag noch nicht gibt)
+        // Erweiterungs-IDs der Store-Einträge
         internal const string EdgeId = "angolndegdelnjcpligocioppklcocni";
         internal const string ChromeId = "lmkmlkpfplbclknbeicmhdfgklkhlbnf";
 
-        private sealed class Browser
-        {
-            internal string Exe;
-            internal string UserData;
-            internal string Id;
-            internal string StoreUrl;
-        }
-
-        private static Browser[] Browsers
-        {
-            get
-            {
-                string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                return new[]
-                {
-                    new Browser
-                    {
-                        Exe = "msedge.exe", UserData = Path.Combine(local, @"Microsoft\Edge\User Data"), Id = EdgeId,
-                        StoreUrl = "https://microsoftedge.microsoft.com/addons/detail/" + EdgeId
-                    },
-                    new Browser
-                    {
-                        Exe = "chrome.exe", UserData = Path.Combine(local, @"Google\Chrome\User Data"), Id = ChromeId,
-                        StoreUrl = "https://chromewebstore.google.com/detail/" + ChromeId
-                    }
-                };
-            }
-        }
-
-        /// <summary>Herkunft ("chrome-extension://ID/") der Store-Einträge, die es schon gibt</summary>
+        /// <summary>Herkunft ("chrome-extension://ID/") der Store-Einträge</summary>
         internal static string[] Origins
         {
-            get
-            {
-                var list = new System.Collections.Generic.List<string>();
-                foreach (Browser b in Browsers)
-                    if (b.Id != "") list.Add("chrome-extension://" + b.Id + "/");
-                return list.ToArray();
-            }
+            get { return new[] { "chrome-extension://" + EdgeId + "/", "chrome-extension://" + ChromeId + "/" }; }
         }
 
-        /// <summary>Öffnet die Store-Seite in jedem installierten Browser ohne die Erweiterung; Anzahl der geöffneten Seiten</summary>
-        internal static int OpenMissingStorePages()
+        internal static void OpenEdgeStore()
         {
-            int opened = 0;
-            foreach (Browser b in Browsers)
+            Open("msedge.exe", "https://microsoftedge.microsoft.com/addons/detail/" + EdgeId);
+        }
+
+        internal static void OpenChromeStore()
+        {
+            Open("chrome.exe", "https://chromewebstore.google.com/detail/" + ChromeId);
+        }
+
+        // Store-Seite im passenden Browser, sonst im Standardbrowser
+        private static void Open(string browser, string url)
+        {
+            string exe = BrowserExe(browser);
+            if (exe != null)
             {
-                if (b.Id == "") continue;
-                string exe = BrowserExe(b.Exe);
-                if (exe == null || InstalledIn(b.UserData, b.Id)) continue;
                 try
                 {
-                    Process.Start(new ProcessStartInfo(exe, "\"" + b.StoreUrl + "\"") { UseShellExecute = false });
-                    opened++;
+                    Process.Start(new ProcessStartInfo(exe, "\"" + url + "\"") { UseShellExecute = false });
+                    return;
                 }
                 catch (Exception ex)
                 {
-                    FerryUpdater.Log("Store-Seite " + b.Exe + " fehler " + ex.Message);
+                    FerryUpdater.Log("Store-Seite " + browser + " fehler " + ex.Message);
                 }
             }
-            return opened;
-        }
-
-        // In irgendeinem Profil installiert: Ordner "<Profil>\Extensions\<ID>"
-        internal static bool InstalledIn(string userData, string id)
-        {
-            try
-            {
-                if (!Directory.Exists(userData)) return false;
-                foreach (string profile in Directory.GetDirectories(userData))
-                    if (Directory.Exists(Path.Combine(Path.Combine(profile, "Extensions"), id))) return true;
-            }
-            catch (Exception)
-            {
-            }
-            return false;
+            WinUtil.OpenUrl(url, null);
         }
 
         // Pfad laut "App Paths" (wie das Setup), sonst null

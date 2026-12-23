@@ -334,7 +334,8 @@ export function showPasskeyDialog(opts: DialogOptions): Promise<DialogResult> {
                 refresh();
             });
             if (!opts.danger) {
-                b.addEventListener("dblclick", e => e.isTrusted && finish({ action: "ok", key: item.key }));
+                // Mit Warnung (z. B. vorhandener Passkey wird ersetzt): nur über den Knopf
+                b.addEventListener("dblclick", e => e.isTrusted && !item.warning && finish({ action: "ok", key: item.key }));
             }
             buttons.set(item.key, b);
             list.append(b);
@@ -356,6 +357,11 @@ export function showPasskeyDialog(opts: DialogOptions): Promise<DialogResult> {
                 e.preventDefault();
                 e.stopPropagation();
                 finish({ action: "cancel" });
+            } else if (e.key === "Enter" && selected?.warning && !opts.danger) {
+                // Enter bestätigt hier nicht; auf den übrigen Knöpfen wirkt es wie gewohnt
+                if (shadow.activeElement !== primary) return;
+                e.preventDefault();
+                e.stopPropagation();
             } else if (e.key === "Enter" && selected && !opts.danger) {
                 e.preventDefault();
                 e.stopPropagation();

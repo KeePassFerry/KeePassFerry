@@ -112,12 +112,12 @@ namespace KeePassFerry.Tests
         [TestMethod]
         public void ValuesFromTheBrowser_MustNotContainAReference()
         {
-            Assert.IsTrue(References.ContainsReference("{REF:P@T:Bank}"));
-            Assert.IsTrue(References.ContainsReference("x{ref:u@i:0123}"));
-            Assert.IsFalse(References.ContainsReference("pa{ss}word"));
-            Assert.IsFalse(References.ContainsReference(null));
-            Assert.ThrowsException<ArgumentException>(() => References.RejectFromBrowser("{REF:P@T:Bank}"));
-            References.RejectFromBrowser("alice");
+            Assert.IsTrue(References.ContainsPlaceholder("{REF:P@T:Bank}"));
+            Assert.IsTrue(References.ContainsPlaceholder("x{ref:u@i:0123}"));
+            Assert.IsFalse(References.ContainsPlaceholder("pa{ss}word"));
+            Assert.IsFalse(References.ContainsPlaceholder(null));
+            Assert.ThrowsException<PlaceholderRejectedException>(() => References.RejectNewPlaceholder("{REF:P@T:Bank}"));
+            References.RejectNewPlaceholder("alice");
         }
     }
 }

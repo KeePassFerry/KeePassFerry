@@ -36,6 +36,8 @@ to the following, and none of them contains passwords or other content of your K
   standard address `/.well-known/change-password` (without cookies), to show a button that opens the right page.
   For many websites the address comes from a built-in list instead (Apple's Password Manager Resources) and no
   request is made.
+- Passkeys: when a website uses a passkey of another domain, the extension asks that domain at the standard address
+  `/.well-known/webauthn` whether the website is allowed to do so (without cookies and without naming the website).
 
 **KeePass plugin: checking passwords for data breaches (optional, off by default).** Only if you turn on "Check
 passwords for data breaches", the plugin in KeePass checks your passwords at "Have I Been Pwned"
@@ -44,11 +46,10 @@ the **first 5 characters** of it; the service answers with all known checksums t
 comparison happens on your computer. The password itself, the full checksum, usernames and addresses are never sent.
 The result (found or not) is stored in the entry in your KeePass database.
 
-**KeePass plugin: updates.** At startup and once a day the plugin reads `version.txt` from GitHub to find out
-whether a newer version exists; you can turn this off in the KeePassFerry options (*Updates*). If KeePass's own
-update check is enabled, KeePass reads the same file. The plugin downloads a new version from the GitHub release
-only when you start an update yourself (*Update now*, *Update to version …* or *Check now*). These requests contain no personal data beyond
-what any web request contains (IP address, program name).
+**KeePass plugin: updates.** The plugin does not search for new versions on its own. It contacts GitHub only when you
+start an update yourself (*Update now* in the extension or *Check now* in the KeePassFerry options) and then downloads
+the release files. These requests contain no personal data beyond what any web request contains (IP address, program
+name). Plugins before 1.0.53 read `version.txt` from GitHub at startup and once a day.
 
 Questions: please open an issue at <https://github.com/KeePassFerry/KeePassFerry/issues>.
 
@@ -73,17 +74,18 @@ Computer** verbindet. Es gibt keine Server; es werden keine Daten an die Entwick
   anderen Adressen ohne Cookies); beim Aufklappen eines Eintrags ggf. eine Anfrage an dessen Website, ob sie die
   Standardadresse `/.well-known/change-password` unterstützt (ohne Cookies), für den Knopf „Passwort ändern“. Für viele
   Websites stammt die Adresse stattdessen aus einer mitgelieferten Liste (Apples „Password Manager Resources“), dann
-  gibt es keine Anfrage.
+  gibt es keine Anfrage. Nutzt eine Website einen Passkey einer anderen Domain, fragt die Erweiterung bei dieser Domain
+  unter der Standardadresse `/.well-known/webauthn` ab, ob die Website das darf (ohne Cookies und ohne Angabe der
+  aufrufenden Website).
 - **KeePass-Plugin, Prüfung auf Datenlecks (optional, standardmäßig aus):** Nur wenn du „Passwörter auf Datenlecks
   prüfen“ einschaltest, prüft das Plugin in KeePass deine Passwörter bei „Have I Been Pwned“
   (`api.pwnedpasswords.com`, k-Anonymität): Für jedes Passwort wird lokal eine SHA-1-Prüfsumme berechnet und nur deren
   **erste 5 Zeichen** gesendet; der Dienst antwortet mit allen bekannten Prüfsummen, die so beginnen, verglichen wird
   auf deinem Computer. Das Passwort selbst, die vollständige Prüfsumme, Benutzernamen und Adressen werden nie gesendet.
   Das Ergebnis (gefunden oder nicht) steht im Eintrag in deiner KeePass-Datenbank.
-- **KeePass-Plugin, Updates:** Beim Start und einmal täglich liest das Plugin `version.txt` von GitHub, um zu
-  erfahren, ob es eine neuere Version gibt; abschaltbar in den KeePassFerry-Optionen („Updates“). Ist die
-  Update-Prüfung von KeePass eingeschaltet, liest KeePass dieselbe Datei. Eine neue Version lädt das Plugin nur, wenn
-  du das Update selbst startest („Jetzt aktualisieren“, „Auf Version … aktualisieren“ oder „Jetzt suchen“). Dabei werden keine persönlichen Daten übertragen,
-  außer dem, was jede Webanfrage enthält (IP-Adresse, Programmkennung).
+- **KeePass-Plugin, Updates:** Das Plugin sucht nicht von selbst nach neuen Versionen. Es ruft GitHub nur auf, wenn du ein
+  Update selbst startest („Jetzt aktualisieren“ in der Erweiterung oder „Jetzt suchen“ in den KeePassFerry-Optionen), und
+  lädt dann die Dateien des Releases. Dabei werden keine persönlichen Daten übertragen, außer dem, was jede Webanfrage
+  enthält (IP-Adresse, Programmkennung). Plugins vor 1.0.53 lesen beim Start und einmal täglich `version.txt` von GitHub.
 
 Fragen bitte als Issue: <https://github.com/KeePassFerry/KeePassFerry/issues>.

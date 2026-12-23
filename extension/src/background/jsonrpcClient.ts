@@ -1,7 +1,6 @@
 import { diag } from "./ferryDiag";
 import { pluginClient } from "./pluginClient";
 import { SessionType } from "../common/SessionType";
-import { PasswordProfile } from "../common/model/PasswordProfile";
 import { FerryLog } from "../common/Logger";
 import { configManager } from "../common/ConfigManager";
 import { NativeSessionManager } from "./NativeSession";
@@ -13,8 +12,9 @@ import BackgroundStore from "../store/BackgroundStore";
 import { ferry } from "./KF";
 import { FerryURL } from "../common/FerryURL";
 import { hostInDomains, relatedDomains } from "../common/relatedDomains";
+import { withoutUserInfo } from "../common/urlUserInfo";
 import { FIND_WITHOUT_SECRETS_FEATURE, omitSecrets } from "../common/secrets";
-import { UNLOCK_STATUS_FEATURE } from "../common/FeatureFlags";
+import { PASSKEY_USER_VERIFIED_PLUGIN_VERSION, RESTART_FEATURE, UNLOCK_STATUS_FEATURE, pluginUpdateParams, pluginVersionAtLeast } from "../common/FeatureFlags";
 
 /*
 jsonrpcClient provides a JSON-RPC client and method proxies for
@@ -35,11 +35,6 @@ export class jsonrpcClient {
         const dbs = this.store.state.KeePassDatabases;
         const db = dbs.find(d => d.fileName === dbFileName) ?? dbs.find(d => norm(d.fileName) === norm(dbFileName));
         return this.pluginClient.getSessionManagerByType(db?.sessionType ?? SessionType.Native);
-    }
-
-    sessionManagerForPasswordProfile(profile: string) {
-        const sessionType = this.store.state.PasswordProfiles.find(p => p.name === profile).sessionType;
-        return this.pluginClient.getSessionManagerByType(sessionType);
     }
 
     public get nativeSessionIsActive(): boolean {
@@ -102,6 +97,7 @@ export class jsonrpcClient {
             "AddLogin",
             [jslogin, parentUUID, dbFileName]
         );
+        noticeRejected(sessionResponses);
         const result = sessionResponses?.[0].resultWrapper?.result;
         if (result) {
             const db = DatabaseSummary.fromPluginDatabaseSummaryDTO(result.db);
@@ -124,6 +120,7 @@ export class jsonrpcClient {
             urlMergeMode,
             dbFileName
         ]);
+        noticeRejected(sessionResponses);
         const result = sessionResponses?.[0].resultWrapper?.result;
         if (result) {
             const db = DatabaseSummary.fromPluginDatabaseSummaryDTO(result.db);
@@ -145,6 +142,9 @@ export class jsonrpcClient {
         if (this.store.state.KeePassDatabases.length <= 0) {
             return [];
         }
+
+        // Der Browser nennt Adressen samt Benutzername und Passwort; gesucht wird nur nach der Website
+        fullURL = withoutUserInfo(fullURL);
 
         // This has no meaning any more and is ignored by the plugin but if
         // we don't supply it to older versions, all non-matching
@@ -228,6 +228,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return null;
         const responses = await this.pluginClient.request([sessionManager], "AddImageAttachment", [uuid, dbFileName, fileName, dataBase64]);
+        noticeRejected(responses);
         return responses?.[0]?.resultWrapper?.result ?? null;
     }
 
@@ -238,7 +239,25 @@ export class jsonrpcClient {
         if (!sessionManager) return null;
         // KeePass darf nach vorne: sonst erscheint die Windows-Abfrage (UAC) für das Setup nur in der Taskleiste
         this.pluginClient.allowKeePassForeground();
-        const responses = await this.pluginClient.request([sessionManager], "StartPluginUpdate", []);
+        const responses = await this.pluginClient.request([sessionManager], "StartPluginUpdate", pluginUpdateParams(sessionManager.features()));
+        return responses?.[0]?.resultWrapper?.result ?? null;
+    }
+
+    // Schon installierte neuere Plugin-Version, die erst nach einem Neustart von KeePass läuft, sonst ""
+    async getRestartPendingVersion(): Promise<string> {
+        const sessionManager = this.pluginClient.getUpdateSessionManager();
+        if (!sessionManager || !(sessionManager.features() ?? []).includes(RESTART_FEATURE)) return "";
+        const responses = await this.pluginClient.request([sessionManager], "GetRestartPendingVersion", []);
+        return responses?.[0]?.resultWrapper?.result ?? "";
+    }
+
+    // KeePass neu starten: "started", "busy" (Fenster mit möglichen Eingaben offen), "uptodate", "failed" oder null
+    async restartKeePass(): Promise<string> {
+        const sessionManager = this.pluginClient.getUpdateSessionManager();
+        if (!sessionManager) return null;
+        // KeePass darf nach vorne: es fragt beim Beenden nach ungespeicherten Änderungen
+        this.pluginClient.allowKeePassForeground();
+        const responses = await this.pluginClient.request([sessionManager], "RestartKeePass", []);
         return responses?.[0]?.resultWrapper?.result ?? null;
     }
 
@@ -296,6 +315,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return false;
         const responses = await this.pluginClient.request([sessionManager], "RenameEntryField", [uuid, dbFileName, name, newName]);
+        noticeRejected(responses);
         return !!responses?.[0]?.resultWrapper?.result;
     }
 
@@ -304,6 +324,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return false;
         const responses = await this.pluginClient.request([sessionManager], "SetEntryFieldProtection", [uuid, dbFileName, name, protect]);
+        noticeRejected(responses);
         return !!responses?.[0]?.resultWrapper?.result;
     }
 
@@ -364,6 +385,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return "notfound";
         const responses = await this.pluginClient.request([sessionManager], "SetHibpExcluded", [uuid, dbFileName, excluded]);
+        noticeRejected(responses);
         return responses?.[0]?.resultWrapper?.result ?? "notfound";
     }
 
@@ -371,6 +393,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return "error";
         const responses = await this.pluginClient.request([sessionManager], "MoveEntryToRecycleBin", [uuid, dbFileName]);
+        noticeRejected(responses);
         return responses?.[0]?.resultWrapper?.result ?? "error";
     }
 
@@ -379,6 +402,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return false;
         const responses = await this.pluginClient.request([sessionManager], "RemoveEntryExtra", [uuid, dbFileName, kind, name]);
+        noticeRejected(responses);
         return !!responses?.[0]?.resultWrapper?.result;
     }
 
@@ -387,6 +411,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return null;
         const responses = await this.pluginClient.request([sessionManager], "AddEntryText", [uuid, dbFileName, fieldName, value, protect, toNotes]);
+        noticeRejected(responses);
         return responses?.[0]?.resultWrapper?.result ?? null;
     }
 
@@ -395,6 +420,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return false;
         const responses = await this.pluginClient.request([sessionManager], "UpdateEntryText", [uuid, dbFileName, name, value, toNotes]);
+        noticeRejected(responses);
         return !!responses?.[0]?.resultWrapper?.result;
     }
 
@@ -465,17 +491,23 @@ export class jsonrpcClient {
         return this.passkeyRpc("PasskeyFind", [rpId, allowCredentialIds ?? []]);
     }
 
-    passkeyCreate(rpId: string, rpName: string, userId: string, userName: string, origin: string, targetUuid: string, dbFileName: string, overwrite: boolean) {
-        return this.passkeyRpc("PasskeyCreate", [rpId, rpName, userId, userName, origin, targetUuid, dbFileName, overwrite]);
+    // userVerified (Kennzeichen UV im Passkey setzen) als letzter Wert, sofern das Plugin ihn kennt; ältere setzen UV immer
+    private withUserVerified(params: any[], userVerified: boolean): any[] {
+        const features = this.pluginClient.nativeSessionManager.features();
+        return pluginVersionAtLeast(features, PASSKEY_USER_VERIFIED_PLUGIN_VERSION) ? [...params, userVerified] : params;
+    }
+
+    passkeyCreate(rpId: string, rpName: string, userId: string, userName: string, origin: string, targetUuid: string, dbFileName: string, overwrite: boolean, userVerified: boolean) {
+        return this.passkeyRpc("PasskeyCreate", this.withUserVerified([rpId, rpName, userId, userName, origin, targetUuid, dbFileName, overwrite], userVerified));
     }
 
     // Plugin mit PASSKEY_GROUP_FEATURE: neuer Eintrag in der Gruppe groupUuid
-    passkeyCreateInGroup(rpId: string, rpName: string, userId: string, userName: string, origin: string, targetUuid: string, dbFileName: string, overwrite: boolean, groupUuid: string) {
-        return this.passkeyRpc("PasskeyCreateInGroup", [rpId, rpName, userId, userName, origin, targetUuid, dbFileName, overwrite, groupUuid]);
+    passkeyCreateInGroup(rpId: string, rpName: string, userId: string, userName: string, origin: string, targetUuid: string, dbFileName: string, overwrite: boolean, groupUuid: string, userVerified: boolean) {
+        return this.passkeyRpc("PasskeyCreateInGroup", this.withUserVerified([rpId, rpName, userId, userName, origin, targetUuid, dbFileName, overwrite, groupUuid], userVerified));
     }
 
-    passkeyGetAssertion(uuid: string, dbFileName: string, rpId: string, clientDataHash: string) {
-        return this.passkeyRpc("PasskeyGetAssertion", [uuid, dbFileName, rpId, clientDataHash]);
+    passkeyGetAssertion(uuid: string, dbFileName: string, rpId: string, clientDataHash: string, userVerified: boolean) {
+        return this.passkeyRpc("PasskeyGetAssertion", this.withUserVerified([uuid, dbFileName, rpId, clientDataHash], userVerified));
     }
 
     // Eigene Kopplung in KeePass entfernen; ältere Plugins kennen die Methode nicht. Höchstens 3 s warten
@@ -520,6 +552,7 @@ export class jsonrpcClient {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return null;
         const responses = await this.pluginClient.request([sessionManager], "SetTotp", [uuid, dbFileName, otpauthUri, overwrite]);
+        noticeRejected(responses);
         return responses?.[0]?.resultWrapper?.result ?? null;
     }
 
@@ -561,42 +594,23 @@ export class jsonrpcClient {
             ferry.requestBackgroundUnlock(ferry.foregroundTabId, "", true).catch(() => undefined);
         }
     }
+}
 
-    async getPasswordProfiles() {
-        const activeSessions = this.pluginClient.getManagersForActiveSessions();
+// Fehlercode des Plugins, wenn ein Wert einen KeePass-Platzhalter wie {REF:…} enthält (PlaceholderRejectedException)
+export const PLACEHOLDER_REJECTED = "PLACEHOLDER_REJECTED";
 
-        const sessionResponses = await this.pluginClient.request(
-            activeSessions,
-            "GetPasswordProfiles",
-            null
-        );
-        const profiles: PasswordProfile[] = [];
-        for (const sessionResponse of sessionResponses) {
-            if (sessionResponse.resultWrapper.result !== null) {
-                for (const profileName of sessionResponse.resultWrapper.result as string[]) {
-                    if (!profiles.find(p => p.name === profileName)) {
-                        profiles.push({
-                            name: profileName,
-                            sessionType: sessionResponse.sessionType
-                        });
-                    } else {
-                        FerryLog.debug("Password profile with duplicate name found. Ignoring.");
-                    }
-                }
-            }
-        }
-        return profiles;
-    }
+export function isPlaceholderRejected(responses: { resultWrapper?: { error?: { message?: string } } }[]): boolean {
+    return !!responses?.some(r => String(r?.resultWrapper?.error?.message ?? "").startsWith(PLACEHOLDER_REJECTED));
+}
 
-    async generatePassword(profileName: string, url: string): Promise<string> {
-        const session = this.sessionManagerForPasswordProfile(profileName);
-        const sessionResponses = await this.pluginClient.request([session], "GeneratePassword", [
-            profileName,
-            url
-        ]);
-        const sessionResponse = sessionResponses[0];
-        if (sessionResponse.resultWrapper.result !== null) {
-            return sessionResponse.resultWrapper.result;
-        }
-    }
+// Fehlercode des Plugins, wenn die Datenbank schreibgeschützt ist (DatabaseReadOnlyException)
+export const DATABASE_READ_ONLY = "DATABASE_READ_ONLY";
+
+export function isDatabaseReadOnly(responses: { resultWrapper?: { error?: { message?: string } } }[]): boolean {
+    return !!responses?.some(r => String(r?.resultWrapper?.error?.message ?? "").startsWith(DATABASE_READ_ONLY));
+}
+
+function noticeRejected(responses: { resultWrapper?: { error?: { message?: string } } }[]) {
+    if (isDatabaseReadOnly(responses)) ferry.notifyDatabaseReadOnly();
+    if (isPlaceholderRejected(responses)) ferry.notifyPlaceholderRejected();
 }

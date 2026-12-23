@@ -16,7 +16,7 @@
                 <div class="ferry-group-title">{{ $i18n("ferry_edit_entry_heading") }}</div>
                 <v-text-field
                     :label="$i18n('title')" :model-value="saveState.newEntry.title"
-                    hide-details="auto" type="text" autofocus class="mb-2"
+                    hide-details="auto" type="text" autofocus class="mb-2" :error-messages="titlePlaceholder ? [placeholderMessage] : []"
                     @update:model-value="setTitle" @focus="onTitleFocus" @blur="onTitleBlur">
                     <template v-if="titleFocussed && resettableTitle" #append-inner>
                         <button type="button" class="ferry-ib" :aria-label="$i18n('ferry_reset_value')" @click="resetTitle">
@@ -42,15 +42,18 @@
                 </div>
                 <FieldEditor
                     v-for="f of topFields" :key="f.uuid" :field="f" :removed="pendingRemoval.includes(f.uuid)"
+                    :error="fieldPlaceholder(f) ? placeholderMessage : null"
                     @field-value-changed="fieldValueChanged" @field-deleted="fieldDeleted" />
                 <!-- Hauptadresse (KeePass "URL") und weitere Adressen (KP2A_URL_n), wie Bitwarden "Website (URI)" und
                      KeePassXC "Zusätzliche URLs"; beim neuen Eintrag die Adresse des Tabs -->
                 <v-text-field
-                    :label="$i18n('ferry_website')" :model-value="website" type="url" spellcheck="false" hide-details class="mt-2"
+                    :label="$i18n('ferry_website')" :model-value="website" type="url" spellcheck="false" hide-details="auto" class="mt-2"
+                    :error-messages="urlPlaceholder(website) ? [placeholderMessage] : []"
                     @update:model-value="setUrl(0, $event)" />
                 <v-text-field
                     v-for="(u, i) of extraUrls" :key="i" :label="$i18n('ferry_website_more_label')" :model-value="u"
-                    type="url" spellcheck="false" hide-details class="mt-2" @update:model-value="setUrl(i + 1, $event)">
+                    type="url" spellcheck="false" hide-details="auto" class="mt-2" :error-messages="urlPlaceholder(u) ? [placeholderMessage] : []"
+                    @update:model-value="setUrl(i + 1, $event)">
                     <template #append-inner>
                         <button type="button" class="ferry-ib" :aria-label="$i18n('ferry_website_remove')" @click="removeUrl(i + 1)">
                             <tabler-x class="ferry-ico" />
@@ -136,16 +139,13 @@
             <v-btn variant="text" @click="cancel">
                 {{ $i18n("cancel") }}
             </v-btn>
-            <v-btn v-if="!loading && !editingExisting && !skipWhere" color="primary" variant="flat" :disabled="additionEditing" @click="nextClicked">
+            <v-btn v-if="!loading && !editingExisting" color="primary" variant="flat" :disabled="additionEditing || hasNewPlaceholder" @click="nextClicked">
                 {{ $i18n("next") }}
-            </v-btn>
-            <v-btn v-if="!loading && !editingExisting && skipWhere" color="primary" variant="flat" :disabled="additionEditing" @click="saveEntry">
-                {{ $i18n("save") }}
             </v-btn>
             <v-btn v-if="loading && !editingExisting" loading color="primary" variant="flat"> ......... </v-btn>
             <v-btn
                 v-if="editingExisting"
-                :disabled="!hasChanges || additionEditing || (showURLMismatchWarning && !differentSiteConfirmation)"
+                :disabled="!hasChanges || additionEditing || hasNewPlaceholder || (showURLMismatchWarning && !differentSiteConfirmation)"
                 :loading="saving" color="primary" variant="flat" @click="saveAll">
                 {{ $i18n("save") }}
             </v-btn>
@@ -166,16 +166,15 @@ import { AddonMessage } from "../../common/AddonMessage";
 import { FerryURL } from "../../common/FerryURL";
 import { TemporaryIDString, GroupSummary } from "../../common/model/GroupSummary";
 import { configManager } from "../../common/ConfigManager";
-import { DatabaseSummary } from "../../common/model/DatabaseSummary";
 import { Database } from "../../common/model/Database";
 import { Group } from "../../common/model/Group";
-import { SearcherAll } from "../../common/SearcherAll";
 import useStore from "../../store";
 import { mapState } from "pinia";
 import { FerryLog } from "~/common/Logger";
 import GroupSelectorTree from "./GroupSelectorTree.vue";
 import { EXPIRY_PRESETS, ExpiryChoice, addPreset, defaultExpiryChoice, formatExpiryDate, newExpiryTime } from "../../common/expiry";
 import { GroupListItem } from "./TreeItem.vue";
+import { isNewPlaceholder } from "../../common/placeholders";
 
 // Benutzername und Passwort des Eintrags (Namen wie vom Plugin bzw. withStandardFields)
 function isStandardField(f: Field): boolean {
@@ -201,12 +200,7 @@ export default {
         originalFields: [],
         differentSiteConfirmation: false,
         loading: true,
-        preferToSkipWhere: false,
-        skipWhere: false,
-        domainMatchesExistingEntry: false,
         preferredGroupUuid: null,
-        preferredDb: null,
-        primaryFound: false,
         titleFocussed: true,
         additionsChanged: false,
         // Formular eines Felds offen: erst "Übernehmen", dann "Speichern" (wie bei allen Feldern)
@@ -266,6 +260,26 @@ export default {
                 JSON.stringify(e.URLs ?? []) !== this.originalUrls ||
                 e.fields.some(f => f.resetValue !== undefined && f.resetValue !== f.value) ||
                 !!e.newExpiryTime
+            );
+        },
+        // Neue KeePass-Platzhalter ({REF:…} usw.) lehnt das Plugin ab: schon hier am Feld melden und Speichern sperren.
+        // Ein bereits so gespeicherter Wert eines vorhandenen Eintrags bleibt erlaubt
+        placeholderMessage: function (): string {
+            return this.$i18n("ferry_placeholder_field");
+        },
+        keepsStoredValues: function (): boolean {
+            return !!this.editingExisting && !this.createOnSave;
+        },
+        titlePlaceholder: function (): boolean {
+            const ss = this.saveState as SaveState;
+            return isNewPlaceholder(ss.newEntry.title, this.keepsStoredValues ? ss.titleResetValue : null);
+        },
+        hasNewPlaceholder: function (): boolean {
+            const e = (this.saveState as SaveState).newEntry;
+            return (
+                this.titlePlaceholder ||
+                (e.URLs ?? []).some(u => this.urlPlaceholder(u)) ||
+                (e.fields as Field[]).some(f => !this.pendingRemoval.includes(f.uuid) && this.fieldPlaceholder(f))
             );
         },
         website: function (): string {
@@ -347,15 +361,8 @@ export default {
         },
         targetGroupLabel: function (): string {
             return this.targetGroup?.label ?? "—";
-        },
-        displayWhereReason: function () {
-            if (this.loading || !this.preferToSkipWhere) return null;
-            return this.domainMatchesExistingEntry
-                ? this.$i18n("skip_where_reason_domain_entry_exists")
-                : this.primaryFound
-                    ? this.$i18n("skip_where_reason_group_not_found")
-                    : null;
         }
+
     },
     async mounted() {
         this.originalFieldCount = this.storedFieldCount();
@@ -382,9 +389,8 @@ export default {
         // Was auch immer beim Vorbereiten schiefgeht: das Fenster bleibt bedienbar (sonst steht der Ladeknopf neben
         // "Speichern" und schiebt die Aktionsleiste aus dem Popup)
         try {
-            this.preferToSkipWhere = configManager.current.rememberMRUGroup;
             const dbs = this.writableDatabases;
-            const { preferredGroupUuid, preferredDb, primaryFound } = this.getPreferredGroup(
+            const { preferredGroupUuid } = this.getPreferredGroup(
                 configManager.current.mruGroup,
                 dbs
             );
@@ -396,16 +402,6 @@ export default {
                 // Fortgesetzt (Popup war zu, #54): die vorher gewählte Gruppe
                 const chosen = (this.saveState as SaveState).pendingCreate?.groupUuid;
                 this.setTargetGroup(chosen) || this.setTargetGroup(preferredGroupUuid) || this.setTargetGroup(activeDb?.root?.uuid);
-            }
-            if (this.preferToSkipWhere) {
-                this.preferredDb = preferredDb;
-                this.primaryFound = primaryFound;
-
-                this.domainMatchesExistingEntry = this.anyEntryMatchesNewDomain();
-
-                if (this.preferredGroupUuid && this.preferredDb && !this.domainMatchesExistingEntry) {
-                    this.skipWhere = true;
-                }
             }
         } catch (e) {
             FerryLog.warn("Preparing the edit window failed: " + e);
@@ -440,21 +436,15 @@ export default {
                 this.updateSaveState(updated);
             }
         },
+        fieldPlaceholder: function (f: Field): boolean {
+            return isNewPlaceholder(f.value, this.keepsStoredValues ? f.resetValue : null);
+        },
+        urlPlaceholder: function (url: string): boolean {
+            return isNewPlaceholder(url, ...(this.keepsStoredValues ? (JSON.parse(this.originalUrls || "[]") as string[]) : []));
+        },
         nextClicked: function () {
             this.applyPendingRemovals();
-            this.$emit("save-where-clicked", this.displayWhereReason, this.preferredGroupUuid);
-        },
-        saveEntry: function () {
-            this.applyPendingRemovals();
-            const updatedSaveState = Object.assign({}, JSON.parse(JSON.stringify(this.saveState))) as SaveState;
-            updatedSaveState.newEntry = new Entry({
-                ...updatedSaveState.newEntry,
-                parentGroup: new GroupSummary({ uuid: this.preferredGroupUuid }),
-                database: this.preferredDb
-            });
-            this.updateSaveState(updatedSaveState);
-            Port.postMessage({ action: Action.CreateEntry } as AddonMessage);
-            window.close();
+            this.$emit("save-where-clicked", this.preferredGroupUuid);
         },
         // Ein Speichern für alles: erst Hinzugefügtes/Entferntes (direkt im Plugin), dann geänderte Eintragsfelder.
         // Danach zurück zur Liste wie bei "Abbrechen" (sie lädt nach dem Speichern neu), statt das Popup zu schließen.
@@ -677,73 +667,16 @@ export default {
             for (const uuid of this.pendingRemoval) this.removeFieldFromActiveEntry(uuid);
             this.pendingRemoval = [];
         },
+        // Zuletzt verwendete Gruppe, sofern es sie in einer beschreibbaren Datenbank noch gibt
         getPreferredGroup: function (mruGroup: { [key: string]: string }, dbs: Database[]) {
-            if (!mruGroup) {
-                return { preferredGroupUuid: null, preferredDb: null, primaryFound: false };
+            if (!mruGroup) return { preferredGroupUuid: null };
+            const UUIDs = [mruGroup["{<{{<<ferry-primary>>}}>}"]];
+            // Bei nur einer offenen Datenbank auch die für genau diese Datei gemerkte Gruppe
+            if (dbs.length === 1 && mruGroup[dbs[0].fileName] && mruGroup[dbs[0].fileName] !== UUIDs[0]) {
+                UUIDs.push(mruGroup[dbs[0].fileName]);
             }
-
-            let primaryFound = false;
-            const UUIDs = [];
-            const primaryUuid = mruGroup["{<{{<<ferry-primary>>}}>}"];
-            if (primaryUuid) {
-                primaryFound = true;
-                UUIDs.push(primaryUuid);
-            }
-
-            // We normally expect the value in the primary key to be correct but it may not
-            // be if the user has a
-            // particuarlly complex set of databases with different filenames and/or duplicate
-            // UUIDs or if they constantly switch back and forth between multiple databases so
-            // we may as well try the one specific to the currently open database, although
-            // only if there is a single open database.
-            if (dbs.length === 1 && mruGroup[dbs[0].fileName]) {
-                if (mruGroup[dbs[0].fileName] !== UUIDs[0]) {
-                    UUIDs.push(mruGroup[dbs[0].fileName]);
-                }
-            }
-
-            for (const groupId of UUIDs) {
-                if (!groupId) continue;
-                const matchedDb = dbs.find(db => Group.containsId(db.root, groupId));
-                if (matchedDb) {
-                    return {
-                        preferredGroupUuid: groupId,
-                        preferredDb: new DatabaseSummary({
-                            fileName: matchedDb.fileName,
-                            root: new GroupSummary({ uuid: TemporaryIDString })
-                        }),
-                        primaryFound
-                    };
-                }
-            }
-            return {
-                preferredGroupUuid: null,
-                preferredDb: null,
-                primaryFound
-            };
-        },
-        anyEntryMatchesNewDomain: function () {
-            // Einträge ohne Adresse: JSON.parse(JSON.stringify(undefined)) warf und brach das Öffnen ab (Ladeknopf blieb stehen)
-            const first = (this.saveState as SaveState).newEntry.URLs?.[0];
-            const urlStr: string = typeof first === "string" ? first : null;
-            if (!urlStr || urlStr.length < 4) return false;
-            const kurl = FerryURL.fromString(urlStr);
-            if (!kurl) {
-                return false;
-            }
-            const search = new SearcherAll(
-                {
-                    KeePassDatabases: this.KeePassDatabases,
-                    ActiveKeePassDatabaseIndex: this.ActiveKeePassDatabaseIndex
-                } as any,
-                {
-                    version: 1,
-                    searchAllDatabases: configManager.current.searchAllOpenDBs,
-                    maximumResults: 1
-                }
-            );
-            const results = search.execute("", undefined, [kurl.domainOrIPAddress]);
-            return !!results?.length;
+            const found = UUIDs.find(groupId => groupId && dbs.some(db => Group.containsId(db.root, groupId)));
+            return { preferredGroupUuid: found ?? null };
         },
         onTitleFocus() {
             this.titleFocussed = true;

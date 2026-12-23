@@ -1,8 +1,8 @@
+import type { EmbeddedPanel } from "../page/embeddedPanel";
 import type { Field } from "./model/Field";
 import { Action } from "./Action";
 import { FrameState } from "./FrameState";
 import { FerryNotification } from "./FerryNotification";
-import { PasswordProfile } from "./model/PasswordProfile";
 import type { SubmittedData } from "./SubmittedData";
 import type { FerryState } from "../store/FerryState";
 import { Entry } from "./model/Entry";
@@ -23,6 +23,9 @@ export interface AddonMessage {
     frameId?: number;
     // Hinweis "Plugin veraltet": Update über das Plugin starten (Setup laden und ausführen)
     startPluginUpdate?: boolean;
+    restartKeePass?: boolean;
+    // Antwort darauf: "started", "busy", "uptodate", "failed" oder null
+    keePassRestartResult?: string;
     // Antwort an das Popup: Ergebnis von "Jetzt aktualisieren" (Spinner im Knopf beenden)
     pluginUpdateResult?: string;
     addNotification?: FerryNotification;
@@ -30,6 +33,8 @@ export interface AddonMessage {
     // visible: mindestens ein Anmeldefeld ist zu sehen (nur für das Diagnoseprotokoll)
     findMatches?: { uri?: string; uuid?: string; DBfilename?: string; visible?: boolean };
     findMatchesResult?: Entry[];
+    // Fremde Einbettung: des verbundenen Frames (Seite) bzw. des Frames mit den Treffern (Popup)
+    embedding?: { site: string; top: string };
     // RequestEntrySecrets/EntrySecrets (#56): Kennung der Anfrage und der Treffer mit Werten (null = nicht erlaubt/gefunden)
     // Popup: begonnenen neuen Eintrag fortsetzen (#54), "otp" = Zwei-Faktor-Auswahl, "selection" = Kontextmenü
     resumeCreate?: "otp" | "selection";
@@ -44,9 +49,6 @@ export interface AddonMessage {
     // Hintergrund schreibt den Bearbeiten-Zustand nicht zurück (sonst öffnete ihn der veraltete Stand erneut)
     editorResetsState?: boolean;
     selectedEntryIndex?: number;
-    passwordProfiles?: PasswordProfile[];
-    generatedPassword?: string;
-    passwordProfile?: string;
     submittedData?: SubmittedData;
     loginEditor?: { uuid: string; DBfilename: string };
     // Stift im Feld-Panel: Eintrag im Popup bearbeiten
@@ -73,6 +75,10 @@ export interface AddonMessage {
     previousUsernameUnknown?: boolean;
     // Liste am Feld: neue Höhe (0 = ursprüngliche) bzw. Einmalcode dieses Eintrags statt fillValue eintragen
     panelHeight?: number;
+    // ResizePanel: diese Höhe gilt ab jetzt als Höhe der Liste (Rückkehr aus der Aktionsansicht)
+    panelListHeight?: boolean;
+    // ShowMatchedLoginsPanel aus einem iframe: Größe der Liste und Lage des Felds
+    embeddedPanel?: EmbeddedPanel;
     otpFor?: { uuid: string; dbFileName: string };
     fillHow?: string;
     otpIssuer?: string;

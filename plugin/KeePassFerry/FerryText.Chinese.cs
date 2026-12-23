@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿using System.Collections.Generic;
+﻿using System.Collections.Generic;
 
 namespace KeePassFerry
 {
@@ -175,9 +175,9 @@ namespace KeePassFerry
             { "Updated successfully: version {0} → {1}. Click here for the changes.", "更新成功：版本 {0} → {1}。点击此处查看更改。" },
             { "The update was not completed; version {0} is still installed. Click here for the setup.", "更新未完成；当前仍安装版本 {0}。点击此处获取安装程序。" },
             { "KeePassFerry was updated successfully: version {0} → {1}.\n\nView the changes in this version?", "KeePassFerry 更新成功：版本 {0} → {1}。\n\n要查看此版本的更改吗？" },
-            { "The KeePassFerry update was not completed; version {0} is still installed.\n\nPlease try again via \"KeePassFerry → Options → Check now\" or download the setup from GitHub.", "KeePassFerry 更新未完成；当前仍安装版本 {0}。\n\n请通过“KeePassFerry → 选项 → 立即检查”重试，或从 GitHub 下载安装程序。" },
+            { "The KeePassFerry update was not completed; version {0} is still installed.\n\nPlease try again with \"Update now\" in the browser extension or download the setup from GitHub.", "KeePassFerry 更新未完成；当前仍安装版本 {0}。\n\n请在浏览器扩展中点击“立即更新”重试，或从 GitHub 下载安装程序。" },
             { "KeePassFerry {0} is up to date.", "KeePassFerry {0} 已是最新版本。" },
-            { "KeePassFerry {0} is available (installed: {1}).\r\n\r\nUpdate now? KeePass will close briefly and restart. Save open changes first.", "KeePassFerry {0} 可用（已安装：{1}）。\r\n\r\n立即更新吗？KeePass 会短暂关闭并重启。请先保存未保存的更改。" },
+            { "KeePassFerry {0} is available (installed: {1}).\r\n\r\nUpdate now? The setup is downloaded and guides you through the installation. It asks before closing KeePass.", "KeePassFerry {0} 可用（已安装：{1}）。\r\n\r\n立即更新吗？将下载安装程序并引导你完成安装。在关闭 KeePass 之前会先询问你。" },
             { "The update was not installed: the release files are not correctly signed ({0}).\r\n\r\nPlease do not download the setup for now and report the problem on GitHub.", "更新未安装：发布文件签名不正确（{0}）。\r\n\r\n请暂时不要下载安装程序，并在 GitHub 上报告此问题。" },
             { "The update could not be started ({0}). Please download the setup from GitHub.", "无法启动更新（{0}）。请从 GitHub 下载安装程序。" },
             // Zugriff je Gruppe, Pre-Release-Kanal, Update-Optionen (1.0.47–1.0.51)
@@ -363,9 +363,9 @@ namespace KeePassFerry
             { "Updated successfully: version {0} → {1}. Click here for the changes.", "更新成功：版本 {0} → {1}。點選此處檢視更改。" },
             { "The update was not completed; version {0} is still installed. Click here for the setup.", "更新未完成；當前仍安裝版本 {0}。點選此處獲取安裝程式。" },
             { "KeePassFerry was updated successfully: version {0} → {1}.\n\nView the changes in this version?", "KeePassFerry 更新成功：版本 {0} → {1}。\n\n要檢視此版本的更改嗎？" },
-            { "The KeePassFerry update was not completed; version {0} is still installed.\n\nPlease try again via \"KeePassFerry → Options → Check now\" or download the setup from GitHub.", "KeePassFerry 更新未完成；當前仍安裝版本 {0}。\n\n請透過“KeePassFerry → 選項 → 立即檢查”重試，或從 GitHub 下載安裝程式。" },
+            { "The KeePassFerry update was not completed; version {0} is still installed.\n\nPlease try again with \"Update now\" in the browser extension or download the setup from GitHub.", "KeePassFerry 更新未完成；當前仍安裝版本 {0}。\n\n請在瀏覽器擴充功能中點選“立即更新”重試，或從 GitHub 下載安裝程式。" },
             { "KeePassFerry {0} is up to date.", "KeePassFerry {0} 已是最新版本。" },
-            { "KeePassFerry {0} is available (installed: {1}).\r\n\r\nUpdate now? KeePass will close briefly and restart. Save open changes first.", "KeePassFerry {0} 可用（已安裝：{1}）。\r\n\r\n立即更新嗎？KeePass 會短暫關閉並重啟。請先儲存未儲存的更改。" },
+            { "KeePassFerry {0} is available (installed: {1}).\r\n\r\nUpdate now? The setup is downloaded and guides you through the installation. It asks before closing KeePass.", "KeePassFerry {0} 可用（已安裝：{1}）。\r\n\r\n立即更新嗎？將下載安裝程式並引導你完成安裝。在關閉 KeePass 之前會先詢問你。" },
             { "The update was not installed: the release files are not correctly signed ({0}).\r\n\r\nPlease do not download the setup for now and report the problem on GitHub.", "更新未安裝：釋出檔案簽名不正確（{0}）。\r\n\r\n請暫時不要下載安裝程式，並在 GitHub 上報告此問題。" },
             { "The update could not be started ({0}). Please download the setup from GitHub.", "無法啟動更新（{0}）。請從 GitHub 下載安裝程式。" },
             // Zugriff je Gruppe, Pre-Release-Kanal, Update-Optionen (1.0.47–1.0.51)

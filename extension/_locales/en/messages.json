@@ -40,7 +40,7 @@
     "description": "KeePassFerry"
   },
   "ferry_setting_clipboardRead_hint": {
-    "message": "Enables the “Paste from clipboard” button when editing an entry. KeePassFerry only reads the clipboard when you click it. Ctrl+V works without this permission as well.",
+    "message": "Enables the “Paste from clipboard” button when editing an entry. KeePassFerry only reads the clipboard when you click it or when “Clear copied passwords from the clipboard” is turned on. Ctrl+V works without this permission as well.",
     "description": "KeePassFerry"
   },
   "ferry_setting_clipboardRead": {
@@ -219,10 +219,6 @@
     "message": "Offer to save passwords",
     "description": ""
   },
-  "pref_preferToSkipWhere_label": {
-    "message": "Automatically save new entries to the group you most recently saved to",
-    "description": "Whether KeePassFerry will save new entries to the group most recently chosen by the user without presenting them with the usual Where group chooser interface"
-  },
   "pref_saveFavicons_label": {
     "message": "Save website logo/icon (favicon)",
     "description": "Whether or not KeePassFerry will save the website's icon when a new entry is saved"
@@ -285,14 +281,6 @@
   },
   "Search_label": {
     "message": "Search...",
-    "description": ""
-  },
-  "copy_password_label": {
-    "message": "Copy password",
-    "description": ""
-  },
-  "copy_username_label": {
-    "message": "Copy username",
     "description": ""
   },
   "copy": {
@@ -415,22 +403,6 @@
     "message": "When KeePassFerry finds only one matching network login (e.g. HTTP Auth), automatically login",
     "description": "When the user selects this option, they will be shown the popup dialog with all matching entries for network authentication, unless there is only one match. If not enabled, the user will always see the list of matching logins."
   },
-  "network_authentication": {
-    "message": "Network authentication",
-    "description": "Heading for popup dialog displayed when HTTP Auth or a proxy requires authentication."
-  },
-  "network_auth_proxy_description": {
-    "message": "A proxy requires you to authenticate with it before you can access $1",
-    "description": "Instructions for popup dialog displayed when a proxy requires authentication."
-  },
-  "network_auth_http_auth_description": {
-    "message": "A website requires you to authenticate with it before you can access $1. The website says: $2",
-    "description": "Instructions for popup dialog displayed when a site requires authentication using HTTP Auth."
-  },
-  "network_auth_choose": {
-    "message": "Choose a login from the list below or close this window to manually enter the required login information.",
-    "description": "Instructions for popup dialog displayed when a site or proxy requires network authentication."
-  },
   "welcome_to_kee": {
     "message": "Welcome to KeePassFerry",
     "description": "Header for release notes page. May have a version suffix added to it. E.g. Welcome to KeePassFerry 2.0"
@@ -442,10 +414,6 @@
   "notification_raised_title": {
     "message": "KeePassFerry has a notification to show you",
     "description": "Title of a transient native notification displayed on the user's screen to alert them to a notification in the KeePassFerry browser action popup."
-  },
-  "notification_yellow_background": {
-    "message": "The KeePassFerry button has a yellow background when a new notification appears.",
-    "description": "Part of the message within a transient native notification displayed on the user's screen to alert them to a notification in the KeePassFerry browser action popup."
   },
   "loading": {
     "message": "Loading...",
@@ -503,10 +471,6 @@
     "message": "Discard changes",
     "description": "Action for user to abandon the changes to the entry that were in progress when the popup recently closed."
   },
-  "password_profile_hint": {
-    "message": "Select which set of rules the new password will follow. Rules include password length and the sort of characters that may be used. Create new profiles in your password manager.",
-    "description": "Explains what a password profile is and how to create new ones."
-  },
   "password_profile": {
     "message": "Password profile",
     "description": "Name of the profiles used by KeePass and KeePassFerry Vault to construct new random passwords."
@@ -558,18 +522,6 @@
   "generator_action_apply_and_copy": {
     "message": "Apply and copy",
     "description": "Action button to both copy and apply a change such as a newly generated password. Resulting alterations are not persisted immediately."
-  },
-  "skip_where_reason_domain_entry_exists": {
-    "message": "You're seeing this question because an entry for this domain already exists",
-    "description": "Explains why user is being asked where to save a new entry despite having previously requested to not be asked."
-  },
-  "skip_where_reason_group_not_found": {
-    "message": "You're seeing this question because the group you most recently saved to can not be found. This may be because it has been deleted or hidden from KeePassFerry. Or it could simply be that the required password source is not unlocked.",
-    "description": "Explains why user is being asked where to save a new entry despite having previously requested to not be asked."
-  },
-  "skip_where_enable_context": {
-    "message": "Always save new entries here",
-    "description": "Description of checkbox that when enabled will change a setting such that the user is not prompted where to save future entries they create."
   },
   "theme": {
     "message": "Theme",
@@ -960,7 +912,7 @@
     "description": "KeePassFerry settings"
   },
   "ferry_status_not_allowed_hint": {
-    "message": "KeePass only accepts the extension from the browser's store. Install it from there, or allow this one in KeePass: Tools → KeePassFerry → Options … → Addresses and browsers → \"Allow the test version of the extension\".",
+    "message": "KeePass only accepts the extension from the browser's store. Please install it from there.",
     "description": "KeePassFerry settings"
   },
   "ferry_status_no_host": {
@@ -1191,6 +1143,62 @@
     "message": "Add",
     "description": "KeePassFerry"
   },
+  "ferry_setting_clearClipboard": {
+    "message": "Clear copied passwords from the clipboard",
+    "description": "KeePassFerry"
+  },
+  "ferry_setting_clearClipboard_hint": {
+    "message": "Applies to passwords and protected fields. The clipboard is only cleared if it still contains the same value. This requires permission to read the clipboard. If it has not been granted yet, the browser asks for it once when you choose a time. KeePassFerry cannot clear the Windows clipboard history (Win+V).",
+    "description": "KeePassFerry"
+  },
+  "ferry_clear_clipboard_never": {
+    "message": "Never",
+    "description": "KeePassFerry"
+  },
+  "ferry_clear_clipboard_30s": {
+    "message": "After 30 seconds",
+    "description": "KeePassFerry"
+  },
+  "ferry_clear_clipboard_1m": {
+    "message": "After 1 minute",
+    "description": "KeePassFerry"
+  },
+  "ferry_clear_clipboard_2m": {
+    "message": "After 2 minutes",
+    "description": "KeePassFerry"
+  },
+  "ferry_clear_clipboard_5m": {
+    "message": "After 5 minutes",
+    "description": "KeePassFerry"
+  },
+  "ferry_clipboard_note_30s": {
+    "message": "Cleared after 30 s",
+    "description": "KeePassFerry"
+  },
+  "ferry_clipboard_note_1m": {
+    "message": "Cleared after 1 min",
+    "description": "KeePassFerry"
+  },
+  "ferry_clipboard_note_2m": {
+    "message": "Cleared after 2 min",
+    "description": "KeePassFerry"
+  },
+  "ferry_clipboard_note_5m": {
+    "message": "Cleared after 5 min",
+    "description": "KeePassFerry"
+  },
+  "ferry_placeholder_field": {
+    "message": "KeePass placeholders such as {REF:…} are not possible here. Enter them directly in KeePass.",
+    "description": "KeePassFerry"
+  },
+  "ferry_save_read_only": {
+    "message": "Not saved: the database is read-only (e.g. shared view-only).",
+    "description": "KeePassFerry"
+  },
+  "ferry_placeholder_rejected": {
+    "message": "Not saved: a value contains a KeePass placeholder such as {REF:…}. Enter placeholders directly in KeePass.",
+    "description": "KeePassFerry"
+  },
   "ferry_add_failed": {
     "message": "Could not save. Please check that KeePass is unlocked.",
     "description": "KeePassFerry"
@@ -1336,19 +1344,19 @@
     "description": "KeePassFerry"
   },
   "ferry_status_other_channel_prerelease": {
-    "message": "Prereleases active",
+    "message": "Extension paused",
     "description": "KeePassFerry"
   },
   "ferry_status_other_channel_prerelease_hint": {
-    "message": "KeePass is set to prereleases, so the extension \"KeePassFerry Prerelease\" is working now. To switch back, clear \"Also offer prereleases\" in KeePass under KeePassFerry → Options.",
+    "message": "The extension \"KeePassFerry Prerelease\" is selected in KeePass. This extension stays paused meanwhile.\n\nSetting in KeePass: KeePassFerry → Options → Updates",
     "description": "KeePassFerry"
   },
   "ferry_status_other_channel_stable": {
-    "message": "Prereleases off",
+    "message": "Extension paused",
     "description": "KeePassFerry"
   },
   "ferry_status_other_channel_stable_hint": {
-    "message": "KeePass is not set to prereleases, so the regular extension \"KeePassFerry\" is working. For prereleases, check \"Also offer prereleases\" in KeePass under KeePassFerry → Options.",
+    "message": "The extension \"KeePassFerry\" is selected in KeePass. This extension stays paused meanwhile.\n\nSetting in KeePass: KeePassFerry → Options → Updates",
     "description": "KeePassFerry"
   },
   "extName": {
@@ -1357,10 +1365,6 @@
   },
   "extDescription": {
     "message": "Fill logins, one-time codes and passkeys from your own KeePass database on Windows – no cloud, no open ports.",
-    "description": "KeePassFerry"
-  },
-  "ferry_features_heading": {
-    "message": "KeePassFerry",
     "description": "KeePassFerry"
   },
   "ferry_setting_autoFillOtp": {
@@ -1429,6 +1433,51 @@
   },
   "ferry_generator_site_rules_hint": {
     "message": "Rules of the website, otherwise it rejects the password.",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_recommended": {
+    "message": "Recommended"
+  },
+  "ferry_generator_manual": {
+    "message": "Custom"
+  },
+  "ferry_generator_recommended_hint": {
+    "message": "$1 characters with upper-case and lower-case letters, digits and common special characters."
+  },
+  "ferry_generator_length": {
+    "message": "Length",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_no_look_alikes": {
+    "message": "Exclude look-alike characters (O, 0, I, l, 1)",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_too_long": {
+    "message": "The password field of this website accepts at most $1 characters.",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_set_special": {
+    "message": "Special (!, $, …)",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_set_digit": {
+    "message": "Digits (0–9)",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_set_lower": {
+    "message": "Lower-case (a–z)",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_set_upper": {
+    "message": "Upper-case (A–Z)",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_exclude": {
+    "message": "Exclude the following characters",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_no_chars": {
+    "message": "This selection contains no characters. Choose at least one kind of character.",
     "description": "KeePassFerry"
   },
   "ferry_generator_rule_range": {
@@ -1905,7 +1954,27 @@
     "description": "KeePassFerry"
   },
   "ferry_welcome_download_other": {
-    "message": "Other versions and ZIP file",
+    "message": "ZIP file on GitHub",
+    "description": "KeePassFerry"
+  },
+  "ferry_plugin_restart_title": {
+    "message": "Restart KeePass",
+    "description": "KeePassFerry"
+  },
+  "ferry_plugin_restart_message": {
+    "message": "A new version of KeePassFerry is already installed on this computer. Restart KeePass to use it. You will then need to unlock your database again.",
+    "description": "KeePassFerry"
+  },
+  "ferry_plugin_restart_button": {
+    "message": "Restart KeePass",
+    "description": "KeePassFerry"
+  },
+  "ferry_plugin_restart_busy": {
+    "message": "A window is still open in KeePass. Close it and try again.",
+    "description": "KeePassFerry"
+  },
+  "ferry_plugin_restart_failed": {
+    "message": "KeePass could not be restarted. Close KeePass with \"File → Exit\" and open it again.",
     "description": "KeePassFerry"
   },
   "ferry_plugin_update_title": {
@@ -1913,7 +1982,15 @@
     "description": "KeePassFerry"
   },
   "ferry_plugin_update_message": {
-    "message": "The KeePassFerry plugin in KeePass is older than this extension. “Update now” downloads and installs the setup; KeePass closes briefly and restarts.",
+    "message": "The KeePassFerry plugin in KeePass is older than this extension. “Update now” downloads the setup and opens it. It asks before closing KeePass.",
+    "description": "KeePassFerry"
+  },
+  "ferry_plugin_update_smart_app_control": {
+    "message": "Smart App Control is enabled on this computer. Windows may therefore block the update.",
+    "description": "KeePassFerry"
+  },
+  "ferry_plugin_update_offline": {
+    "message": "The KeePassFerry plugin in KeePass is older than this extension. You can update it once KeePass is connected.",
     "description": "KeePassFerry"
   },
   "ferry_plugin_update_button": {
@@ -1928,8 +2005,106 @@
     "message": "Fields and attachments require a newer KeePassFerry version in KeePass.",
     "description": "KeePassFerry"
   },
-  "ferry_plugin_update_none": {
-    "message": "No newer version for KeePass has been released yet. The installed plugin is up to date.",
+  "ferry_popup_install_plugin": {
+    "message": "Install plugin",
+    "description": "KeePassFerry"
+  },
+  "ferry_plugin_update_download": {
+    "message": "Your browser is downloading the KeePassFerry installer. Then open the downloaded file and follow the wizard.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_53_3_title": {
+    "message": "A simpler password generator"
+  },
+  "ferry_news_1_0_53_3_text": {
+    "message": "\"Recommended\" creates a secure password right away; under \"Custom\" you set length and characters yourself. The generator no longer uses profiles from KeePass and also works while KeePass is locked."
+  },
+  "ferry_news_1_0_57_1_title": {
+    "message": "Passkeys with their own identifier"
+  },
+  "ferry_news_1_0_57_1_text": {
+    "message": "New passkeys are created with KeePassFerry's identifier, which is registered with the FIDO Alliance. Websites can thus attribute them to KeePassFerry."
+  },
+  "ferry_news_1_0_57_2_title": {
+    "message": "Login fields without a form"
+  },
+  "ferry_news_1_0_57_2_text": {
+    "message": "Login fields are now also recognized when they are embedded without their own form, just like the page's search field."
+  },
+  "ferry_news_1_0_56_1_title": {
+    "message": "Website addresses read consistently"
+  },
+  "ferry_news_1_0_56_1_text": {
+    "message": "Finding, filling in and saving entries always uses the actual server of an address."
+  },
+  "ferry_news_1_0_56_2_title": {
+    "message": "Addresses with sign-in data"
+  },
+  "ferry_news_1_0_56_2_text": {
+    "message": "Entries with an address such as http://name:password@192.168.1.1/ are now also found when you open the page without the sign-in data."
+  },
+  "ferry_news_1_0_55_1_title": {
+    "message": "More protection against other sites",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_55_1_text": {
+    "message": "KeePassFerry checks more strictly which page a request comes from and what is saved to your entries. An existing passkey is only replaced by a click on \"Replace\".",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_55_2_title": {
+    "message": "Clear the clipboard",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_55_2_text": {
+    "message": "If you like, KeePassFerry clears copied passwords from the clipboard after 30 seconds to 5 minutes. You turn it on in the settings under \"Security\".",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_55_3_title": {
+    "message": "Read-only databases",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_55_3_text": {
+    "message": "When saving passkeys and two-factor keys, only entries that can be changed are offered. Filling in still works with all of them.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_54_1_title": {
+    "message": "Protection for embedded sign-ins",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_54_1_text": {
+    "message": "If a website embeds the sign-in form of another one, KeePassFerry no longer fills it in automatically. You choose the entry yourself; a notice names both websites.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_54_2_title": {
+    "message": "Restart KeePass",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_54_2_text": {
+    "message": "If KeePassFerry was updated in another Windows account, the popup tells you and restarts KeePass with one click. This applies from the next update on.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_54_3_title": {
+    "message": "More sign-in pages",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_54_3_text": {
+    "message": "ANTON and KiTaPLUS are filled in correctly. The list at the field can be used with the arrow keys and Enter again.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_53_1_title": {
+    "message": "A plugin that matches the extension",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_53_1_text": {
+    "message": "If the extension needs a newer plugin, it tells you here and downloads exactly the matching version. KeePass no longer reports plugin updates.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_53_2_title": {
+    "message": "Easier start",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_53_2_text": {
+    "message": "If the plugin is missing in KeePass, the button \"Install plugin\" takes you to the download and the instructions.",
     "description": "KeePassFerry"
   },
   "ferry_plugin_update_unsafe": {
@@ -2410,6 +2585,30 @@
     "message": "If KeePassFerry does not detect a setup by itself: right-click the QR code → KeePassFerry → \"Save QR code as two-factor key\".",
     "description": "KeePassFerry"
   },
+  "ferry_news_1_0_52_2_title": {
+    "message": "Unlock where you need it",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_52_2_text": {
+    "message": "If the database is locked while you save a two-factor key or a selection, the window shows an \"Unlock\" button. Notices no longer cover it.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_52_3_title": {
+    "message": "The old password stays out",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_52_3_text": {
+    "message": "KeePassFerry no longer fills fields on its own that a website marks as a new password. Previously the old password could end up there.",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_52_4_title": {
+    "message": "Plugin update with a setup wizard",
+    "description": "KeePassFerry"
+  },
+  "ferry_news_1_0_52_4_text": {
+    "message": "For future plugin updates, the setup opens visibly, guides you through the installation and asks before closing KeePass.",
+    "description": "KeePassFerry"
+  },
   "ferry_news_1_0_51_1_title": {
     "message": "Link fields to the entry",
     "description": "KeePassFerry"
@@ -2852,6 +3051,14 @@
   },
   "ferry_open_keepass_options_unavailable": {
     "message": "KeePass with the KeePassFerry plugin 1.0.17 or later must be running and the database unlocked.",
+    "description": "KeePassFerry"
+  },
+  "ferry_embedding_title": {
+    "message": "Embedded sign-in: $1",
+    "description": "KeePassFerry"
+  },
+  "ferry_embedding_text": {
+    "message": "This sign-in is displayed within the website $1. Only choose an entry if you trust $1.",
     "description": "KeePassFerry"
   }
 }

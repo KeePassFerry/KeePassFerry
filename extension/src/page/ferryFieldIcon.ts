@@ -27,6 +27,7 @@ export class FerryFieldIcon {
     private otherFields: MatchedField[];
     // Eingabefelder, für die ein passender Eintrag ein Zusatzfeld gespeichert hat (z. B. eine PIN)
     private storedExtras: Locator[] = [];
+    private siteElement: HTMLElement = null;
 
     // Gesperrt: Symbole bleiben stehen, ein Klick entsperrt (Windows Hello) statt die Auswahl zu öffnen
     private locked = false;
@@ -39,6 +40,7 @@ export class FerryFieldIcon {
         this.passwordFields = null;
         this.otherFields = null;
         this.storedExtras = [];
+        this.siteElement = null;
     }
 
     // Datenbank gesperrt: vorhandene Symbole auf "gesperrt" stellen und erkannte Anmeldefelder (Passwort,
@@ -115,6 +117,14 @@ export class FerryFieldIcon {
         return FerryFieldIcon.lockedIconPromises.get(glyph);
     }
 
+    public has(element: HTMLElement): boolean {
+        return this.icons.has(element);
+    }
+
+    public isDisplayed(element: HTMLElement): boolean {
+        return this.icons.isDisplayed(element);
+    }
+
     private onIconClick(element: HTMLElement) {
         if (this.locked) {
             this.myPort.postMessage({ requestUnlock: true } as AddonMessage);
@@ -131,12 +141,27 @@ export class FerryFieldIcon {
     ) {
         this.passwordFields = passwordFields;
         this.otherFields = otherFields;
+        this.siteElement = null;
         this.storedExtras = entries.flatMap(e => extraFields(e.fields)).map(f => f.locators[0]);
         // Einstellung "Symbole in Eingabefeldern" aus: Auswahl nur über das Popup
         if (configManager.current.ferryShowFieldIcons === false) return;
 
         if (entries.length > 1) {
             this.getLabelledIcon(entries.length > 9 ? "9+" : entries.length.toString());
+        } else {
+            this.iconWidth = 16;
+            this.afterImageLoaded(FerryFieldIcon.FERRY_ICON_32);
+        }
+    }
+
+    // Feld ohne Formular (siteFields.ts): Symbol mit Trefferzahl
+    public addFieldIconToElement(element: HTMLElement, entryCount: number) {
+        this.siteElement = element;
+        this.passwordFields = [];
+        this.otherFields = [];
+        if (configManager.current.ferryShowFieldIcons === false) return;
+        if (entryCount > 1) {
+            this.getLabelledIcon(entryCount > 9 ? "9+" : entryCount.toString());
         } else {
             this.iconWidth = 16;
             this.afterImageLoaded(FerryFieldIcon.FERRY_ICON_32);
@@ -173,8 +198,7 @@ export class FerryFieldIcon {
         return this.storedExtras.some(l => sameFieldTarget(field.field.locators[0], l));
     }
 
-    private addIcon(field: MatchedField, image: string) {
-        const element: HTMLElement = field.DOMelement;
+    private addIcon(element: HTMLElement, image: string) {
         this.locked = false;
         if (this.icons.has(element)) {
             this.icons.setImage(element, image, this.iconWidth);
@@ -204,19 +228,14 @@ export class FerryFieldIcon {
         const fieldSet1 = this.limitFields(this.passwordFields);
         const fieldSet2 = this.limitFields(this.otherFields);
         const extras = this.passwordFields.concat(this.otherFields).filter(f => this.hasStoredExtra(f));
+        if (this.siteElement?.isConnected) this.addIcon(this.siteElement, image);
         for (const field of new Set(fieldSet1.concat(fieldSet2, extras))) {
-            this.addIcon(field, image);
+            this.addIcon(field.DOMelement, image);
         }
     }
 
     private showMatchedLoginsPanel(element: HTMLElement) {
-        if (this.parentFrameId !== 0) {
-            this.myPort.postMessage({
-                action: Action.ShowMatchedLoginsPanel
-            } as AddonMessage);
-        } else {
-            this.createMatchedLoginsPanelNearNode(element);
-        }
+        this.createMatchedLoginsPanelNearNode(element);
     }
 
     // Schlüssel-Icon plus grüne Plakette mit der Anzahl passender Einträge daneben.

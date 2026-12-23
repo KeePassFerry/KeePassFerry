@@ -9,6 +9,7 @@ import { Port } from "../common/port";
 import { setup as i18nSetup } from "../common/i18n";
 import NonReactiveStore from "../store/NonReactiveStore";
 import { Mutation } from "../store/Mutation";
+import { embeddingNotice } from "./embeddingNotice";
 
 let frameState: FrameState;
 
@@ -60,6 +61,15 @@ async function start() {
                     document.getElementById("header"),
                     frameState.entries
                 );
+
+                // Fremd eingebettete Anmeldung: Hinweis über der Liste
+                if (frameState.embedding) {
+                    const notice = embeddingNotice(frameState.embedding);
+                    mainPanel.before(notice);
+                    // Höhe mit dem Hinweis: bisherige Höhe der Liste und der Hinweis samt Abstand
+                    const height = Math.ceil(window.innerHeight + notice.getBoundingClientRect().height + 8);
+                    Port.postMessage({ action: Action.ResizePanel, frameId: parentFrameId, panelHeight: height, panelListHeight: true } as AddonMessage);
+                }
 
                 // Focus the window (required in Firefox to get focus onto the new iframe)
                 // and then the first entry item (enables keyboard navigation). Combined,

@@ -75,7 +75,14 @@ namespace KeePassFerry
             "KEEPASSFERRY_FIND_WITHOUT_SECRETS",
 
             // KeePassFerry: öffnet KeeLiveSync noch Datenbanken (GetUnlockStatus, Signal ALL_DATABASES_OPENED)
-            "KEEPASSFERRY_UNLOCK_STATUS"
+            "KEEPASSFERRY_UNLOCK_STATUS",
+
+            // KeePassFerry: lädt beim Update genau die Version, die die Erweiterung nennt (StartPluginUpdate)
+            "KEEPASSFERRY_UPDATE_TO_VERSION",
+
+            // KeePassFerry: neue Version ist installiert, KeePass muss neu starten (GetRestartPendingVersion, RestartKeePass,
+            // Signal RESTART_PENDING)
+            "KEEPASSFERRY_RESTART"
         };
 
         // Zusätzlich die Produktversion des Plugins ("KEEPASSFERRY_VERSION_1.2.3"): Die Erweiterung erkennt daran ein
@@ -90,8 +97,10 @@ namespace KeePassFerry
                     Assembly.GetExecutingAssembly(), typeof(AssemblyInformationalVersionAttribute));
                 var list = new List<string>(featuresOffered);
                 if (version != null) list.Add("KEEPASSFERRY_VERSION_" + version.InformationalVersion);
-                // Vorabversionen eingestellt: nur die Erweiterung "KeePassFerry Prerelease" verbindet sich, die normale bleibt stumm
+                // Prerelease-Erweiterung gewählt: nur die Erweiterung "KeePassFerry Prerelease" verbindet sich, die normale bleibt stumm
                 if (FerryUpdater.Prerelease) list.Add(PrereleaseChannelFeature);
+                // Die Erweiterung ergänzt damit den Update-Hinweis
+                if (FerryUpdater.SmartAppControl) list.Add(FerryUpdater.SmartAppControlFeature);
                 return list.ToArray();
             }
         }

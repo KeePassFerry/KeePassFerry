@@ -12,16 +12,22 @@ export function pluginVersionFrom(features: string[]): string {
 // ältere Plugins bekommen stattdessen die Release-Seite zum Herunterladen des Setups
 export const BROWSER_UPDATE_PLUGIN_VERSION = "1.0.8";
 
-// Plugin ist auf Vorabversionen eingestellt (KeePass-Optionen: "Auch Vorabversionen anbieten")
+// Plugin lädt beim Update genau die genannte Version (StartPluginUpdate mit Version, ab 1.0.53); ältere suchen selbst in
+// version.txt bzw. version-prerelease.txt
+export const UPDATE_TO_VERSION_FEATURE = "KEEPASSFERRY_UPDATE_TO_VERSION";
+
+// In KeePass ist die Erweiterung "KeePassFerry Prerelease" gewählt (KeePass-Optionen, Reiter "Updates")
 export const PRERELEASE_CHANNEL_FEATURE = "KEEPASSFERRY_CHANNEL_PRERELEASE";
 
-// true, wenn KeePass auf den anderen Kanal eingestellt ist als diese Erweiterung (normale Erweiterung bei Vorabversionen
-// oder umgekehrt): dann übernimmt die andere, diese verbindet sich nicht
+// true, wenn in KeePass die andere Erweiterung gewählt ist (normale bzw. Prerelease): dann übernimmt die andere, diese verbindet sich nicht
 export function isOtherChannel(features: string[]): boolean {
     // Ohne Build-Schalter (Kanal-Code direkt in Node, z. B. Plugin-Tests): normale Erweiterung
     const prerelease = typeof __PRERELEASE__ !== "undefined" && __PRERELEASE__;
     return (features ?? []).includes(PRERELEASE_CHANNEL_FEATURE) !== prerelease;
 }
+
+// Smart App Control (Windows 11) ist eingeschaltet: Zusatz im Update-Hinweis
+export const SMART_APP_CONTROL_FEATURE = "KEEPASSFERRY_SMART_APP_CONTROL";
 
 // Plugin kann den Schutz eigener Felder umschalten
 export const FIELD_PROTECTION_FEATURE = "KEEPASSFERRY_FIELD_PROTECTION";
@@ -39,6 +45,8 @@ export const DIAG_FOLDER_FEATURE = "KEEPASSFERRY_DIAG_FOLDER";
 export const EXPIRY_FEATURE = "KEEPASSFERRY_EXPIRY";
 // Neuer Passkey-Eintrag in einer gewählten Gruppe (PasskeyCreateInGroup)
 export const PASSKEY_GROUP_FEATURE = "KEEPASSFERRY_PASSKEY_GROUP";
+// Ab dieser Plugin-Version nehmen die Passkey-Aufrufe userVerified an; ältere lehnen einen zusätzlichen Wert ab
+export const PASSKEY_USER_VERIFIED_PLUGIN_VERSION = "1.0.55";
 // Plugin meldet, ob KeeLiveSync noch Datenbanken öffnet (GetUnlockStatus, Signal 14)
 export const UNLOCK_STATUS_FEATURE = "KEEPASSFERRY_UNLOCK_STATUS";
 
@@ -59,10 +67,11 @@ export function pluginIsOutdated(features: string[]): boolean {
     return !pluginVersionAtLeast(features, MIN_PLUGIN_VERSION);
 }
 
-// Plugin-Version mit den neuesten Funktionen für diese Erweiterung. Nur erhöhen, wenn sich das Plugin im Release
+// Plugin-Version, die zu dieser Erweiterung gehört: Download für neue Nutzer und Ziel von "Jetzt aktualisieren".
+// Das Release v<Version> muss es auf GitHub geben. Nur erhöhen, wenn sich das Plugin im Release
 // geändert hat (nicht bei Releases, die nur die Erweiterung betreffen): ältere Plugins bekommen dann den Hinweis
 // "Neue Version für KeePass verfügbar" mit "Jetzt aktualisieren". Ohne Abfrage im Netz.
-export const RECOMMENDED_PLUGIN_VERSION = "1.0.51";
+export const RECOMMENDED_PLUGIN_VERSION = "1.0.57";
 
 // Name des Hinweises "Plugin älter als die Erweiterung" im Popup
 export const PLUGIN_UPDATE_NOTICE = "keepassferry-plugin-update";
@@ -70,6 +79,27 @@ export const PLUGIN_UPDATE_NOTICE = "keepassferry-plugin-update";
 // true, wenn das Plugin älter als RECOMMENDED_PLUGIN_VERSION ist (oder seine Version nicht meldet)
 export function pluginUpdateAvailable(features: string[]): boolean {
     return !pluginVersionAtLeast(features, RECOMMENDED_PLUGIN_VERSION);
+}
+
+// Plugin meldet, dass eine neuere Version schon installiert ist (z. B. in einem anderen Windows-Konto), und startet KeePass
+// auf Wunsch neu (GetRestartPendingVersion, RestartKeePass, Signal 15)
+export const RESTART_FEATURE = "KEEPASSFERRY_RESTART";
+
+// Name des Hinweises "KeePass neu starten" im Popup
+export const PLUGIN_RESTART_NOTICE = "keepassferry-plugin-restart";
+
+// Hinweis zum Plugin. installed: schon installierte neuere Version, die erst nach einem Neustart von KeePass läuft;
+// reicht sie dieser Erweiterung nicht, ist trotzdem ein Update nötig
+export function pluginNotice(features: string[], installed: string): "restart" | "update" | null {
+    const enough = !!installed && pluginVersionAtLeast(["KEEPASSFERRY_VERSION_" + installed], RECOMMENDED_PLUGIN_VERSION);
+    if (pluginUpdateAvailable(features) && !enough) return "update";
+    return installed ? "restart" : null;
+}
+
+// Parameter für StartPluginUpdate: die benötigte Version; Plugins bis 1.0.52 kennen den Parameter nicht und laden die
+// neueste freigegebene Version
+export function pluginUpdateParams(features: string[]): string[] {
+    return (features ?? []).includes(UPDATE_TO_VERSION_FEATURE) ? [RECOMMENDED_PLUGIN_VERSION] : [];
 }
 
 export class FeatureFlags {

@@ -13,15 +13,13 @@
             <div class="ferry-gen-body">
                 <v-select
                     v-model="selectedProfile" :items="items" :label="$i18n('password_profile')"
-                    variant="outlined" density="comfortable" color="primary"
-                    :hint="isSiteProfile ? '' : $i18n('password_profile_hint')" :persistent-hint="!isSiteProfile"
-                    :hide-details="isSiteProfile"
-                    @update:model-value="profileChanged">
+                    variant="outlined" density="comfortable" color="primary" hide-details
+                    @update:model-value="profilePicked">
                     <template v-if="isSiteProfile" #prepend-inner>
                         <tabler-world-check class="ferry-ico ferry-gen-site-ico" />
                     </template>
                 </v-select>
-                <!-- Regeln der Website (Apples Password Manager Resources), sonst lehnt sie das Passwort ab -->
+                <!-- Regeln der Website (Passwortfeld oder Apples Password Manager Resources) -->
                 <div v-if="isSiteProfile" class="ferry-gen-rules">
                     <div class="ferry-gen-chips">
                         <span v-for="c of ruleChips" :key="c" class="ferry-gen-chip">{{ c }}</span>
@@ -29,10 +27,9 @@
                     <p class="ferry-gen-note">{{ $i18n("ferry_generator_site_rules_hint") }}</p>
                 </div>
                 <div class="ferry-gen-pw" :class="{ hidden: !revealed }">
-                    <v-progress-linear v-if="loading" indeterminate color="primary" absolute location="top" />
                     <span class="ferry-gen-value">{{ renderedPassword || "—" }}</span>
                     <div class="ferry-gen-tools">
-                        <v-btn variant="text" icon size="small" :disabled="!selectedProfile || loading" @click="regenerate">
+                        <v-btn variant="text" icon size="small" :disabled="!selectedProfile" @click="regenerate">
                             <v-tooltip location="top" activator="parent">{{ $i18n("ferry_generator_again") }}</v-tooltip>
                             <tabler-refresh class="ferry-ico" />
                         </v-btn>
@@ -44,11 +41,35 @@
                             <tabler-eye v-else class="ferry-ico"/>
                         </v-btn>
                         <v-btn variant="text" icon size="small" :disabled="disabled" :color="copied ? 'success' : undefined" @click="copyOnly">
-                            <v-tooltip location="top" activator="parent">{{ $i18n("copy_value_to_clipboard") }}</v-tooltip>
+                            <v-tooltip location="top" activator="parent">{{ $i18n("copy_value_to_clipboard") }}<template v-if="clearNote()"><span class="ferry-tip-note">{{ clearNote() }}</span></template></v-tooltip>
                             <tabler-check v-if="copied" class="ferry-ico"/>
                             <tabler-copy v-else class="ferry-ico"/>
                         </v-btn>
                     </div>
+                </div>
+                <p v-if="isRecommended" class="ferry-gen-note">{{ recommendedHint }}</p>
+                <div v-else-if="isManual" class="ferry-gen-options">
+                    <p v-if="manualProblem" class="ferry-gen-note ferry-gen-warn">{{ manualProblem }}</p>
+                    <div class="ferry-gen-length">
+                        <span id="ferry-gen-length-label">{{ $i18n("ferry_generator_length") }}</span>
+                        <v-slider
+                            :model-value="manual.length" :min="lengthMin" :max="lengthMax" :step="1" color="primary"
+                            hide-details aria-labelledby="ferry-gen-length-label"
+                            @update:model-value="v => manualChanged({ length: v })" />
+                        <input
+                            class="ferry-gen-length-number" type="number" :min="lengthMin" :max="lengthMax" :value="manual.length"
+                            aria-labelledby="ferry-gen-length-label" @change="lengthTyped">
+                    </div>
+                    <v-checkbox
+                        v-for="c of charSets" :key="c.key" :model-value="manual.sets.includes(c.key)" :label="c.label"
+                        density="compact" color="primary" hide-details @update:model-value="v => setToggled(c.key, !!v)" />
+                    <v-checkbox
+                        :model-value="manual.noLookAlikes" :label="$i18n('ferry_generator_no_look_alikes')" density="compact"
+                        color="primary" hide-details @update:model-value="v => manualChanged({ noLookAlikes: !!v })" />
+                    <v-text-field
+                        :model-value="manual.exclude" :label="$i18n('ferry_generator_exclude')" variant="outlined" class="ferry-gen-exclude"
+                        density="compact" color="primary" hide-details maxlength="100" autocomplete="off" spellcheck="false"
+                        @update:model-value="v => manualChanged({ exclude: v ?? '' })" />
                 </div>
                 <template v-if="!standalone">
                     <p class="ferry-gen-note">{{ $i18n("password_will_be_set_on_field") }}</p>
@@ -75,48 +96,72 @@
 </template>
 
 <script lang="ts">
-import { Port } from "../../common/port";
-import { Action } from "../../common/Action";
-import { SaveState } from "../../common/SaveState";
-import useStore from "../../store";
-import { mapState } from "pinia";
-import { generatePassword, parsePasswordRules, passwordRulesForHost, summarizeRules } from "../../common/passwordRules";
+import { clipboardClearNote } from "../clipboardNote";
+import { generatePassword, parsePasswordRules, passwordRulesForHost, readPageFieldRules, summarizeRules } from "../../common/passwordRules";
+import {
+    ALL_SETS, MANUAL_DEFAULT, MAX_LENGTH, MIN_LENGTH, loadGeneratorSettings, manualPassword, poolSize, recommendedLength,
+    recommendedPassword, saveGeneratorSettings, validLength
+} from "../../common/passwordGenerator";
+import type { CharSetName, ManualProfile } from "../../common/passwordGenerator";
 import { $STRF } from "../../common/DollarPolyfills";
 
+// "site": Regeln der aktuellen Website, nur dort in der Liste
+type ProfileName = "site" | "recommended" | "manual";
+
+// Änderungen erst speichern, wenn kurz nichts mehr geändert wird
+const SAVE_DELAY_MS = 400;
+let saveTimer: number = null;
+
 export default {
-    props: ["field", "standalone", "topmost", "canInsert"],
+    props: ["standalone", "topmost", "canInsert"],
     emits: ["copy-to-clipboard", "dialog-closed", "insert"],
-    setup() {
-        const { updateGeneratedPassword } = useStore();
-        return { updateGeneratedPassword };
-    },
     data: () => ({
-        // Gruppe in KeePass, in der das erzeugte Passwort gesichert wird (null: keine Sicherung bzw. unbekannt)
-        selectedProfile: "",
+        selectedProfile: "" as ProfileName | "",
+        // Zuletzt gewählt; gilt überall, wo es keine Regeln der Website gibt
+        chosen: "recommended" as "recommended" | "manual",
         forceCopy: false,
         revealed: true,
-        loading: false,
         copied: false,
-        cachedGeneratedPassword: "",
+        password: "",
         // Passwortregel der aktuellen Website (Domain und Regeltext) oder null
         siteRule: null as { domain: string; text: string } | null,
-        siteRuleChecked: false,
-        siteUrl: null as string
+        // Höchstlänge am Passwortfeld der Seite (0: keine Angabe)
+        pageMaxLength: 0,
+        manual: { ...MANUAL_DEFAULT } as ManualProfile,
+        lengthMin: MIN_LENGTH,
+        lengthMax: MAX_LENGTH
     }),
     computed: {
-        ...mapState(useStore, ["PasswordProfiles", "saveState", "generatedPassword"]),
-        siteProfileName: function () {
-            return this.siteRule ? $STRF("ferry_generator_site_profile", [this.siteRule.domain]) : "";
+        isSiteProfile: function (): boolean {
+            return this.selectedProfile === "site";
         },
-        isSiteProfile: function () {
-            return !!this.siteRule && this.selectedProfile === this.siteProfileName;
+        isRecommended: function (): boolean {
+            return this.selectedProfile === "recommended";
         },
-        items: function () {
-            const profiles = this.PasswordProfiles.map(p => p.name);
-            return this.siteRule ? [this.siteProfileName, ...profiles] : profiles;
+        isManual: function (): boolean {
+            return this.selectedProfile === "manual";
+        },
+        recommendedHint: function (): string {
+            return $STRF("ferry_generator_recommended_hint", [String(recommendedLength(this.pageMaxLength))]);
+        },
+        charSets: function (): { key: CharSetName; label: string }[] {
+            return ALL_SETS.map(key => ({ key, label: this.$i18n("ferry_generator_set_" + key) }));
+        },
+        // Warum die Auswahl kein oder kein brauchbares Passwort ergibt
+        manualProblem: function (): string {
+            if (!poolSize(this.manual)) return this.$i18n("ferry_generator_no_chars");
+            if (this.pageMaxLength && this.manual.length > this.pageMaxLength) return $STRF("ferry_generator_too_long", [String(this.pageMaxLength)]);
+            return "";
+        },
+        items: function (): { title: string; value: ProfileName }[] {
+            const own: { title: string; value: ProfileName }[] = [
+                { title: this.$i18n("ferry_generator_recommended"), value: "recommended" },
+                { title: this.$i18n("ferry_generator_manual"), value: "manual" }
+            ];
+            return this.siteRule ? [{ title: $STRF("ferry_generator_site_profile", [this.siteRule.domain]), value: "site" }, ...own] : own;
         },
         ruleChips: function () {
-            if (!this.siteRule) return [];
+            if (!this.isSiteProfile) return [];
             const s = summarizeRules(parsePasswordRules(this.siteRule.text));
             const chips: string[] = [];
             if (s.minLength && s.maxLength) {
@@ -135,15 +180,13 @@ export default {
             return chips;
         },
         disabled: function () {
-            return !this.cachedGeneratedPassword;
+            return !this.password;
         },
         forceCopyHint: function () {
             return this.forceCopy ? this.$i18n("generatePassword_done_2") : "";
         },
         renderedPassword: function () {
-            return this.revealed
-                ? this.cachedGeneratedPassword
-                : "*".repeat(this.cachedGeneratedPassword.length);
+            return this.revealed ? this.password : "*".repeat(this.password.length);
         },
         okButtonText: function () {
             if (this.standalone) {
@@ -161,58 +204,76 @@ export default {
             return this.topmost ? "false" : "dialog-transition";
         }
     },
-    watch: {
-        // Profile kommen evtl. erst nach dem Öffnen an
-        PasswordProfiles: function () {
-            this.selectDefaultProfile();
-        }
-    },
     mounted: async function () {
-        await this.loadSiteRule();
-        this.selectDefaultProfile();
+        const [settings] = await Promise.all([loadGeneratorSettings(), this.loadSiteRule()]);
+        this.manual = settings.manual;
+        this.chosen = settings.profile;
+        // Website mit bekannten Passwortregeln: passendes Profil vorauswählen
+        this.selectedProfile = this.siteRule ? "site" : this.chosen;
+        this.regenerate();
+    },
+    beforeUnmount: function () {
+        this.saveSettings();
     },
     methods: {
-        // Zuletzt benutztes Profil (sonst das erste) wählen und gleich ein Passwort erzeugen
-        selectDefaultProfile: function () {
-            if (this.selectedProfile || !this.siteRuleChecked) return;
-            // Website mit bekannten Passwortregeln: passendes Profil vorauswählen
-            if (this.siteRule) {
-                this.selectedProfile = this.siteProfileName;
-                this.profileChanged(this.selectedProfile);
-                return;
-            }
-            if (!this.items.length) return;
-            let last = "";
-            try {
-                last = localStorage.getItem("ferryPasswordProfile") ?? "";
-            } catch (e) {
-                last = "";
-            }
-            this.selectedProfile = this.items.includes(last) ? last : this.items[0];
-            this.profileChanged(this.selectedProfile);
+        clearNote: function (): string {
+            return clipboardClearNote();
+        },
+        // Ausstehende Änderung speichern; eine leere Auswahl bleibt ungespeichert
+        saveSettings: function () {
+            if (saveTimer === null) return;
+            window.clearTimeout(saveTimer);
+            saveTimer = null;
+            if (poolSize(this.manual)) saveGeneratorSettings({ profile: this.chosen, manual: this.manual });
+        },
+        saveSoon: function () {
+            if (saveTimer !== null) window.clearTimeout(saveTimer);
+            saveTimer = window.setTimeout(() => this.saveSettings(), SAVE_DELAY_MS);
         },
         regenerate: function () {
-            if (this.selectedProfile) this.profileChanged(this.selectedProfile);
+            try {
+                if (this.isSiteProfile) this.password = generatePassword(parsePasswordRules(this.siteRule.text));
+                else if (this.isManual) this.password = manualPassword(this.manual);
+                else this.password = recommendedPassword(this.pageMaxLength);
+            } catch (e) {
+                this.password = "";
+            }
+        },
+        setToggled: function (key: CharSetName, on: boolean) {
+            this.manualChanged({ sets: ALL_SETS.filter(k => (k === key ? on : this.manual.sets.includes(k))) });
+        },
+        manualChanged: function (change: Partial<ManualProfile>) {
+            this.manual = { ...this.manual, ...change };
+            this.saveSoon();
+            this.regenerate();
+        },
+        lengthTyped: function (e: Event) {
+            const input = e.target as HTMLInputElement;
+            this.manualChanged({ length: validLength(input.value) });
+            input.value = String(this.manual.length);
         },
         copyOnly: function () {
-            if (!this.cachedGeneratedPassword) return;
-            this.$emit("copy-to-clipboard", { value: this.cachedGeneratedPassword });
+            if (!this.password) return;
+            this.$emit("copy-to-clipboard", { value: this.password });
             this.copied = true;
             setTimeout(() => (this.copied = false), 1500);
         },
         ok: async function () {
+            this.saveSettings();
             if (this.standalone || this.forceCopy) {
-                this.$emit("copy-to-clipboard", { value: this.cachedGeneratedPassword });
+                this.$emit("copy-to-clipboard", { value: this.password });
             }
-            this.$emit("dialog-closed", { value: this.cachedGeneratedPassword });
+            this.$emit("dialog-closed", { value: this.password });
         },
         // In das Feld eintragen, in das rechts geklickt wurde (mit "Auch kopieren" zusätzlich in die Zwischenablage)
         insert: function () {
-            if (!this.cachedGeneratedPassword) return;
-            if (this.forceCopy) this.$emit("copy-to-clipboard", { value: this.cachedGeneratedPassword });
-            this.$emit("insert", { value: this.cachedGeneratedPassword });
+            if (!this.password) return;
+            this.saveSettings();
+            if (this.forceCopy) this.$emit("copy-to-clipboard", { value: this.password });
+            this.$emit("insert", { value: this.password });
         },
         cancel: function () {
+            this.saveSettings();
             this.$emit("dialog-closed");
         },
         // Regel für die Website im aktiven Tab (Popup und Panel auf der Seite gehören zu diesem Tab)
@@ -221,44 +282,27 @@ export default {
                 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
                 const url = tab?.url ? new URL(tab.url) : null;
                 if (url && (url.protocol === "https:" || url.protocol === "http:")) {
-                    this.siteRule = passwordRulesForHost(url.hostname);
-                    this.siteUrl = url.href;
+                    const page = await chrome.scripting
+                        .executeScript({ target: { tabId: tab.id }, func: readPageFieldRules })
+                        .then(r => r?.[0]?.result)
+                        .catch(() => null);
+                    this.pageMaxLength = page?.maxLength ?? 0;
+                    // Angabe der Website am Passwortfeld ist aktueller als die gesammelte Liste
+                    const own = page?.text ? parsePasswordRules(page.text) : null;
+                    const usable = !!own && (own.required.length > 0 || own.minLength > 0 || own.maxLength >= 6);
+                    this.siteRule = usable ? { domain: url.hostname, text: page.text } : passwordRulesForHost(url.hostname);
                 }
             } catch (e) {
                 this.siteRule = null;
             }
-            this.siteRuleChecked = true;
         },
-        profileChanged: function (item: string) {
-            if (this.siteRule && item === this.siteProfileName) {
-                // Lokal erzeugt; das Profil der Website wird nicht als "zuletzt benutzt" gemerkt
-                try {
-                    this.cachedGeneratedPassword = generatePassword(parsePasswordRules(this.siteRule.text));
-                } catch (e) {
-                    this.cachedGeneratedPassword = "";
-                }
-                this.loading = false;
-                return;
+        // Auswahl des Nutzers merken; das Profil der Website gilt nur hier
+        profilePicked: function (profile: ProfileName) {
+            if (profile !== "site") {
+                this.chosen = profile;
+                this.saveSoon();
             }
-            try {
-                localStorage.setItem("ferryPasswordProfile", item);
-            } catch (e) {
-                // ohne Merken
-            }
-            this.loading = true;
-            const unwatch = this.$watch(
-                "generatedPassword",
-                newValue => {
-                    unwatch();
-                    this.cachedGeneratedPassword = newValue ?? "";
-                    this.loading = false;
-                }
-            );
-            Port.postMessage({
-                action: Action.GeneratePassword,
-                passwordProfile: item,
-                url: (this.saveState as SaveState)?.newEntry?.URLs?.[0]
-            });
+            this.regenerate();
         }
     }
 };
@@ -329,6 +373,35 @@ export default {
 }
 .ferry-gen-rules .ferry-gen-note {
     margin-top: 6px;
+}
+.ferry-gen-options {
+    margin-top: 16px;
+}
+.ferry-gen-length {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+}
+.ferry-gen-length-number {
+    width: 64px;
+    padding: 5px 8px;
+    border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+    border-radius: 8px;
+    background: rgb(var(--v-theme-surface));
+    color: inherit;
+    font: inherit;
+}
+.ferry-gen-options .v-selection-control {
+    min-height: 30px;
+}
+.ferry-gen-exclude {
+    margin-top: 10px;
+}
+.ferry-gen-options .ferry-gen-warn {
+    margin-top: 0;
+    opacity: 1;
+    color: rgb(var(--v-theme-error));
 }
 .ferry-gen-note {
     font-size: 12.5px;

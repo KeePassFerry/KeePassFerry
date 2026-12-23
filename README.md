@@ -101,6 +101,7 @@ Browser extension ──native messaging──▶ KeePassFerryHost.exe ──nam
 ## Requirements
 
 - Windows 10/11, KeePass Password Safe 2.48 or newer (tested with 2.61.1), .NET Framework 4.8
+- Smart App Control (Windows 11) may block KeePassFerry and other plugins, as they are not commercially signed.
 - Microsoft Edge, Google Chrome or Firefox 128 or newer. Vivaldi and Opera also work with the Chrome Web Store version
   (tested with Vivaldi 8.3 and Opera 141); other Chromium browsers are not tested yet.
 
@@ -111,7 +112,7 @@ Browser extension ──native messaging──▶ KeePassFerryHost.exe ──nam
    needed and installs the plugin. To remove it, delete the folder `Plugins\KeePassFerry` while KeePass is closed.
    Alternatively extract the folder `KeePassFerry` from `KeePassFerry-Plugin-<version>.zip` into the `Plugins`
    folder of KeePass while KeePass is closed.
-2. Start KeePass and open your database. KeePass reports new plugin versions through its own update check.
+2. Start KeePass and open your database. If the extension needs a newer plugin later, its popup offers the update.
 3. Install the browser extension from
    [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ghkhbdnhojpeibdjdlgojfdjhedapmhg), the
    [Chrome Web Store](https://chromewebstore.google.com/detail/fhciciajogahdkbmeliechblahlhpmga) or
@@ -120,6 +121,12 @@ Browser extension ──native messaging──▶ KeePassFerryHost.exe ──nam
    a name if you like and click **Connect** in KeePass only if both codes match.
 
 KeePassFerry does not need Kee or KeePassRPC and can be installed alongside them.
+
+### Release or prerelease
+
+These steps install the **release**, the right choice for everyday use. If you want to try new versions a few days
+earlier, use the **prerelease**: install the extension "KeePassFerry Prerelease" (Edge or Chrome) in addition and select it
+in KeePass. [TESTING.md](TESTING.md) explains this step by step, including the way back.
 
 > **Tip for Microsoft Edge:** New versions usually reach the Chrome Web Store sooner than Edge Add-ons, and the Chrome
 > version also runs in Edge. On `edge://extensions`, turn on *Allow extensions from other stores*, install KeePassFerry
@@ -146,10 +153,9 @@ Releases are built by GitHub Actions when a tag `v*` is pushed (see `.github/wor
 
 For testing a release build of the extension: extract `KeePassFerry-Extension-<version>.zip`, open `edge://extensions`,
 enable developer mode and choose "Load unpacked". The unpacked extension has its own ID, which the plugin blocks by
-default: allow it in KeePass under Tools → KeePassFerry → Options … → Addresses and browsers → "Allow the test version
-of the extension". For everyday use, install the extension from the store.
-
-To try a fix before the next release, see [`TESTING.md`](TESTING.md) (test builds of `main`).
+default. To allow it, close KeePass and add `<Item><Key>KeePassFerry.AllowDevExtension</Key><Value>true</Value></Item>`
+to the `<Custom>` section of `KeePass.config.xml`. For everyday use, install the extension from the store; for trying out
+new versions, use "KeePassFerry Prerelease" (see [TESTING.md](TESTING.md)).
 
 For manual testing without real accounts, `testsite/` contains a local test website (login, password change,
 multi-step login, two-factor setup and codes): `node testsite/server.mjs`, then open `http://127.0.0.1:8080/`
@@ -161,8 +167,7 @@ see [`tests/README.md`](tests/README.md) for what they cover and what is still t
 ## Privacy
 
 KeePassFerry has no servers, no telemetry and no tracking. It does not transfer any information to other networked
-systems unless the user starts it: KeePass's own update check, if enabled in KeePass, reads `version.txt` from
-GitHub, and updates are downloaded from GitHub only when the user starts them. The optional check for leaked
+systems unless the user starts it: updates are downloaded from GitHub only when the user starts them. The optional check for leaked
 passwords (off by default) sends only the first 5 characters of a SHA-1 checksum per password to "Have I Been Pwned".
 See [PRIVACY.md](PRIVACY.md).
 
@@ -271,6 +276,7 @@ Browser-Erweiterung ──Native Messaging──▶ KeePassFerryHost.exe ──N
 ### Voraussetzungen
 
 - Windows 10/11, KeePass Password Safe 2.48 oder neuer (getestet mit 2.61.1), .NET Framework 4.8
+- Smart App Control (Windows 11) kann KeePassFerry und andere Plugins blockieren, da sie nicht kommerziell signiert sind.
 - Microsoft Edge, Google Chrome oder Firefox ab Version 128. Vivaldi und Opera funktionieren mit der Version aus dem
   Chrome Web Store ebenfalls (getestet mit Vivaldi 8.3 und Opera 141); andere Chromium-Browser sind noch nicht getestet.
 
@@ -281,7 +287,7 @@ Browser-Erweiterung ──Native Messaging──▶ KeePassFerryHost.exe ──N
    Version), schließt KeePass bei Bedarf und installiert das Plugin. Entfernen kannst du es, indem du bei
    geschlossenem KeePass den Ordner `Plugins\KeePassFerry` löschst. Alternativ entpackst du bei geschlossenem KeePass
    den Ordner `KeePassFerry` aus `KeePassFerry-Plugin-<Version>.zip` in den Ordner `Plugins` von KeePass.
-2. KeePass starten und die Datenbank öffnen. Neue Plugin-Versionen meldet KeePass über seine eigene Update-Prüfung.
+2. KeePass starten und die Datenbank öffnen. Braucht die Erweiterung später ein neueres Plugin, bietet ihr Popup das Update an.
 3. Die Erweiterung aus [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ghkhbdnhojpeibdjdlgojfdjhedapmhg),
    dem [Chrome Web Store](https://chromewebstore.google.com/detail/fhciciajogahdkbmeliechblahlhpmga) oder
    [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/keepassferry/) installieren.
@@ -289,6 +295,13 @@ Browser-Erweiterung ──Native Messaging──▶ KeePassFerryHost.exe ──N
    Namen und klicke in KeePass nur dann auf **Verbinden**, wenn beide Codes übereinstimmen.
 
 KeePassFerry braucht weder Kee noch KeePassRPC und kann daneben installiert sein.
+
+#### Release oder Vorabversion
+
+Diese Schritte installieren das **Release**, die richtige Wahl für den Alltag. Möchtest du neue Versionen ein paar Tage
+früher ausprobieren, nimm die **Vorabversion**: Du installierst zusätzlich die Erweiterung „KeePassFerry Prerelease“ (Edge
+oder Chrome) und wählst sie in KeePass aus. Die [Anleitung](TESTING.md#deutsch) erklärt das Schritt für Schritt, auch den
+Weg zurück.
 
 > **Tipp für Microsoft Edge:** Neue Versionen erscheinen im Chrome Web Store meist früher als bei Edge Add-ons, und die
 > Chrome-Version läuft auch in Edge. Schalte unter `edge://extensions` *Erweiterungen aus anderen Stores zulassen* ein,
@@ -306,8 +319,7 @@ KeePassFerry braucht weder Kee noch KeePassRPC und kann daneben installiert sein
 ### Datenschutz
 
 KeePassFerry hat keine eigenen Server, keine Telemetrie und kein Tracking. Daten gehen nur nach außen, wenn du es
-auslöst: Die Update-Prüfung von KeePass liest, falls in KeePass eingeschaltet, `version.txt` von GitHub, und Updates
-werden nur auf deinen Wunsch von GitHub geladen. Die freiwillige Datenleck-Prüfung (standardmäßig aus) sendet je Passwort
+auslöst: Updates werden nur auf deinen Wunsch von GitHub geladen. Die freiwillige Datenleck-Prüfung (standardmäßig aus) sendet je Passwort
 nur die ersten 5 Zeichen einer SHA-1-Prüfsumme an „Have I Been Pwned“. Mehr dazu in [PRIVACY.md](PRIVACY.md).
 
 ### Vertrauenswürdige Releases

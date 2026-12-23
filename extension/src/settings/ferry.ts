@@ -21,6 +21,7 @@ type Status = {
     databases: string[];
     pluginVersion?: string;
     pluginOutdated?: boolean;
+    restartNeeded?: boolean;
     optionsDialog?: boolean;
     diagFolder?: boolean;
 };
@@ -81,18 +82,40 @@ async function setupTheme() {
 
 // "Aus Zwischenablage einfügen" im Popup: optionale Berechtigung clipboardRead hier erteilen oder entziehen.
 // Im Popup selbst würde die Abfrage das Popup schließen; dieser Tab bleibt offen.
+// "Zwischenablage leeren" braucht dieselbe Berechtigung: ohne sie steht die Auswahl auf "Nie".
 async function setupClipboardPermission() {
     const input = document.getElementById("ferryClipboardRead") as HTMLInputElement;
-    if (!input) return;
+    const clear = document.getElementById("ferryClearClipboardSeconds") as HTMLSelectElement;
     const perm = { permissions: ["clipboardRead"] } as chrome.permissions.Permissions;
-    input.checked = await chrome.permissions.contains(perm);
-    input.addEventListener("change", async () => {
+    const granted = await chrome.permissions.contains(perm).catch(() => false);
+    await configManager.load();
+    const saveClear = (seconds: number) => {
+        if (clear) clear.value = String(seconds);
+        configManager.setASAP({ ferryClearClipboardSeconds: seconds });
+    };
+    if (input) input.checked = granted;
+    if (clear) {
+        const stored = Number(configManager.current.ferryClearClipboardSeconds) || 0;
+        clear.value = granted ? String(stored) : "0";
+        if (!granted && stored > 0) saveClear(0);
+        clear.addEventListener("change", async () => {
+            const seconds = Number(clear.value) || 0;
+            if (seconds > 0) {
+                const ok = await chrome.permissions.request(perm).catch(() => false);
+                if (input) input.checked = ok;
+                if (!ok) return saveClear(0);
+            }
+            saveClear(seconds);
+        });
+    }
+    input?.addEventListener("change", async () => {
         try {
             if (input.checked) input.checked = await chrome.permissions.request(perm);
             else await chrome.permissions.remove(perm);
         } catch (e) {
             input.checked = await chrome.permissions.contains(perm);
         }
+        if (!input.checked) saveClear(0);
     });
 }
 
@@ -160,6 +183,10 @@ async function refreshStatus() {
         tone = "warn";
         t = $STR("ferry_plugin_update_title");
         d = $STR("ferry_plugin_update_message");
+    } else if (s.connected && s.restartNeeded) {
+        tone = "warn";
+        t = $STR("ferry_plugin_restart_title");
+        d = restartProblem || $STR("ferry_plugin_restart_message");
     } else if (s.connected && s.databases.length > 0) {
         tone = "ok";
         t = $STR("ferry_status_connected");
@@ -198,6 +225,8 @@ async function refreshStatus() {
     if (diagFolderRow) diagFolderRow.hidden = !s?.diagFolder;
     const update = document.getElementById("ferryPluginUpdate");
     if (update) update.hidden = !(s?.connected && s?.pluginOutdated);
+    const restart = document.getElementById("ferryKeePassRestart");
+    if (restart) restart.hidden = !(s?.connected && s?.restartNeeded);
     dot.className = "status-dot " + tone;
     title.textContent = t;
     detail.textContent = d;
@@ -217,6 +246,23 @@ function setupPluginUpdate() {
         // Abgebrochen oder fehlgeschlagen: gleich wieder klickbar; sonst läuft das Setup und KeePass startet neu
         if (result !== "started") done();
         else setTimeout(done, 60000);
+    });
+}
+
+// "KeePass neu starten" neben dem Hinweis, dass das neue Plugin schon installiert ist (wie im Popup)
+let restartProblem = "";
+function setupKeePassRestart() {
+    const button = document.getElementById("ferryKeePassRestart") as HTMLButtonElement;
+    button?.addEventListener("click", async () => {
+        button.disabled = true;
+        button.classList.add("busy");
+        const result = await chrome.runtime.sendMessage({ keepassferry: "restartKeePass" }).catch(() => null);
+        restartProblem = result === "started" ? "" : $STR(result === "busy" ? "ferry_plugin_restart_busy" : "ferry_plugin_restart_failed");
+        setTimeout(() => {
+            button.disabled = false;
+            button.classList.remove("busy");
+        }, result === "started" ? 15000 : 0);
+        refreshStatus();
     });
 }
 
@@ -277,6 +323,7 @@ setupTheme();
 setupClipboardPermission();
 setupResetPairing();
 setupPluginUpdate();
+setupKeePassRestart();
 setupNav();
 // Version neben dem Namen (Issue #38)
 const versionLabel = document.getElementById("ferryVersion");

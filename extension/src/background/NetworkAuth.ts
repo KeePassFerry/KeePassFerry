@@ -22,6 +22,42 @@ export function isPageRequest(details: any): boolean {
     }
 }
 
+// Wer die Anmeldung verlangt: die Website oder der eingestellte Proxy (challenger); null, wenn der Proxy unbekannt ist
+export function challengeUrl(details: any): URL | null {
+    try {
+        if (!details.isProxy) return new URL(details.url);
+        const { host, port } = details.challenger;
+        if (!host) return null;
+        return new URL("http://" + (host.includes(":") && !host.startsWith("[") ? "[" + host + "]" : host) + ":" + port + "/");
+    } catch (e) {
+        return null;
+    }
+}
+
+function hasAddress(entry: Entry | undefined, matches: (address: URL) => boolean): boolean {
+    return (entry?.URLs ?? []).some(address => {
+        try {
+            return matches(new URL(address.includes("://") ? address : "http://" + address));
+        } catch (e) {
+            return false;
+        }
+    });
+}
+
+// Ohne Rückfrage anmelden (Option): nur für die aufgerufene Seite selbst oder mit einem Eintrag für genau den
+// eingestellten Proxy. Über http zusätzlich nur mit einer Adresse im Eintrag für genau diesen Server (Port egal), die nicht
+// https verlangt. Verlangt ein eingebetteter Inhalt eines fremden Servers eine Anmeldung, erscheint das Fenster
+// (wie Kee 4.2, networkAuthTrust.ts)
+export function mayAnswerWithoutAsking(details: any, entry?: Entry): boolean {
+    const server = challengeUrl(details);
+    if (!server) return false;
+    if (details.isProxy) return hasAddress(entry, address => address.host === server.host);
+    if (!isPageRequest(details)) return false;
+    return (
+        server.protocol !== "http:" || hasAddress(entry, address => address.protocol !== "https:" && address.hostname === server.hostname)
+    );
+}
+
 // Eigene Eingabe nur bei Basic und Digest; NTLM/Kerberos (Windows-Anmeldung im Firmennetz) bleiben beim Browser
 export function isPasswordScheme(details: any): boolean {
     const scheme = String(details.scheme ?? "").toLowerCase();
@@ -90,7 +126,8 @@ export class NetworkAuth {
         }
 
         FerryLog.info("Finding credentials for request ID: " + requestDetails.requestId);
-        const url = new URL(requestDetails.url);
+        const url = challengeUrl(requestDetails);
+        if (!url) return PASS_ON;
         url.hostname = punycode.toUnicode(url.hostname);
 
         let matchedEntries: Entry[] = [];
@@ -112,6 +149,7 @@ export class NetworkAuth {
         if (
             matchedEntries.length === 1 &&
             configManager.current.autoSubmitNetworkAuthWithSingleMatch &&
+            mayAnswerWithoutAsking(requestDetails, matchedEntries[0]) &&
             !retry
         ) {
             const entry = matchedEntries[0];

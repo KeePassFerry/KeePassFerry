@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { hostProblem, offlineTexts } from "../common/hostProblem";
+import { hostProblem, offlineTexts, pluginMissing } from "../common/hostProblem";
 
 describe("hostProblem", () => {
     it("tells a blocked extension ID from a missing host", () => {
         expect(hostProblem("Access to the specified native messaging host is forbidden.")).toBe("forbidden");
         expect(hostProblem("Specified native messaging host not found.")).toBe("missing");
+    });
+
+    it("recognises the missing host in Firefox and offers the installation", () => {
+        const firefox = "No such native application keepassferry";
+        expect(hostProblem(firefox)).toBe("missing");
+        expect(pluginMissing(firefox)).toBe(true);
+        expect(pluginMissing(firefox, true)).toBe(false);
+        expect(pluginMissing("Native host has exited.")).toBe(false);
+        expect(pluginMissing(null)).toBe(false);
     });
 
     it("treats everything else as KeePass not running", () => {

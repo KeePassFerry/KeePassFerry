@@ -30,7 +30,7 @@
             <button type="button" class="ferry-ib" :class="{ ok: copied === f.name }" :aria-label="$i18n('copy_value_to_clipboard')" @click="copyField(f)">
                 <tabler-check v-if="copied === f.name" class="ferry-ico" />
                 <tabler-copy v-else class="ferry-ico" />
-                <v-tooltip location="start" activator="parent">{{ $i18n("copy_value_to_clipboard") }}</v-tooltip>
+                <v-tooltip location="start" activator="parent">{{ $i18n("copy_value_to_clipboard") }}<template v-if="f.isProtected && clearNote()"><span class="ferry-tip-note">{{ clearNote() }}</span></template></v-tooltip>
             </button>
         </div>
         <div v-for="a of attachments" :key="'a:' + a.name" class="ferry-row ferry-extra-row">
@@ -53,7 +53,8 @@
 import ExtraPreview from "./ExtraPreview.vue";
 import { mapState } from "pinia";
 import useStore from "../../store";
-import { copyStringToClipboard } from "../../common/copyStringToClipboard";
+import { clipboardClearNote } from "../../common/clipboardNote";
+import { copySecretToClipboard, copyStringToClipboard } from "../../common/copyStringToClipboard";
 import {
     canOpenExternally, formatSize, isImageName, loadAttachment, loadFieldValue, openAttachmentExternally, saveBlob
 } from "../extras";
@@ -95,6 +96,9 @@ export default {
         this.load();
     },
     methods: {
+        clearNote: function (): string {
+            return clipboardClearNote();
+        },
         load: async function () {
             try {
                 const r = await chrome.runtime.sendMessage({ keepassferry: "getEntryExtras", uuid: this.uuid, dbFileName: this.dbFileName });
@@ -112,8 +116,8 @@ export default {
         isImage: isImageName,
         canOpenExternally,
         size: formatSize,
-        copy: async function (key: string, value: string) {
-            await copyStringToClipboard(value);
+        copy: async function (key: string, value: string, secret = false) {
+            await (secret ? copySecretToClipboard(value) : copyStringToClipboard(value));
             this.copied = key;
             setTimeout(() => (this.copied = null), 1500);
         },
@@ -133,7 +137,7 @@ export default {
                 this.error = this.$i18n("ferry_extras_load_failed");
                 return;
             }
-            await this.copy(f.name, value);
+            await this.copy(f.name, value, f.isProtected);
         },
         // Das Plugin öffnet eine temporäre Kopie und löscht sie selbst wieder
         openExternal: async function (name: string) {

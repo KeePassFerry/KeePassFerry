@@ -66,7 +66,6 @@ export class Config {
     notifyWhenLateDiscovery: boolean;
     notifyWhenLoggedOut: boolean;
     overWriteFieldsAutomatically: boolean; // deprecated
-    rememberMRUGroup: boolean;
     saveFavicons: boolean;
     searchAllOpenDBs: boolean;
     siteConfig: SiteConfigIndex;
@@ -91,6 +90,8 @@ export class Config {
     ferryDiagnostics: boolean;
     // KeePassFerry-Funktionen (Einstellungen > KeePassFerry)
     ferryAutoFillOtp: boolean;
+    // Kopierte Passwörter und geschützte Werte nach so vielen Sekunden aus der Zwischenablage löschen (0 = nie)
+    ferryClearClipboardSeconds: number;
     ferryDetectOtpSetup: boolean;
     ferryPasskeys: boolean;
     ferryShowFieldIcons: boolean;

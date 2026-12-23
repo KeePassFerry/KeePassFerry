@@ -10,6 +10,7 @@
                 <path d="M20 108 q 8.8 -7 17.6 0 t 17.6 0 t 17.6 0 t 17.6 0 t 17.6 0" fill="none" stroke="#7dd3fc" stroke-width="6" stroke-linecap="round" />
             </svg>
                 <SearchInput />
+                <span v-if="isPrerelease" class="ferry-prerelease">Prerelease</span>
             </header>
 
             <main class="ferry-body">
@@ -68,19 +69,17 @@ v-if="news && !newLeaks.length && !otpPending && !showSaveRecovery" class="ferry
                     </button>
                 </div>
 
-                <div v-if="showEmptyState" class="ferry-empty">
-                    <svg :class="connected ? '' : 'ferry-empty-off'" viewBox="0 0 128 128" width="64" height="64" aria-hidden="true">
-                <rect x="4" y="4" width="120" height="120" rx="28" fill="#15497f" />
-                <circle cx="42" cy="47" r="15" fill="none" stroke="#fff" stroke-width="9" />
-                <path d="M57 47 H100 M88 47 V60 M99 47 V57" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="M18 72 H110 L97 94 Q95 97 91 97 H37 Q33 97 31 94 Z" fill="#22c55e" />
-                <path d="M20 108 q 8.8 -7 17.6 0 t 17.6 0 t 17.6 0 t 17.6 0 t 17.6 0" fill="none" stroke="#7dd3fc" stroke-width="6" stroke-linecap="round" />
-            </svg>
-                    <div class="ferry-empty-title">{{ $i18n(emptyState[0]) }}</div>
-                    <div class="ferry-empty-text">{{ $i18n(emptyState[1], emptyState[2]) }}</div>
+                <div v-if="shownNotifications.length" id="notifications">
+                    <Notification v-for="n of shownNotifications" :key="n.id" :notification="n" :offline="!connected && !channelOpen" />
+                </div>
+                <EmptyState v-if="showEmptyState" :connected="connected" :title="$i18n(emptyState[0])" :text="$i18n(emptyState[1], emptyState[2])">
                     <v-btn v-if="!connected && pairingStopped" color="primary" variant="flat" class="mt-5" @click="retryPairing">
                         <template #prepend><tabler-refresh class="ferry-ico" /></template>
                         {{ $i18n("ferry_pairing_retry") }}
+                    </v-btn>
+                    <v-btn v-if="showInstallPlugin" color="primary" variant="flat" class="mt-5" @click="openWelcomePage">
+                        <template #prepend><tabler-download class="ferry-ico" /></template>
+                        {{ $i18n("ferry_popup_install_plugin") }}
                     </v-btn>
                     <v-btn v-if="showStartKeePass" color="primary" variant="flat" class="mt-5" @click="startKeePass">
                         <template #prepend><tabler-app-window class="ferry-ico" /></template>
@@ -94,9 +93,13 @@ v-if="news && !newLeaks.length && !otpPending && !showSaveRecovery" class="ferry
                         <template #prepend><tabler-lock-open class="ferry-ico" /></template>
                         {{ $i18n("ferry_popup_unlock") }}
                     </v-btn>
-                </div>
-                <div v-if="showNotifications" id="notifications">
-                    <Notification v-for="n of notifications" :key="n.id" :notification="n" />
+                </EmptyState>
+                <div v-if="cachedEmbedding && cachedMatchedEntries?.length && showSearchPanel" class="ferry-note warn ferry-embedding-note">
+                    <tabler-alert-triangle class="ferry-ico" />
+                    <span class="ferry-note-text">
+                        <strong>{{ $i18n("ferry_embedding_title", [embeddingSite]) }}</strong><br>
+                        {{ $i18n("ferry_embedding_text", [embeddingTop]) }}
+                    </span>
                 </div>
                 <SearchResults
                     v-show="showSearchPanel"
@@ -106,8 +109,7 @@ v-if="news && !newLeaks.length && !otpPending && !showSaveRecovery" class="ferry
 v-if="showSaveStart && !showSaveWhere" @save-where-clicked="saveWhere"
                     @cancel-clicked="saveCanceled" @saved-additions-only="onEditorSaved" />
                 <SaveWhere
-v-if="showSaveWhere" :display-reason="displayWhereReason"
-                    :preferred-group-uuid="preferredGroupUuid" @back="showSaveWhere = false" />
+v-if="showSaveWhere" :preferred-group-uuid="preferredGroupUuid" @back="showSaveWhere = false" />
             </main>
 
             <footer v-show="!showSaveStart && !showSaveWhere" class="ferry-foot">
@@ -157,7 +159,7 @@ v-show="showSearchPanel && !showSaveRecovery" type="button" class="ferry-ib"
                     <v-tooltip location="top" activator="parent">{{ $i18n("create_new_entry") }}</v-tooltip>
                 </button>
                 <button
-v-show="showSearchPanel" type="button" class="ferry-ib"
+v-show="!showSaveStart" type="button" class="ferry-ib"
                     :aria-label="$i18n('Menu_Button_copyNewPasswordToClipboard_label')" @click="showPasswordGenerator = true">
                     <tabler-wand class="ferry-ico" />
                     <v-tooltip location="top" activator="parent">{{ $i18n("Menu_Button_copyNewPasswordToClipboard_label") }}</v-tooltip>
@@ -210,10 +212,13 @@ import Save1stParty from "./components/Save1stParty.vue";
 import SaveWhere from "./components/SaveWhere.vue";
 import PasswordGenerator from "../common/components/PasswordGenerator.vue";
 import NewsView from "./components/NewsView.vue";
+import EmptyState from "./components/EmptyState.vue";
 import LeaksView, { Leak } from "./components/LeaksView.vue";
+import { LEAKS_CHANGED_EVENT } from "./leaksChanged";
 
 // Zeitpunkt, bis zu dem neu gefundene Lecks gesehen sind (Karte "… in Datenlecks gefunden")
 const LEAKS_SEEN_KEY = "ferryHibpLeaksSeenAt";
+import { IS_PRERELEASE } from "../common/edition";
 import { Port } from "../common/port";
 import { Action } from "../common/Action";
 import { FerryLog } from "../common/Logger";
@@ -221,17 +226,21 @@ import { SaveState } from "../common/SaveState";
 import { Entry } from "../common/model/Entry";
 import { supplementEntryState, supplementExistingEntry } from "./supplementEntryState";
 import { reconcileURLs } from "./reconcileURLs";
+import { withoutUserInfo } from "../common/urlUserInfo";
 import { displayDomains } from "../common/displayDomain";
 import { submittedCredentials } from "../common/submittedLogin";
 import { databaseLabel } from "../common/databaseLabel";
-import { offlineTexts } from "../common/hostProblem";
+import { offlineTexts, pluginMissing } from "../common/hostProblem";
+import { WELCOME_PAGE } from "../common/pluginDownload";
+import { PLUGIN_RESTART_NOTICE, PLUGIN_UPDATE_NOTICE } from "../common/FeatureFlags";
+import { FerryNotification } from "../common/FerryNotification";
 import type { Database } from "../common/model/Database";
 import { fetchFavicon, getFaviconSource } from "./favicon";
 import { autoRecoveryTimeMs, manualRecoveryPromptTimeMs, tooltipDelay } from "../common/Timings";
 import { SaveEntryResult } from "../common/SaveEntryResult";
 import { Field } from "../common/model/Field";
 import { Locator } from "../common/model/Locator";
-import { copyStringToClipboard } from "../common/copyStringToClipboard";
+import { copySecretToClipboard } from "../common/copyStringToClipboard";
 import { configManager } from "../common/ConfigManager";
 import { AddonMessage } from "../common/AddonMessage";
 import useStore from "../store";
@@ -247,14 +256,15 @@ export default {
         SearchInput: SearchInput,
         Save1stParty: Save1stParty,
         SaveWhere: SaveWhere,
-        PasswordGenerator: PasswordGenerator, NewsView, LeaksView },
-    props: ["matchedEntries", "siteEntries", "frameId"],
+        PasswordGenerator: PasswordGenerator, NewsView, LeaksView, EmptyState },
+    props: ["matchedEntries", "siteEntries", "frameId", "embedding"],
     setup() {
         const { updateSaveState, updateSaveEntryResult } = useStore();
         return { updateSaveState, updateSaveEntryResult };
     },
     data: function () {
         return {
+            isPrerelease: IS_PRERELEASE,
             // Knopf "Seite für Diagnose erfassen" nur bei eingeschaltetem Diagnoseprotokoll
             diagnosticsOn: !!configManager.current?.ferryDiagnostics,
             // Bis zu diesem Zeitpunkt holt das nächste Datenbank-Update die Listen neu (Adressen geändert)
@@ -277,6 +287,10 @@ export default {
             pairingStopped: null as string,
             hostError: null as string,
             otherChannel: false,
+            // Kanal zum Plugin steht, auch wenn das Plugin zu alt ist (dann ist connected false)
+            channelOpen: false,
+            // Nach einem Fehler verbindet sich die Erweiterung vorerst nicht neu
+            connectionBlocked: false,
             // Prüfcode einer laufenden Erstkopplung
             pairingCode: null as string,
             // Ende der Ruhezeit nach einer Ablehnung (ms) und Uhr für den Countdown
@@ -284,12 +298,12 @@ export default {
             // Handshake läuft (z. B. KeePass wartet auf die Entsperr-Abfrage)
             connecting: false,
             now: Date.now(),
-            displayWhereReason: null,
             preferredGroupUuid: "",
 
             cachedMatchedEntries: this.matchedEntries,
             cachedSiteEntries: this.siteEntries,
             cachedFrameId: this.frameId,
+            cachedEmbedding: this.embedding,
 
             // imported constants are only available in Vue if we assign them to data
             tooltipDelay: tooltipDelay,
@@ -318,13 +332,18 @@ export default {
         };
     },
     computed: {
+        embeddingSite(): string {
+            return displayDomains(this.cachedEmbedding?.site);
+        },
+        embeddingTop(): string {
+            return displayDomains(this.cachedEmbedding?.top);
+        },
         // Bis zu drei Titel, bei mehr "…"
         newLeakNames: function () {
             const titles = (this.newLeaks as Leak[]).map(l => l.title).filter(Boolean);
             return titles.slice(0, 3).join(", ") + (titles.length > 3 ? " …" : "");
         },
         ...mapState(useStore, [
-            "showGeneratePasswordLink",
             "saveState",
             "showMatchedLogins",
             "showOpenKeePassButton",
@@ -333,7 +352,6 @@ export default {
             "connected",
             "databaseIsOpen",
             "notifications",
-            "showNotifications",
             "connectedNative",
             "saveEntryResult",
             "KeePassDatabases",
@@ -388,8 +406,11 @@ export default {
                 ? ["ferry_status_no_database", "ferry_popup_no_database_hint"]
                 : ["ferry_status_locked", "ferry_popup_locked_hint"];
         },
+        showInstallPlugin: function (): boolean {
+            return !this.connected && pluginMissing(this.hostError, this.otherChannel);
+        },
         showStartKeePass: function (): boolean {
-            return !this.connected && this.canStartKeePass;
+            return !this.connected && this.canStartKeePass && this.emptyState[0] === "ferry_status_not_running";
         },
         openDatabases: function () {
             if (!this.connected || !this.databaseIsOpen) return [];
@@ -418,7 +439,19 @@ export default {
             return this.$i18n("ferry_footer_offline");
         },
         showEmptyState: function () {
-            return !this.databaseIsOpen && !this.showSaveStart && !this.showSaveRecovery && !this.showNotifications;
+            // Hinweise (z. B. Plugin-Update, ungespeicherte Änderungen) stehen darüber, "Entsperren" bzw. "KeePass starten" bleibt
+            return !this.databaseIsOpen && !this.showSaveStart && !this.noticeExplainsState;
+        },
+        // KeePass läuft, ist aber nicht nutzbar (Plugin zu alt, anderer Schlüssel): der Hinweis nennt den Grund,
+        // "KeePass läuft nicht" wäre falsch
+        noticeExplainsState: function (): boolean {
+            if (this.connected) return false;
+            const open = (name: string) => (this.notifications ?? []).some((n: FerryNotification) => n.name === name);
+            return (this.channelOpen && (open(PLUGIN_UPDATE_NOTICE) || open(PLUGIN_RESTART_NOTICE))) || (this.connectionBlocked && open("ferry-connection-message"));
+        },
+        // Der Prüfcode steht schon in der Mitte des Popups
+        shownNotifications: function (): FerryNotification[] {
+            return (this.notifications ?? []).filter((n: FerryNotification) => !(this.pairingCode && n.name === "ferry-connection-message"));
         },
         showSearchPanel: function () {
             return this.databaseIsOpen && !this.showSaveStart;
@@ -507,6 +540,7 @@ export default {
 
         unseenNews().then(n => (this.news = n));
         this.loadNewLeaks();
+        window.addEventListener(LEAKS_CHANGED_EVENT, () => this.loadNewLeaks());
         this.refreshOpenTips();
 
         // Wurde die Schlüssel-Auswahl ohne Speichern geschlossen, hier erneut anbieten
@@ -698,6 +732,8 @@ export default {
                     this.pairingStopped = s?.pairingStopped ?? null;
                     this.hostError = s?.hostError ?? null;
                     this.otherChannel = !!s?.otherChannel;
+                    this.channelOpen = !!s?.connected;
+                    this.connectionBlocked = s?.blockedUntil > 0;
                     this.pairingCode = s?.pairingCode ?? null;
                     this.pairingRetryAt = s?.pairingRetryAt ?? 0;
                     this.connecting = !!s?.connecting;
@@ -712,7 +748,7 @@ export default {
             const currentTab = (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
             if (!currentTab) return;
             const entryTemplate = {
-                URLs: [currentTab.url],
+                URLs: [withoutUserInfo(currentTab.url)],
                 title: currentTab.title,
                 fields: [
                     new Field({
@@ -805,6 +841,7 @@ export default {
             if (!r) return;
             this.cachedMatchedEntries = r.entries ?? null;
             this.cachedFrameId = r.frameId;
+            this.cachedEmbedding = r.embedding ?? null;
             this.cachedSiteEntries = r.siteEntries?.length ? r.siteEntries : null;
         },
         saveDiscard: function () {
@@ -821,10 +858,13 @@ export default {
             this.updateSaveState(updatedSaveState);
             //this.saveLastActiveAt = updatedSaveState.lastActiveAt;
         },
-        saveWhere: function (displayWhereReason: string, preferredGroupUuid: string) {
-            this.displayWhereReason = displayWhereReason;
+        saveWhere: function (preferredGroupUuid: string) {
             this.preferredGroupUuid = preferredGroupUuid;
             this.showSaveWhere = true;
+        },
+        openWelcomePage: function () {
+            chrome.tabs.create({ url: WELCOME_PAGE });
+            window.close();
         },
         startKeePass: async function () {
             await chrome.runtime.sendMessage({ keepassferry: "startKeePass" }).catch(() => undefined);
@@ -871,7 +911,8 @@ export default {
             this.showPasswordGenerator = false;
         },
         copyToClipboard: async function (payload) {
-            if (payload?.value) await copyStringToClipboard(payload.value);
+            // Vom Passwortgenerator
+            if (payload?.value) await copySecretToClipboard(payload.value);
         },
         prefEntryToggle: async function (payload: any) {
             if (payload?.uuid) {
@@ -1003,6 +1044,16 @@ export default {
     flex: none;
     border-radius: 8px;
 }
+/* Kennzeichnung der Erweiterung "KeePassFerry Prerelease" (Suchzeile und EmptyState) */
+.ferry-prerelease {
+    flex: none;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(var(--v-theme-primary), 0.12);
+    color: rgb(var(--v-theme-primary));
+}
 .ferry-body {
     flex: 1;
     min-height: 0;
@@ -1106,31 +1157,5 @@ button.ferry-db-tag:hover { box-shadow: inset 0 0 0 1px currentColor; }
 .ferry-status.ok .ferry-dot { background: rgb(var(--v-theme-success)); }
 .ferry-status.warn { background: rgba(var(--v-theme-warning), 0.12); }
 .ferry-status.warn .ferry-dot { background: rgb(var(--v-theme-warning)); }
-
-.ferry-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 96px 28px 0;
-}
-.ferry-empty > svg {
-    border-radius: 16px;
-    margin-bottom: 20px;
-}
-.ferry-empty > svg.ferry-empty-off {
-    filter: grayscale(1);
-    opacity: 0.5;
-}
-.ferry-empty-title {
-    font-size: 16px;
-    font-weight: 600;
-    margin-bottom: 6px;
-}
-.ferry-empty-text {
-    font-size: 13px;
-    color: var(--ferry-muted);
-    max-width: 290px;
-}
 
 </style>

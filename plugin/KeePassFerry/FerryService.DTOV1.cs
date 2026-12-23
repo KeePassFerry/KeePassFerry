@@ -308,9 +308,9 @@ namespace KeePassFerry
         /// <summary>
         /// Lokale Datei schreibgeschützt (Attribut oder keine Schreibrechte, z. B. nur lesend geteilt)? Prüft durch Öffnen
         /// zum Schreiben ohne zu schreiben; Ergebnis 60 s zwischengespeichert. Im Zweifel (gesperrt, Netzwerkpfad, URL)
-        /// beschreibbar, damit nichts fälschlich ausgeblendet wird.
+        /// beschreibbar, damit nichts fälschlich ausgeblendet wird. fresh: ohne den Zwischenspeicher prüfen (vor einer Änderung).
         /// </summary>
-        internal static bool IsDatabaseReadOnly(PwDatabase pwd)
+        internal static bool IsDatabaseReadOnly(PwDatabase pwd, bool fresh = false)
         {
             try
             {
@@ -320,7 +320,7 @@ namespace KeePassFerry
                 lock (_readOnlyCache)
                 {
                     KeyValuePair<DateTime, bool> cached;
-                    if (_readOnlyCache.TryGetValue(path, out cached) && DateTime.UtcNow - cached.Key < TimeSpan.FromSeconds(60))
+                    if (!fresh && _readOnlyCache.TryGetValue(path, out cached) && DateTime.UtcNow - cached.Key < TimeSpan.FromSeconds(60))
                         return cached.Value;
                 }
                 bool readOnly = false;
@@ -363,9 +363,6 @@ namespace KeePassFerry
 
             // Go through each form field, mostly just making a copy but with occasional tweaks such as default username and password selection
             // by convention, we'll always have the first text field as the username when both reading and writing from the EntryConfig
-            foreach (FormField kpff in login.FormFieldList)
-                References.RejectFromBrowser(kpff.Value);
-
             foreach (FormField kpff in login.FormFieldList)
             {
                 if (kpff.Type == FormFieldType.FFTpassword && !firstPasswordFound)

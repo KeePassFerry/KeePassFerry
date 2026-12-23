@@ -32,6 +32,26 @@ namespace KeePassFerry.Tests
         }
 
         [TestMethod]
+        public void LeakedForBrowser_LeavesOutHiddenEntriesAndBlockedGroups()
+        {
+            PwDatabase db = OpenDb();
+            string leaked = HibpStatus.LeakedText(3);
+            PwEntry visible = Entry(db, "a", leaked);
+            PwEntry hidden = Entry(db, "b", leaked);
+            BrowserAccess.SetEntryHidden(hidden, true);
+            var group = new PwGroup(true, true, "Gesperrt", PwIcon.Folder);
+            db.RootGroup.AddGroup(group, true);
+            BrowserAccess.SetGroupHidden(group, true);
+            var inBlocked = new PwEntry(true, true);
+            inBlocked.Strings.Set(PwDefs.PasswordField, new ProtectedString(true, "c"));
+            inBlocked.Strings.Set(HibpStatus.ColumnName, new ProtectedString(false, leaked));
+            group.AddEntry(inBlocked, true);
+            Entry(db, "d", HibpStatus.SecureText);
+
+            CollectionAssert.AreEqual(new[] { visible }, new System.Collections.Generic.List<PwEntry>(HibpChecker.LeakedForBrowser(db)));
+        }
+
+        [TestMethod]
         public void LegacyStamps_AreRemoved_FromEntriesAndHistory_WithoutDateOrNewHistory()
         {
             PwDatabase db = OpenDb();

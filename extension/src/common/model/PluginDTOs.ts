@@ -1,10 +1,3 @@
-import { SessionType } from "../SessionType";
-
-export class PasswordProfileDto {
-    name: string;
-    sessionType: SessionType;
-}
-
 export class DatabaseDto {
     name: string;
     fileName?: string;

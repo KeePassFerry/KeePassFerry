@@ -1,6 +1,7 @@
 export type ButtonAction =
     | "disableNotifyWhenEntryUpdated"
     | "startPluginUpdate"
+    | "restartKeePass"
     | "launchLoginEditorFromNotification";
 
 export interface Button {

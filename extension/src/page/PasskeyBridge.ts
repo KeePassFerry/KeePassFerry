@@ -3,6 +3,9 @@ import { Action } from "../common/Action";
 import type { AddonMessage } from "../common/AddonMessage";
 import { showPasskeyDialog, type DialogItem } from "./PasskeyDialog";
 import { pageDiag } from "./ferryDiagPage";
+import { WEBAUTHN_CHANNEL } from "../common/webauthnChannel";
+import { passkeysAllowedInFrame } from "./passkeyPolicy";
+import { preselectedEntry } from "./passkeyPreselect";
 
 // Hinweise aus der Seitenwelt fürs Diagnoseprotokoll; nur bekannte Texte, die Seite kann sonst beliebiges schicken
 const NOTES = ["passkey an browser: kein es256", "passkey an browser: nur externer schlüssel verlangt"];
@@ -13,13 +16,15 @@ Nachrichten der Seite sind nicht vertrauenswürdig: Der Hintergrund prüft die H
 gemeldeten Frame-URL und hält den Anfragekontext selbst fest. Die Brücke zeigt nur den Dialog und reicht weiter.
 */
 
-const CHANNEL = "keepassferry-webauthn";
+const CHANNEL = WEBAUTHN_CHANNEL;
 const NEW_ENTRY = "__new__";
 
 export class PasskeyBridge {
     private nextReq = 1;
     private waiting = new Map<number, (msg: any) => void>();
     private aborted = new Set<number>();
+    // Passkey-Anmeldung ohne Ergebnis beendet (abgebrochen, anderes Gerät, von der Seite zurückgezogen)
+    public onSignInEnded: () => void = null;
 
     public start() {
         // Undurchsichtiger Ursprung (Sandbox-iframe, about:blank, data:): keine Passkeys, und postMessage mit dem Ziel
@@ -78,6 +83,7 @@ export class PasskeyBridge {
             this.aborted.add(d.id);
             document.getElementById("keepassferry-passkey-dialog")?.remove();
             this.background("cancel", { prepareId: "" });
+            this.onSignInEnded?.();
             return;
         }
         if (d.type === "note") {
@@ -97,6 +103,7 @@ export class PasskeyBridge {
             result = { result: "fallback" };
         }
         this.reply(d.id, result);
+        if (d.kind === "get" && result?.result !== "ok") this.onSignInEnded?.();
     }
 
     // Signal API: Website meldet nicht mehr gültige Passkeys → nachfragen, ob sie aus KeePass entfernt werden
@@ -138,6 +145,11 @@ export class PasskeyBridge {
     }
 
     private async handle(kind: "create" | "get", payload: any): Promise<any> {
+        // Eingebettete Seite ohne Freigabe: KeePass bleibt außen vor, der Browser beantwortet die Anfrage selbst
+        if (!passkeysAllowedInFrame(kind, window)) {
+            pageDiag("passkey an browser: in dieser einbettung nicht freigegeben");
+            return { result: "fallback" };
+        }
         const prep = await this.background("prepare", { kind, payload });
         if (prep.result !== "choose") return { result: prep.result };
 
@@ -162,7 +174,11 @@ export class PasskeyBridge {
                 title: $STR("passkey_new_entry"),
                 subtitle: preferredGroup && !askGroup ? $STR("passkey_group_prefix") + " " + groupLabel(preferredGroup) : prep.rpName || prep.rpId
             });
-            let selectedKey = items[0].key;
+            let selectedKey = preselectedEntry(
+                (prep.candidates ?? []).map((c: any) => ({ key: c.dbFileName + "|" + c.uuid, username: c.username, hasPasskey: !!c.hasPasskey })),
+                prep.userName,
+                NEW_ENTRY
+            );
             let choice: any = null;
             while (!choice) {
                 const dialog = await showPasskeyDialog({

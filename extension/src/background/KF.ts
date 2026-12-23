@@ -1,3 +1,4 @@
+import { APP_NAME, IS_PRERELEASE } from "../common/edition";
 import { hasPendingOtpSetup, offerPendingOtpSetup, otpSetupViewing, recheckPendingOtpSetups } from "./otpSetup";
 import { selectionViewing } from "./selectionSave";
 import { scheduleSubmissionRecheck, submissionReady } from "./submissions";
@@ -6,7 +7,7 @@ import { LoginCandidate, SubmittedLoginCheck, matchSubmittedLogin, submittedCred
 import { expiryState } from "../common/expiry";
 import { diag } from "./ferryDiag";
 import { pageMutationOf, pageStateOf } from "./pageState";
-import { drawLockGlyph, LOCK_COLOR } from "../common/lockGlyph";
+import { setToolbarIcon } from "./toolbarIcon";
 import { FerryURL } from "../common/FerryURL";
 import { PersistentTabState } from "./PersistentTabState";
 import { jsonrpcClient } from "./jsonrpcClient";
@@ -26,6 +27,8 @@ import { configManager } from "../common/ConfigManager";
 import { FerryLog } from "../common/Logger";
 import type { AddonMessage } from "../common/AddonMessage";
 import { FrameState } from "../common/FrameState";
+import { foreignEmbedding } from "../common/foreignEmbedding";
+import type { Embedding } from "../common/Embedding";
 import { FerryNotification } from "../common/FerryNotification";
 import { SessionType } from "../common/SessionType";
 import { Action } from "../common/Action";
@@ -37,6 +40,7 @@ import { Mutation } from "~/store/Mutation";
 import { FerryBrowserActionIconConfiguration } from "../common/FerryBrowserActionIconConfiguration";
 import { manualRecoveryPromptTimeMs } from "../common/Timings";
 import { takePanelToken } from "./panelTokens";
+import { httpsEntryOnHttpPage } from "../common/insecurePage";
 
 // Speichern-Hinweis auf einer anderen Website nur so lange nach dem Absenden (Weiterleitung nach der Anmeldung)
 const CROSS_SITE_SAVE_NOTICE_MS = 2 * 60 * 1000;
@@ -53,6 +57,12 @@ function pageDomainOf(url: string): { host: string; domain: string } {
     } catch (e) {
         return null;
     }
+}
+
+// Kommt die Verbindung laut Browser von einer Seite der Erweiterung in diesem Ordner? Den Namen wählt der Absender selbst
+// (verglichen mit der festen Grundadresse: getURL("dist/panels/") liefert in Chromium die wechselnde, use_dynamic_url)
+function isExtensionPage(sender: chrome.runtime.MessageSender | undefined, folder: string): boolean {
+    return !!sender?.url?.startsWith(chrome.runtime.getURL("") + folder);
 }
 
 class Ferry {
@@ -148,8 +158,8 @@ class Ferry {
             if (name.startsWith("iframe")) {
                 // "iframe_<Frame>_<Schlüssel>": ohne gültigen Schlüssel für diesen Tab keine Daten (panelTokens.ts)
                 const [, frame, token] = name.split("_");
-                if (!p.sender?.tab || !takePanelToken(token, p.sender.tab.id)) {
-                    FerryLog.warn("Panel ohne gültigen Schlüssel abgewiesen");
+                if (!p.sender?.tab || !isExtensionPage(p.sender, "dist/panels/") || !takePanelToken(token, p.sender.tab.id)) {
+                    FerryLog.warn("Panel ohne gültigen Schlüssel oder von einer fremden Seite abgewiesen");
                     p.disconnect();
                     return;
                 }
@@ -158,6 +168,11 @@ class Ferry {
             }
             switch (name) {
                 case "browserPopup": {
+                    if (!isExtensionPage(p.sender, "dist/popup/")) {
+                        FerryLog.warn("Popup-Verbindung von einer fremden Seite abgewiesen");
+                        p.disconnect();
+                        return;
+                    }
                     const popupStart = Date.now();
                     clearTimeout(this.currentSearchTermTimer);
                     p.onMessage.addListener(browserPopupMessageHandler.bind(p));
@@ -220,6 +235,7 @@ class Ferry {
                         connectMessage.entries = matchedLogins.entries;
                         connectMessage.frameId = matchedLogins.frameId;
                         connectMessage.tabId = matchedLogins.tabId;
+                        connectMessage.embedding = this.foreignEmbeddingOf(matchedLogins.tabId, matchedLogins.frameId);
                     } else {
                         const siteEntries = await this.siteEntriesForPopup(this.foregroundTabId);
                         if (siteEntries.length > 0) (connectMessage as any).siteEntries = siteEntries;
@@ -237,10 +253,8 @@ class Ferry {
                     }
                     this.browserPopupPort = p;
 
-                    //TODO:f: Do we still want to do this all the time? Even when showing
-                    // the number of matches on the label/title? Also will want to reset
-                    // the title and label so rename the method?
-                    this.resetBrowserActionColor();
+                    // Ein offener Hinweis bleibt am Symbol sichtbar, bis er erledigt ist (nicht nur gesehen)
+                    this.configureBrowserActionIcon();
                     break;
                 }
                 case "page": {
@@ -248,9 +262,12 @@ class Ferry {
 
                     const tabId = p.sender.tab.id;
                     const frameId = p.sender.frameId;
+                    const frameState = new FrameState();
+                    if (frameId !== 0) frameState.embedding = foreignEmbedding(p.sender.url, p.sender.tab.url);
                     const connectMessage = {
                         initialState: pageStateOf(this.store.state),
                         pageDomain: pageDomainOf(p.sender.url),
+                        embedding: frameState.embedding,
                         frameId,
                         tabId,
                         isForegroundTab: tabId === this.foregroundTabId
@@ -282,7 +299,7 @@ class Ferry {
                                 );
                         }
                     }
-                    this.tabStates.get(tabId).frames.set(frameId, new FrameState());
+                    this.tabStates.get(tabId).frames.set(frameId, frameState);
                     this.tabStates.get(tabId).framePorts.set(frameId, p);
                     p.postMessage(connectMessage);
                     if (frameId === 0) {
@@ -353,6 +370,20 @@ class Ferry {
     }
 
     // osNotification false: der Aufrufer zeigt schon eine eigene Windows-Benachrichtigung (z. B. Kopplungscode)
+    // Plugin hat einen Wert mit KeePass-Platzhalter abgelehnt: Hinweis im Popup statt stillem Fehlschlag
+    notifyPlaceholderRejected() {
+        this.notifyUser(
+            new FerryNotification("ferry-placeholder-rejected", [], utils.newGUID(), [$STR("ferry_placeholder_rejected")], "High")
+        );
+    }
+
+    // Plugin hat eine Änderung abgelehnt, weil die Datenbank schreibgeschützt ist
+    notifyDatabaseReadOnly() {
+        this.notifyUser(
+            new FerryNotification("ferry-database-read-only", [], utils.newGUID(), [$STR("ferry_save_read_only")], "High")
+        );
+    }
+
     notifyUser(notification: FerryNotification, nativeNotification?: NativeNotification, osNotification = true) {
         this.removeUserNotifications((n: FerryNotification) => n.name != notification.name);
         this.store.addNotification(notification);
@@ -391,6 +422,8 @@ class Ferry {
 
     removeUserNotifications(unlessTrue: (notification: FerryNotification) => boolean) {
         this.store.updateNotifications(this.store.state.notifications.filter(unlessTrue));
+        // Meldung weg (z. B. Plugin aktualisiert): Symbol sofort wieder normal
+        this.configureBrowserActionIcon();
     }
 
     // Im Tab ist etwas zu speichern, bis es gespeichert oder verworfen ist (Öffnen des Popups allein erledigt nichts):
@@ -438,7 +471,6 @@ class Ferry {
         actionConfig.dbAvailable = this.store.state.KeePassDatabases.length > 0;
         actionConfig.notificationAvailable = this.store.state.notifications.length > 0;
 
-        const iconPath = actionConfig.notificationAvailable || actionConfig.saveAvailable ? "/assets/images/highlight-48.png" : "/assets/images/48.png";
         const offline = !actionConfig.connectionAvailable || !actionConfig.dbAvailable;
         const showSave = !offline && actionConfig.saveAvailable;
         // Gesperrt: Schloss im Symbol selbst (wie am Feld), kein Textabzeichen
@@ -455,58 +487,17 @@ class Ferry {
                 ? $STR("action_unlock_keepass")
                 : showSave
                     ? $STR("saveNotice_title")
-                    : "KeePassFerry";
-        if (locked || noDatabase) {
-            this.statusActionIcon(locked ? "lock" : "dash")
-                .then(imageData => chrome.action.setIcon({ imageData }))
-                .catch(() => chrome.action.setIcon({ path: iconPath }));
-        } else {
-            chrome.action.setIcon({ path: iconPath });
-        }
+                    : "";
+        setToolbarIcon({
+            save: actionConfig.saveAvailable,
+            // Immer nur ein Zusatz am Symbol: OFF, Schloss oder Strich gehen dem Punkt vor
+            notice: actionConfig.notificationAvailable && !offline,
+            glyph: locked ? "lock" : noDatabase ? "dash" : null
+        });
         chrome.action.setBadgeText({ text: text });
         chrome.action.setBadgeBackgroundColor({ color: color });
-        chrome.action.setTitle({title: title});
-    }
-
-    // Symbol der Symbolleiste: KeePassFerry-Symbol mit oranger Plakette unten rechts,
-    // weißes Schloss für "gesperrt", weißer Strich für "keine Datenbank geladen"
-    private statusActionIcons = new Map<string, Promise<Record<string, ImageData>>>();
-    private statusActionIcon(glyph: "lock" | "dash"): Promise<Record<string, ImageData>> {
-        if (!this.statusActionIcons.has(glyph)) {
-            const promise = (async () => {
-                const blob = await (await fetch(chrome.runtime.getURL("/assets/images/48.png"))).blob();
-                const bitmap = await createImageBitmap(blob);
-                const result: Record<string, ImageData> = {};
-                for (const size of [16, 32]) {
-                    const canvas = new OffscreenCanvas(size, size);
-                    const ctx = canvas.getContext("2d");
-                    ctx.drawImage(bitmap, 0, 0, size, size);
-                    const r = size * 0.3;
-                    const cx = size - r;
-                    const cy = size - r;
-                    ctx.fillStyle = "#ffffff";
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, r + Math.max(1, size * 0.05), 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.fillStyle = LOCK_COLOR;
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-                    ctx.fill();
-                    if (glyph === "lock") {
-                        drawLockGlyph(ctx, cx, cy, r * 1.25);
-                    } else {
-                        ctx.fillStyle = "#ffffff";
-                        ctx.fillRect(cx - r * 0.6, cy - Math.max(1, r * 0.17), r * 1.2, Math.max(2, r * 0.34));
-                    }
-                    result[String(size)] = ctx.getImageData(0, 0, size, size);
-                }
-                bitmap.close();
-                return result;
-            })();
-            promise.catch(() => this.statusActionIcons.delete(glyph));
-            this.statusActionIcons.set(glyph, promise);
-        }
-        return this.statusActionIcons.get(glyph);
+        // Text beim Überfahren: Zustand, bei der Prerelease immer mit ihrem Namen
+        chrome.action.setTitle({ title: !title ? APP_NAME : IS_PRERELEASE ? APP_NAME + ": " + title : title });
     }
 
     private unlockGlobalPauseUntil = 0;
@@ -583,15 +574,21 @@ class Ferry {
         }
     }
 
+    // Wie waitForAllDatabases, aber höchstens maxMs: für Fenster, die währenddessen nur laden
+    async waitBrieflyForAllDatabases(maxMs = 10000): Promise<void> {
+        await Promise.race([this.waitForAllDatabases().catch(() => undefined), new Promise(r => setTimeout(r, maxMs))]);
+    }
+
     // Entsperren anstoßen und warten, bis alle Datenbanken offen sind (ohne KeeLiveSync: bis eine offen ist). false nach Abbruch in KeePass
     // (Plugin meldet ihn ab 1.0.28 sofort, ältere Plugins erst nach timeoutMs)
-    async unlockAndWait(tabId: number, url: string, timeoutMs = 45000): Promise<boolean> {
-        if (!(await this.unlockFirstDatabase(tabId, url, timeoutMs))) return false;
+    // openIfNotStarted: KeePass nach vorne holen, wenn es keine Abfrage zeigen kann
+    async unlockAndWait(tabId: number, url: string, timeoutMs = 45000, openIfNotStarted = false): Promise<boolean> {
+        if (!(await this.unlockFirstDatabase(tabId, url, timeoutMs, openIfNotStarted))) return false;
         await this.waitForAllDatabases();
         return this.store.state.connected;
     }
 
-    private async unlockFirstDatabase(tabId: number, url: string, timeoutMs: number): Promise<boolean> {
+    private async unlockFirstDatabase(tabId: number, url: string, timeoutMs: number, openIfNotStarted: boolean): Promise<boolean> {
         if (!this.store.state.connected) return false;
         if (this.store.state.KeePassDatabases.length > 0) return true;
         let cancelled = false;
@@ -600,6 +597,7 @@ class Ferry {
         try {
             const result = await this.requestBackgroundUnlock(tabId, url, true);
             if (result !== "started" && !result?.startsWith("busy") && !result?.startsWith("focused")) {
+                if (openIfNotStarted && this.store.state.KeePassDatabases.length === 0) this.openKeePass();
                 return this.store.state.KeePassDatabases.length > 0;
             }
             const until = Date.now() + timeoutMs;
@@ -649,7 +647,11 @@ class Ferry {
     // Sucht den passenden Eintrag mit TOTP für eine Seite und liefert den aktuellen Code.
     // Ist der zuletzt im Tab ausgefüllte Eintrag bekannt (gleiche Domain, < 15 min), zählt nur dieser.
     // Sonst nur, wenn genau ein passender Eintrag der Seite ein TOTP hat (mehrere Konten = nicht eindeutig).
-    async findTotpCode(tabId: number, url: string): Promise<{ code: string; remainingSeconds: number; period: number }> {
+    // insecurePage: Seite über http, Eintrag aber nur für https gespeichert (wie beim Passwort, insecurePage.ts)
+    async findTotpCode(
+        tabId: number,
+        url: string
+    ): Promise<{ code: string; remainingSeconds: number; period: number; insecurePage: boolean }> {
         const domain = FerryURL.fromString(url)?.domainOrIPAddress;
         if (!domain) return null;
 
@@ -666,10 +668,16 @@ class Ferry {
 
         let chosen: { uuid: string; dbFileName: string } = null;
         let result: { code: string; remainingSeconds: number; period: number } = null;
+        let insecurePage = false;
         const last = this.persistentTabStates.get(tabId)?.lastFilledEntry;
         if (last && sameSite(last.domain, domain) && last.at > Date.now() - 15 * 60 * 1000) {
             chosen = { uuid: last.uuid, dbFileName: last.dbFileName };
             result = await getTotp(chosen);
+            if (result && /^http:/i.test(url)) {
+                const entries: Entry[] =
+                    (await this.rpc.findLogins(null, null, last.uuid, last.dbFileName, null, null, true).catch((): Entry[] => null)) ?? [];
+                insecurePage = entries.length === 0 || httpsEntryOnHttpPage(url, entries[0].URLs);
+            }
             diag("hintergrund", "otp kandidaten", {
                 domain,
                 zuletztBenutzt: { uuid: last.uuid, alterSek: Math.round((Date.now() - last.at) / 1000) },
@@ -677,11 +685,11 @@ class Ferry {
             });
         } else {
             const found = await this.rpc.findLogins(url, null, null, null, null, null);
-            const withTotp: { candidate: { uuid: string; dbFileName: string }; result: typeof result }[] = [];
+            const withTotp: { candidate: { uuid: string; dbFileName: string }; result: typeof result; urls: string[] }[] = [];
             for (const entry of (found ?? []).slice(0, 10)) {
                 const candidate = { uuid: entry.uuid, dbFileName: entry.database.fileName };
                 const r = await getTotp(candidate);
-                if (r) withTotp.push({ candidate, result: r });
+                if (r) withTotp.push({ candidate, result: r, urls: entry.URLs });
                 if (withTotp.length > 1) break;
             }
             diag("hintergrund", "otp kandidaten", {
@@ -693,6 +701,7 @@ class Ferry {
             if (withTotp.length === 1) {
                 chosen = withTotp[0].candidate;
                 result = withTotp[0].result;
+                insecurePage = httpsEntryOnHttpPage(url, withTotp[0].urls);
             }
         }
         if (!result) return null;
@@ -702,16 +711,11 @@ class Ferry {
             await new Promise(resolve => self.setTimeout(resolve, (result.remainingSeconds + 1) * 1000));
             result = await getTotp(chosen);
         }
-        return result ? { code: result.code, remainingSeconds: result.remainingSeconds, period: result.period || 30 } : null;
+        return result
+            ? { code: result.code, remainingSeconds: result.remainingSeconds, period: result.period || 30, insecurePage }
+            : null;
     }
 
-    resetBrowserActionColor() {
-        // Plakette (keine Datenbank) bleibt, solange der Zustand gilt
-        if (this.store.state.connected && this.store.state.KeePassDatabases.length === 0) return;
-        // Noch offen zu speichern: hervorgehoben, bis gespeichert, aktualisiert oder verworfen
-        if (this.hasOpenSaveItem(this.foregroundTabId)) return;
-        chrome.action.setIcon({ path: "/assets/images/48.png" });
-    }
 
     _browserStartup() {
         FerryLog.debug("KeePassFerry initialising");
@@ -800,10 +804,17 @@ class Ferry {
     }
 
     // Listen des Popups für den Vordergrund-Tab wie beim Öffnen: Treffer der Seite, sonst Einträge der Website
-    async popupEntries(): Promise<{ entries?: Entry[]; frameId?: number; siteEntries?: Entry[] }> {
+    // Fremde Einbettung eines Frames (null = keine)
+    foreignEmbeddingOf(tabId: number, frameId: number): Embedding {
+        return this.tabStates.get(tabId)?.frames.get(frameId)?.embedding ?? null;
+    }
+
+    async popupEntries(): Promise<{ entries?: Entry[]; frameId?: number; siteEntries?: Entry[]; embedding?: Embedding }> {
         const frames = this.tabStates.get(this.foregroundTabId)?.frames;
         const frameId = frames ? this.frameIdWithMatchedLogins(frames) : -1;
-        if (frameId >= 0) return { entries: frames.get(frameId).entries, frameId };
+        if (frameId >= 0) {
+            return { entries: frames.get(frameId).entries, frameId, embedding: this.foreignEmbeddingOf(this.foregroundTabId, frameId) };
+        }
         return { siteEntries: await this.siteEntriesForPopup(this.foregroundTabId) };
     }
 
@@ -1116,13 +1127,13 @@ class Ferry {
         entry: Entry,
         parentUUID: string,
         dbFileName: string,
-        clearSubmittedData: () => void
+        onSaved: (saved: Entry) => void
     ) {
         try {
             const newEntry = await this.rpc.addLogin(entry, parentUUID, dbFileName);
             const success = this.recordEntrySaveResult("created", newEntry);
             if (success) {
-                clearSubmittedData();
+                onSaved(newEntry);
                 await this.refreshAfterEntryChange();
             }
         } catch (e) {
@@ -1138,13 +1149,13 @@ class Ferry {
         entry: Entry,
         oldLoginUUID: string,
         dbFileName: string,
-        clearSubmittedData: () => void
+        onSaved: (saved: Entry) => void
     ) {
         try {
             const changedEntry = await this.rpc.updateLogin(entry, oldLoginUUID, dbFileName);
             const success = this.recordEntrySaveResult("updated", changedEntry);
             if (success) {
-                clearSubmittedData();
+                onSaved(changedEntry);
                 await this.refreshAfterEntryChange();
             }
         } catch (e) {
@@ -1223,30 +1234,6 @@ class Ferry {
         }
     }
 
-    async getPasswordProfiles() {
-        try {
-            return this.rpc.getPasswordProfiles();
-        } catch (e) {
-            FerryLog.error(
-                "Unexpected exception while talking to the KeePassFerry plugin: " +
-                e
-            );
-            throw e;
-        }
-    }
-
-    async generatePassword(profileName: string, url: string) {
-        try {
-            return this.rpc.generatePassword(profileName, url);
-        } catch (e) {
-            FerryLog.error(
-                "Unexpected exception while talking to the KeePassFerry plugin: " +
-                e
-            );
-            throw e;
-        }
-    }
-
     // Could use multiple callback functions but just one keeps the plugin simpler
     // this is only called once no matter how many windows are open. so functions
     // within need to handle all open windows for now, that just means every
@@ -1311,6 +1298,10 @@ class Ferry {
                 FerryLog.info("All databases have been opened.");
                 this.allOpenedListeners.forEach(listener => listener());
                 refresh = true;
+                break;
+            case "15":
+                FerryLog.info("A newer plugin version is installed; KeePass needs a restart.");
+                this.rpc.pluginClient.refreshPluginNotice();
                 break;
             default:
                 FerryLog.error("Invalid signal received by FerryListener (" + sig + ")");

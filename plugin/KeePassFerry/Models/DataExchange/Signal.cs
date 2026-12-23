@@ -32,6 +32,10 @@ namespace KeePassFerry.Models.DataExchange
         /// <summary>
         /// KeeLiveSync hat alle Datenbanken geöffnet (nach GetUnlockStatus "opening")
         /// </summary>
-        ALL_DATABASES_OPENED = 14
+        ALL_DATABASES_OPENED = 14,
+        /// <summary>
+        /// Neuere Plugin-Version installiert (z. B. in einem anderen Windows-Konto), läuft erst nach einem Neustart von KeePass
+        /// </summary>
+        RESTART_PENDING = 15
     }
 }

@@ -20,7 +20,19 @@
 // Registering this listener when the script is first executed ensures that the
 // offscreen document will be able to receive messages when the promise returned
 // by `offscreen.createDocument()` resolves.
-chrome.runtime.onMessage.addListener(handleMessages);
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  // KeePassFerry: Lesen und Leeren der Zwischenablage (Zwischenablage leeren nach Zeit) antworten mit sendResponse
+  if (message.target === 'offscreen-doc' && message.type === 'read-clipboard') {
+    handleClipboardRead(sendResponse);
+    return true;
+  }
+  if (message.target === 'offscreen-doc' && message.type === 'clear-clipboard') {
+    handleClipboardClear(sendResponse);
+    return true;
+  }
+  handleMessages(message);
+  return false;
+});
 
 // This function performs basic filtering and error checking on messages before
 // dispatching the
@@ -69,6 +81,41 @@ async function handleClipboardWrite(data) {
     document.execCommand('copy');
   } finally {
     // Job's done! Close the offscreen document.
+    window.close();
+  }
+}
+
+// KeePassFerry: Text der Zwischenablage lesen (braucht die Berechtigung clipboardRead), danach schließen
+function handleClipboardRead(sendResponse) {
+  try {
+    textEl.value = '';
+    textEl.focus();
+    document.execCommand('paste');
+    sendResponse({ text: textEl.value });
+  } catch (e) {
+    sendResponse({ text: null });
+  } finally {
+    textEl.value = '';
+    window.close();
+  }
+}
+
+// KeePassFerry: Zwischenablage leeren (leerer Text), danach schließen. Ohne Auswahl löst execCommand('copy') im
+// Hilfsdokument kein "copy" aus: erst einen Platzhaltertext auswählen und ihn beim Kopieren durch "" ersetzen
+function handleClipboardClear(sendResponse) {
+  try {
+    const onCopy = (e) => {
+      e.clipboardData.setData('text/plain', '');
+      e.preventDefault();
+    };
+    document.addEventListener('copy', onCopy, { once: true });
+    textEl.value = ' ';
+    textEl.select();
+    sendResponse({ ok: document.execCommand('copy') });
+  } catch (e) {
+    sendResponse({ ok: false });
+  } finally {
+    textEl.value = '';
     window.close();
   }
 }

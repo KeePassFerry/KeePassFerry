@@ -2,12 +2,13 @@
     <div class="ferry-note ferry-notification">
         <tabler-info-circle class="ferry-ico" />
         <div class="ferry-note-text">
-            <p v-for="(msg, index) of notification.messages" :key="index">{{ msg }}</p>
-            <div v-if="notification.buttons?.length" class="ferry-notification-actions">
+            <p v-for="(msg, index) of messages" :key="index">{{ msg }}</p>
+            <p v-if="restartProblem" role="alert"><b>{{ restartProblem }}</b></p>
+            <div v-if="buttons.length" class="ferry-notification-actions">
                 <v-btn
-                    v-for="(but, index) of notification.buttons" :id="but.id" :key="index" size="small"
+                    v-for="(but, index) of buttons" :id="but.id" :key="index" size="small"
                     :variant="index === 0 ? 'tonal' : 'text'" color="primary"
-                    :loading="but.action === 'startPluginUpdate' && updating"
+                    :loading="(but.action === 'startPluginUpdate' || but.action === 'restartKeePass') && updating"
                     @click="dispatchActionResponse(notification.id, but.action, but.values)">
                     {{ but.label }}
                     <v-tooltip v-if="but.tooltip" location="top" activator="parent">{{ but.tooltip }}</v-tooltip>
@@ -23,27 +24,42 @@
 </template>
 
 <script lang="ts">
-import { ButtonAction } from "../../common/Button";
+import { Button, ButtonAction } from "../../common/Button";
 import { configManager } from "../../common/ConfigManager";
 import { AddonMessage } from "../../common/AddonMessage";
 import { Port } from "../../common/port";
 import { tooltipDelay } from "../../common/Timings";
 import useStore from "../../store";
-import { PLUGIN_UPDATE_NOTICE } from "../../common/FeatureFlags";
+import { PLUGIN_RESTART_NOTICE, PLUGIN_UPDATE_NOTICE } from "../../common/FeatureFlags";
 
 export default {
-    props: ["notification"],
+    props: {
+        notification: { type: Object, required: true },
+        // Keine Verbindung zu KeePass
+        offline: { type: Boolean, default: false }
+    },
     // setup () {
     //     const { updateSaveState } = useStore();
     //     return { updateSaveState };
     // },
     data: () => ({
         tooltipDelay,
-        updating: false
+        updating: false,
+        restartProblem: ""
     }),
     computed: {
+        // Das Update führt KeePass aus: ohne Verbindung kein Knopf, nur der Hinweis
+        updateWaits: function (): boolean {
+            return this.offline && this.notification?.name === PLUGIN_UPDATE_NOTICE;
+        },
+        messages: function (): string[] {
+            return this.updateWaits ? [this.$i18n("ferry_plugin_update_offline")] : this.notification.messages;
+        },
+        buttons: function (): Button[] {
+            return this.updateWaits ? [] : this.notification.buttons ?? [];
+        },
         closable: function (): boolean {
-            return this.notification?.name !== PLUGIN_UPDATE_NOTICE;
+            return this.notification?.name !== PLUGIN_UPDATE_NOTICE && this.notification?.name !== PLUGIN_RESTART_NOTICE;
         }
     },
     methods: {
@@ -62,6 +78,24 @@ export default {
                     };
                     Port.raw?.onMessage.addListener(onResult);
                     pm({ startPluginUpdate: true });
+                    return;
+                }
+                case "restartKeePass": {
+                    // Der Hinweis verschwindet, sobald KeePass beendet ist; bricht man dort ab, kann man es erneut versuchen
+                    this.updating = true;
+                    this.restartProblem = "";
+                    const onResult = (m: AddonMessage) => {
+                        if (m.keePassRestartResult === undefined) return;
+                        Port.raw?.onMessage.removeListener(onResult);
+                        if (m.keePassRestartResult === "started") {
+                            setTimeout(() => (this.updating = false), 15000);
+                            return;
+                        }
+                        this.updating = false;
+                        this.restartProblem = this.$i18n(m.keePassRestartResult === "busy" ? "ferry_plugin_restart_busy" : "ferry_plugin_restart_failed");
+                    };
+                    Port.raw?.onMessage.addListener(onResult);
+                    pm({ restartKeePass: true });
                     return;
                 }
                 case "disableNotifyWhenEntryUpdated":

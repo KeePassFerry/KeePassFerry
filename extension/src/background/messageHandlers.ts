@@ -21,29 +21,43 @@ import { Action } from "../common/Action";
 import { configManager } from "../common/ConfigManager";
 import { Entry } from "../common/model/Entry";
 import { secretsAllowedFor } from "../common/secrets";
+import { confirmedPageUrl } from "../common/senderUrl";
 import { entryWithNewPassword } from "../common/passwordUpdate";
 import { tabFaviconPng } from "./tabFavicon";
-import { copyStringToClipboard } from "../common/copyStringToClipboard";
+import { copySecretToClipboard } from "../common/copyStringToClipboard";
 import { ferry } from "./KF";
 import { pageStateOf } from "./pageState";
 import { commandManager } from "./commands";
+import { PLUGIN_SETUP_URL } from "../common/pluginDownload";
 import { openEntryInPopup } from "./popupEdit";
 import { findEntryForEdit, onContextField } from "./selectionSave";
 
 
 // callbacks for messaging / ports
 
-// "Jetzt aktualisieren" (Popup-Hinweis, Willkommensseite, Einstellungen): Update in KeePass anstoßen, sonst
-// Release-Seite öffnen. Ergebnis wie StartPluginUpdate ("started", "cancelled" …), "releasepage" für alte Plugins
+// Setup mit dem passenden Plugin im Browser laden, dazu der Hinweis, wie es weitergeht
+function downloadSetup() {
+    chrome.tabs.create({ url: PLUGIN_SETUP_URL });
+    // Eigene ID je Meldung: bei gleicher ID ersetzt der Browser die alte still, ohne erneut anzuzeigen
+    createOsNotification("keepassferry-update-download-" + Date.now(), {
+        type: "basic",
+        iconUrl: chrome.runtime.getURL("/assets/images/128.png"),
+        title: "KeePassFerry",
+        message: $STR("ferry_plugin_update_download")
+    });
+}
+
+// "Jetzt aktualisieren" (Popup-Hinweis, Willkommensseite, Einstellungen): Update in KeePass anstoßen. Kann
+// das Plugin nicht selbst aktualisieren (zu alt, oder seine Versionsdatei nennt noch keine neuere), lädt der Browser das Setup.
+// Ergebnis wie StartPluginUpdate ("started", "cancelled" …), "download" für Plugins vor 1.0.8
 export async function startPluginUpdate(): Promise<string> {
     // Plugins vor 1.0.8 führen das ganze Update auf dem Kanal zum Browser aus und können ihn dabei blockieren:
-    // für sie gleich die Release-Seite mit dem Setup öffnen
+    // für sie das Setup gleich im Browser laden
     if (!pluginVersionAtLeast(ferry.rpc.pluginClient.nativeSessionManager.features(), BROWSER_UPDATE_PLUGIN_VERSION)) {
-        diag("hintergrund", "plugin-update", { ergebnis: "release-seite (altes plugin)" });
-        chrome.tabs.create({ url: "https://github.com/KeePassFerry/KeePassFerry/releases/latest" });
-        return "releasepage";
+        diag("hintergrund", "plugin-update", { ergebnis: "download (altes plugin)" });
+        downloadSetup();
+        return "download";
     }
-    // Plugins vor 1.0.4 kennen StartPluginUpdate nicht (Ergebnis null): dann die Download-Seite öffnen
     const result = await ferry.rpc.startPluginUpdate();
     diag("hintergrund", "plugin-update", { ergebnis: result });
     if (result === "signature_invalid" || result === "checksum_mismatch") {
@@ -56,18 +70,16 @@ export async function startPluginUpdate(): Promise<string> {
             requireInteraction: true,
             priority: 2
         });
-    } else if (result === "uptodate") {
-        // Installiertes Plugin ist das neueste Release (Erweiterung neuer als jedes veröffentlichte Plugin)
-        // Eigene ID je Meldung: bei gleicher ID ersetzt der Browser die alte still, ohne erneut anzuzeigen
-        createOsNotification("keepassferry-update-none-" + Date.now(), {
-            type: "basic",
-            iconUrl: chrome.runtime.getURL("/assets/images/128.png"),
-            title: "KeePassFerry",
-            message: $STR("ferry_plugin_update_none")
-        });
     } else if (result !== "started" && result !== "cancelled") {
-        chrome.tabs.create({ url: "https://github.com/KeePassFerry/KeePassFerry/releases/latest" });
+        downloadSetup();
     }
+    return result;
+}
+
+// "KeePass neu starten" (Popup-Hinweis, Einstellungen)
+export async function restartKeePass(): Promise<string> {
+    const result = await ferry.rpc.restartKeePass().catch(() => null);
+    diag("hintergrund", "keepass neu starten", { ergebnis: result });
     return result;
 }
 
@@ -88,25 +100,9 @@ export async function browserPopupMessageHandler(this: chrome.runtime.Port, msg:
         this.postMessage({ pluginUpdateResult: result } as AddonMessage);
         return;
     }
-    if (msg.action == Action.GetPasswordProfiles) {
-        const passwordProfiles = await ferry.getPasswordProfiles();
-        ferry.store.updatePasswordProfiles(passwordProfiles);
-    }
-    if (msg.action === Action.GeneratePassword) {
-        // Ohne Bearbeiten-Fenster (Generator im Popup) die Seite des aktiven Tabs: die Sicherung des Passworts in
-        // "Generierte Passwörter" soll zeigen, für welche Website es erzeugt wurde (Issue #12)
-        const tabUrl = msg.url ? null : await chrome.tabs.get(ferry.foregroundTabId).then(t => t?.url, () => null);
-        const generatedPassword = await ferry.generatePassword(
-            msg.passwordProfile,
-            msg.url || (tabUrl && /^https?:/.test(tabUrl) ? tabUrl : null) || "unknown URL"
-        );
-        if (generatedPassword) {
-            ferry.store.updateGeneratedPassword(generatedPassword);
-        } else {
-            FerryLog.warn(
-                "KeePassFerry received an empty/missing password. Check the configuration of your password manager."
-            );
-        }
+    if (msg.restartKeePass) {
+        this.postMessage({ keePassRestartResult: await restartKeePass() } as AddonMessage);
+        return;
     }
     if (msg.action === Action.CreateEntry || msg.action === Action.UpdateEntry) {
         if (ferry.store.state.connected) {
@@ -151,7 +147,10 @@ export async function browserPopupMessageHandler(this: chrome.runtime.Port, msg:
             // Might be changed by the user before the plugin says all worked OK
             const tabId = ferry.foregroundTabId;
             // Nach erfolgreichem Speichern (vor dem Neuladen der Einträge): Bestätigung auf der Seite
-            const clearSubmittedData = () => {
+            const isNew = msg.action !== Action.UpdateEntry;
+            const clearSubmittedData = (saved: Entry) => {
+                const submitted = ferry.persistentTabStates.get(tabId)?.items?.some(i => i.itemType === "submittedData");
+                if (isNew || submitted) rememberSavedEntry(tabId, saved);
                 if (!configManager.current.hideConfirmationAfterSave) {
                     try {
                         ferry.tabStates.get(tabId)?.framePorts?.get(0)?.postMessage({
@@ -308,6 +307,17 @@ async function sameSiteFavicon(tabId: number, entryUrl: string): Promise<string>
     return tabFaviconPng(tab.favIconUrl);
 }
 
+// Im Tab gespeicherter Eintrag dieser Website gilt als zuletzt benutzt: Passwortabfragen und Einmalcodes danach gehören
+// zum neuen Konto, nicht zu dem, das im selben Tab vorher ausgefüllt wurde
+export function rememberSavedEntry(tabId: number, saved: Entry) {
+    const url = ferry.tabStates.get(tabId)?.framePorts?.get(0)?.sender?.tab?.url;
+    const domain = FerryURL.fromString(url ?? "")?.domainOrIPAddress;
+    if (!saved?.uuid || !saved.database?.fileName || !domain) return;
+    if (!(saved.URLs ?? []).some(u => sameSite(FerryURL.fromString(u)?.domainOrIPAddress, domain))) return;
+    if (!ferry.persistentTabStates.get(tabId)) ferry.persistentTabStates.set(tabId, { items: [] });
+    ferry.persistentTabStates.get(tabId).lastFilledEntry = { uuid: saved.uuid, dbFileName: saved.database.fileName, domain, at: Date.now() };
+}
+
 // Neues Passwort eines vorhandenen Eintrags ohne Bearbeiten-Fenster übernehmen. Geändert wird nur das Passwort, das
 // alte bleibt in der Chronik des Eintrags. false: nichts gespeichert (kein Ziel, Eintrag nicht gefunden, Datenbank
 // gesperrt oder schreibgeschützt, Fehler) – dann öffnet der Aufrufer wie bisher das Popup.
@@ -323,8 +333,9 @@ export async function updatePasswordDirectly(tabId: number): Promise<boolean> {
         const entry = entryWithNewPassword(new Entry(found), password, await sameSiteFavicon(tabId, found.URLs?.[0]));
         let saved = false;
         ferry.store.updateEntryUpdateStartedAtTimestamp(Date.now());
-        await ferry.updateLogin(entry, target.uuid, target.dbFileName, () => {
+        await ferry.updateLogin(entry, target.uuid, target.dbFileName, changed => {
             saved = true;
+            rememberSavedEntry(tabId, changed);
             // Erst das Angebot zurückziehen (schließt den Hinweis), dann die Bestätigung zeigen
             removeSubmission(tabId, item);
             if (!configManager.current.hideConfirmationAfterSave) {
@@ -366,30 +377,22 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
         FerryLog.debug("In background script, received message from page script.");
     }
 
-    if (msg.mutation) {
-        ferry.store.onRemoteMessage(this, msg.mutation);
-    }
-
     if (msg.fieldHints) {
-        this.postMessage({ fieldHintsResult: await entryFieldHints(msg.fieldHints.uri) } as AddonMessage);
+        this.postMessage({ fieldHintsResult: await entryFieldHints(confirmedPageUrl(this.sender.url, msg.fieldHints.uri)) } as AddonMessage);
     }
 
     if (msg.findMatches) {
         // Gesperrt: die Seite zeigt das Gesperrt-Symbol, erst ein Klick darauf (oder aufs Erweiterungssymbol)
         // entsperrt. Kein Entsperren beim bloßen Öffnen einer Seite (Option dafür in 1.0.15 entfernt, Issue #11)
-        ferry.tabStates.get(this.sender.tab.id).frames.get(this.sender.frameId).entries = [];
+        const frameState = ferry.tabStates.get(this.sender.tab.id).frames.get(this.sender.frameId);
+        frameState.entries = [];
+        // Nur für die Adresse, die auch der Browser für diesen Frame nennt; sonst keine Einträge
+        const uri = confirmedPageUrl(this.sender.url, msg.findMatches.uri);
+        if (!uri) diag("hintergrund", "gemeldete adresse passt nicht zum frame -> keine suche");
         // Ohne Passwörter (#56): die Seite holt die Werte des gewählten Eintrags erst beim Ausfüllen (RequestEntrySecrets)
-        const result = await ferry.findLogins(
-            msg.findMatches.uri,
-            null,
-            null,
-            null,
-            null,
-            null,
-            true
-        );
-        const frameState = ferry.tabStates.get(this.sender.tab.id)?.frames.get(this.sender.frameId);
-        if (frameState) frameState.urlEntries = result ?? [];
+        const result = uri ? await ferry.findLogins(uri, null, null, null, null, null, true) : [];
+        // An den Frame-Zustand von vor der Suche: hat der Frame inzwischen eine neue Seite, gehören ihr die Treffer nicht
+        frameState.urlEntries = result ?? [];
         if (this.sender.tab.id === ferry.foregroundTabId) commandManager.scheduleContextMenuUpdate();
         // Mehrseitige Anmeldung: auf Folgeseiten derselben Domain den Eintrag zum zuletzt abgeschickten Benutzernamen
         // nehmen, sonst den eben im Tab gewählten Eintrag. Passt kein Eintrag zum Benutzernamen (neues Konto), füllt
@@ -397,7 +400,7 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
         let preferredUuid: string;
         let previousUsernameUnknown = false;
         const tabState = ferry.persistentTabStates.get(this.sender.tab.id);
-        const domain = FerryURL.fromString(this.sender.url ?? msg.findMatches.uri ?? "")?.domainOrIPAddress;
+        const domain = FerryURL.fromString(this.sender.url ?? "")?.domainOrIPAddress;
         const last = tabState?.lastFilledEntry;
         const validLast = last && sameSite(last.domain, domain) && last.at > Date.now() - 10 * 60 * 1000 ? last : null;
         const pending = pendingUsernameFor(tabState, domain);
@@ -471,6 +474,12 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
             // ohne URL
         }
         diag("seite " + host + " f" + this.sender.frameId, msg.ferryDiag.event, msg.ferryDiag.data);
+    }
+    // Abgeschickte Formulardaten nur für die Adresse, die auch der Browser für diesen Frame nennt; sonst kein Speichern-Hinweis
+    if (msg.submittedData) {
+        const url = confirmedPageUrl(this.sender.url, msg.submittedData.url);
+        if (!url) diag("hintergrund", "gemeldete adresse passt nicht zum frame -> kein speichern-hinweis");
+        msg = { ...msg, submittedData: url ? { ...msg.submittedData, url } : undefined };
     }
     if (msg.submittedData) applyPendingUsername(this.sender.tab.id, msg.submittedData);
     // Nur Formulare mit ausgefülltem Passwortfeld sind Anmeldungen (wie Bitwarden); Einstellungs-, Such- oder
@@ -574,9 +583,9 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
     if (msg.action === Action.DismissExpiryNotice) {
         snoozeExpiryNotice(this.sender.tab.id);
     }
-    if (msg.action === Action.RequestOtp && msg.url) {
+    if (msg.action === Action.RequestOtp && this.sender.url) {
         // Nur für die eigene URL des Frames, nicht für eine von der Seite behauptete
-        const frameUrl = this.sender.url ?? msg.url;
+        const frameUrl = this.sender.url;
         try {
             if (ferry.store.state.connected && ferry.store.state.KeePassDatabases.length === 0) {
                 // Nur nach einem Klick (Symbol am Codefeld) entsperren, nie beim bloßen Erkennen des Felds
@@ -594,9 +603,21 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
             diag("hintergrund", "otp angefragt", { code: totp ? "gefunden" : "keiner", rest: totp?.remainingSeconds });
             if (totp) {
                 const domain = FerryURL.fromString(frameUrl)?.domainOrIPAddress;
+                // Eintrag nur für https, Seite über http: Code nur auf Klick
+                if (!msg.userInitiated && totp.insecurePage) {
+                    diag("hintergrund", "otp auf http-seite -> nur symbol");
+                    this.postMessage({ action: Action.FillOtp, otpIconOnly: true } as AddonMessage);
+                    return;
+                }
                 // Derselbe Code schon von selbst eingetragen (Seite hat neu geladen, z. B. nach "ungültig"): nur das Symbol
                 if (!msg.userInitiated && (await isRepeatedAutoFill(this.sender.tab.id, domain, totp.code))) {
                     diag("hintergrund", "otp schon eingetragen -> nur symbol");
+                    this.postMessage({ action: Action.FillOtp, otpIconOnly: true } as AddonMessage);
+                    return;
+                }
+                // Fremd eingebettet: Code nur auf Klick
+                if (!msg.userInitiated && ferry.foreignEmbeddingOf(this.sender.tab.id, this.sender.frameId)) {
+                    diag("hintergrund", "otp in fremder einbettung -> nur symbol");
                     this.postMessage({ action: Action.FillOtp, otpIconOnly: true } as AddonMessage);
                     return;
                 }
@@ -671,7 +692,8 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
     if (msg.action === Action.ShowMatchedLoginsPanel) {
         ferry.tabStates.get(this.sender.tab.id).framePorts.get(0).postMessage({
             action: Action.ShowMatchedLoginsPanel,
-            frameId: this.sender.frameId
+            frameId: this.sender.frameId,
+            embeddedPanel: msg.embeddedPanel
         });
     }
     if (msg.action === Action.PageHide) {
@@ -734,7 +756,8 @@ export async function iframeMessageHandler(this: chrome.runtime.Port, msg: Addon
     }
 
     if (msg.action == Action.ResizePanel) {
-        ferry.tabStates.get(tabId)?.framePorts.get(msg.frameId || 0)?.postMessage(msg);
+        // Die Liste zu einem iframe zeichnet die oberste Seite (embeddedPanel.ts)
+        ferry.tabStates.get(tabId)?.framePorts.get(0)?.postMessage(msg);
     }
 
     // Liste am Feld: einzelnen Wert in genau dieses Feld eintragen (Einmalcode erst jetzt aus KeePass)
@@ -750,28 +773,6 @@ export async function iframeMessageHandler(this: chrome.runtime.Port, msg: Addon
         if (port && value) {
             port.postMessage({ action: Action.FillPanelTarget, fillValue: value, fillHow: how, filledEntry: msg.filledEntry } as AddonMessage);
             ferry.tabStates.get(tabId).framePorts.get(0)?.postMessage({ action: Action.CloseAllPanels });
-        }
-    }
-
-    if (msg.action == Action.GetPasswordProfiles) {
-        const passwordProfiles = await ferry.getPasswordProfiles();
-        ferry.store.updatePasswordProfiles(passwordProfiles);
-    }
-
-    if (msg.action == Action.GeneratePassword) {
-        const generatedPassword = await ferry.generatePassword(
-            msg.passwordProfile,
-            ferry.tabStates.get(tabId).url
-        );
-        if (generatedPassword) {
-            ferry.store.updateGeneratedPassword(generatedPassword);
-            this.postMessage({
-                generatedPassword: generatedPassword
-            } as AddonMessage);
-        } else {
-            FerryLog.warn(
-                "KeePassFerry received an empty/missing password. Check the configuration of your password manager."
-            );
         }
     }
 
@@ -794,6 +795,7 @@ export async function iframeMessageHandler(this: chrome.runtime.Port, msg: Addon
         }
     }
     if (msg.copyToClipboard) {
-        await copyStringToClipboard(msg.copyToClipboard);
+        // Kommt vom Passwortgenerator der Liste am Feld
+        await copySecretToClipboard(msg.copyToClipboard);
     }
 }

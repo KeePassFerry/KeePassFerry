@@ -11,6 +11,13 @@ namespace KeePassFerry
     /// </summary>
     internal static class PasskeyCrypto
     {
+        // AAGUID von KeePassFerry: fa3fe993-9be6-4913-b5f7-4dcb2d4dfe50, eingetragen bei der FIDO Alliance (branding/fido-mds).
+        // Reihenfolge wie in der Schreibweise; Guid.ToByteArray() würde die ersten drei Gruppen umdrehen
+        private static readonly byte[] Aaguid =
+        {
+            0xfa, 0x3f, 0xe9, 0x93, 0x9b, 0xe6, 0x49, 0x13, 0xb5, 0xf7, 0x4d, 0xcb, 0x2d, 0x4d, 0xfe, 0x50
+        };
+
         internal static byte[] BuildAuthData(string rpId, byte flags, byte[] credentialId, byte[] coseKey)
         {
             using (var ms = new MemoryStream())
@@ -21,7 +28,7 @@ namespace KeePassFerry
                 ms.Write(new byte[4], 0, 4); // Zähler 0 (wie KeePassXC; passt zu synchronisierten Passkeys)
                 if (credentialId != null)
                 {
-                    ms.Write(new byte[16], 0, 16); // AAGUID (keine Attestation)
+                    ms.Write(Aaguid, 0, 16);
                     ms.WriteByte((byte)(credentialId.Length >> 8));
                     ms.WriteByte((byte)credentialId.Length);
                     ms.Write(credentialId, 0, credentialId.Length);

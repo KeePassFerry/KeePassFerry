@@ -104,7 +104,8 @@
                 :error-messages="editNameError" class="mb-2" />
             <v-textarea
                 ref="editValue" v-model="editValue" :label="$i18n('ferry_add_value')" rows="3" auto-grow max-rows="14"
-                hide-details autofocus class="ferry-compact-text" />
+                hide-details="auto" :error-messages="editPlaceholder ? [$i18n('ferry_placeholder_field')] : []" autofocus
+                class="ferry-compact-text" />
             <div v-if="editing.type === 'notes' && !editValue.trim() && !editing.isNew" class="ferry-hint">
                 {{ $i18n("ferry_extras_notes_cleared") }}
             </div>
@@ -156,7 +157,8 @@
                     <v-textarea
                         ref="value" v-model="value" :label="$i18n('ferry_add_value')"
                         :placeholder="$i18n(kind === 'totp' ? 'ferry_add_totp_paste_hint' : 'ferry_add_paste_hint')"
-                        rows="2" auto-grow hide-details class="ferry-compact-text" @update:model-value="onValueChanged" />
+                        rows="2" auto-grow hide-details="auto" :error-messages="addPlaceholder ? [$i18n('ferry_placeholder_field')] : []"
+                        class="ferry-compact-text" @update:model-value="onValueChanged" />
                 </div>
                 <!-- Nur beim Zwei-Faktor-Schlüssel (wie bei "Bild"): Zwischenablage, Datei oder Hineinziehen, Bilder werden
                      auf einen QR-Code geprüft. Text fügen Strg+V und das Kontextmenü ein. "Aus Zwischenablage" gesperrt,
@@ -223,6 +225,7 @@ import useStore from "../../store";
 import type { AdditionDraft, SaveState } from "../../common/SaveState";
 import type { Field } from "../../common/model/Field";
 import { sameFieldTarget } from "../../common/fieldLocators";
+import { isNewPlaceholder } from "../../common/placeholders";
 
 // "Hinzufügen" im Bearbeiten-Fenster: Wiederherstellungscode, Zwei-Faktor-Schlüssel, Notiz, eigenes Feld oder Bild.
 // Hinzugefügtes und Entferntes wird nur vorgemerkt (Liste "Im Eintrag" mit Neu/Wird entfernt) und erst mit
@@ -327,6 +330,8 @@ export default {
         renameValue: "",
         editing: null as Row,
         editValue: "",
+        // Wert beim Öffnen des Formulars bzw. des gewählten Felds unter "Wert aus": ein schon so gespeicherter Platzhalter bleibt erlaubt
+        editStoredValue: null as string,
         // "Wert aus" im Bearbeiten-Formular eines neuen Felds von der Seite: Name des Stringfelds, leer = neues
         editLink: "",
         editPageValue: "",
@@ -416,8 +421,15 @@ export default {
             const t = (this.value ?? "").trim();
             return !this.totpTaken && (this.kind === "recovery" || this.kind === "note" || this.kind === "custom") && !!this.uriFor(t) && /[2-7]/.test(t);
         },
+        // Neue KeePass-Platzhalter ({REF:…} usw.) lehnt das Plugin ab: am Feld melden, Übernehmen sperren
+        addPlaceholder: function (): boolean {
+            return isNewPlaceholder((this.value ?? "").trim());
+        },
+        editPlaceholder: function (): boolean {
+            return !!this.editing && isNewPlaceholder((this.editValue ?? "").trim(), (this.editStoredValue ?? "").trim());
+        },
         canAdd: function (): boolean {
-            if (!(this.value ?? "").trim()) return false;
+            if (!(this.value ?? "").trim() || this.addPlaceholder) return false;
             if (this.replacingOtp && this.value.trim() === this.otpOriginal) return false;
             if (this.kind === "totp") return !!this.totpUri;
             if (this.kind === "custom") return !!(this.name ?? "").trim();
@@ -500,7 +512,7 @@ export default {
             return taken.some(t => (t ?? "").toLowerCase() === lower) ? this.$i18n("ferry_extras_field_name_taken") : "";
         },
         canApplyEdit: function (): boolean {
-            if (!this.editing) return false;
+            if (!this.editing || this.editPlaceholder) return false;
             const empty = !(this.editValue ?? "").trim();
             if (this.editing.type === "notes") return !(empty && this.editing.isNew);
             return !empty && !this.editNameError;
@@ -1035,6 +1047,7 @@ export default {
                 r.value = value;
             }
             this.editValue = value;
+            this.editStoredValue = targetValue ?? value;
             this.editLink = r.stringName ?? "";
             this.editPageValue = r.pageLinkable ? (r.pageOffered ?? "") : "";
             this.editing = r;
@@ -1076,6 +1089,7 @@ export default {
             const value = await this.stringValue(this.editLink);
             if (value === null || !this.editing || this.editLink !== name) return;
             this.editValue = value;
+            this.editStoredValue = value;
         },
         // X: alles im Formular verwerfen. Direkt nach "Dieses Feld zum Eintrag hinzufügen" auch das Hinzufügen selbst
         cancelEdit: function () {

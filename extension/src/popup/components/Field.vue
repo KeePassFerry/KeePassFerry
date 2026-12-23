@@ -30,13 +30,14 @@
         <button type="button" class="ferry-ib" :class="{ ok: copied }" :aria-label="$i18n('copy_value_to_clipboard')" @click="copyValue">
             <tabler-check v-if="copied" class="ferry-ico" />
             <tabler-copy v-else class="ferry-ico" />
-            <v-tooltip location="top" activator="parent">{{ $i18n("copy_value_to_clipboard") }}</v-tooltip>
+            <v-tooltip location="top" activator="parent">{{ $i18n("copy_value_to_clipboard") }}<template v-if="secret && clearNote()"><span class="ferry-tip-note">{{ clearNote() }}</span></template></v-tooltip>
         </button>
     </div>
 </template>
 
 <script lang="ts">
-import { copyStringToClipboard } from "../../common/copyStringToClipboard";
+import { copySecretToClipboard, copyStringToClipboard } from "../../common/copyStringToClipboard";
+import { clipboardClearNote } from "../../common/clipboardNote";
 import { Field } from "../../common/model/Field";
 import { tooltipDelay } from "../../common/Timings";
 import { pageFieldKinds, fillPageField } from "../pageFields";
@@ -101,11 +102,15 @@ export default {
         if (this.kind) this.pageHasField = !!(await pageFieldKinds())[this.kind];
     },
     methods: {
+        clearNote: function (): string {
+            return clipboardClearNote();
+        },
         toggleReveal: function () {
             this.revealed = !this.revealed;
         },
         copyValue: async function () {
-            await copyStringToClipboard(Field.getDisplayValue(this.field, true));
+            const value = Field.getDisplayValue(this.field, true);
+            await (this.field.type === "password" || this.field.isProtected ? copySecretToClipboard(value) : copyStringToClipboard(value));
             this.copied = true;
             setTimeout(() => (this.copied = false), 1500);
         },

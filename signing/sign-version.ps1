@@ -5,7 +5,9 @@ nicht leeren Zeilen zwischen Kopf- und Fußzeile, jeweils mit "\n" abgeschlossen
 Das Plugin registriert den öffentlichen Schlüssel (FerryReleaseKey.cs) per UpdateCheckEx.SetFileSigKey.
 version-prerelease.txt (KeePass-Optionen "Auch Vorabversionen anbieten") nennt die neueste Vorab- oder normale Version:
 fehlt sie oder ist sie älter als version.txt, setzt das Skript sie auf die Version aus version.txt.
+Nur Plugins bis 1.0.52 lesen die Dateien. Beide nie löschen und nie unter 1.0.53 setzen, sobald sie dort stehen.
 Aufruf (vor dem Commit der neuen Version): .\signing\sign-version.ps1
+  Beide erst hochsetzen, wenn die Erweiterung in den Stores verfügbar ist, und nur, wenn das Plugin eine neue Version hat:
   Release:      version.txt auf die neue Version setzen
   Vorabversion: nur version-prerelease.txt auf die neue Version setzen
 #>

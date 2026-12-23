@@ -8,6 +8,9 @@
     --accent: #1d4ed8;
     --accent-soft: #eff6ff;
     --tile: #f1f5f9;
+    --warn: #b45309;
+    --warn-soft: #fffbeb;
+    --warn-border: #fcd34d;
     color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -19,6 +22,9 @@
     --accent: #60a5fa;
     --accent-soft: #172554;
     --tile: #1f2937;
+    --warn: #fbbf24;
+    --warn-soft: #2a2110;
+    --warn-border: #713f12;
     color-scheme: dark;
 }
 
@@ -76,6 +82,22 @@ body {
 }
 #closeButton:hover { background: var(--hover); color: var(--text); }
 #closeButton:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Anmeldung einer anderen Website in dieser Seite (embeddingNotice.ts) */
+.ferry-embedding {
+    flex-shrink: 0;
+    display: flex;
+    gap: 10px;
+    margin: 0 0 8px;
+    padding: 9px 11px;
+    border: 1px solid var(--warn-border);
+    border-radius: 10px;
+    background: var(--warn-soft);
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+}
+.ferry-embedding svg { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: var(--warn); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ferry-embedding strong { display: block; font-size: 13px; }
 
 #Ferry-MatchedLoginsList {
     flex-grow: 1000;

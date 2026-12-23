@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿using KeePassFerry.Models.Shared;
+﻿using KeePassFerry.Models.Shared;
 
 namespace KeePassFerry.Models.DataExchange
 {

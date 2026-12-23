@@ -66,7 +66,6 @@ defaultConfig.notifyWhenLateDiscovery = false;
 defaultConfig.notifyWhenLoggedOut = false;
 defaultConfig.overWriteFieldsAutomatically = false;
 // Neue Einträge: standardmäßig nach der Gruppe fragen (nur für neue Installationen; gespeicherte Werte bleiben)
-defaultConfig.rememberMRUGroup = false;
 defaultConfig.saveFavicons = true;
 defaultConfig.searchAllOpenDBs = true;
 defaultConfig.config = null;
@@ -87,6 +86,7 @@ defaultConfig.hideConfirmationAfterSave = true;
 defaultConfig.mustShowReleaseNotesAtStartup = false;
 defaultConfig.ferryDiagnostics = false;
 defaultConfig.ferryAutoFillOtp = true;
+defaultConfig.ferryClearClipboardSeconds = 0;
 defaultConfig.ferryDetectOtpSetup = true;
 defaultConfig.ferryPasskeys = true;
 defaultConfig.ferryShowFieldIcons = true;
@@ -192,6 +192,7 @@ export class ConfigManager {
         // Neue KeePassFerry-Einstellungen fehlen in gespeicherten Konfigurationen älterer Versionen
         const ferryDefaults = {
             ferryAutoFillOtp: true,
+            ferryClearClipboardSeconds: 0,
             ferryDetectOtpSetup: true,
             ferryPasskeys: true,
             ferryShowFieldIcons: true,
@@ -552,6 +553,15 @@ export class ConfigManager {
     private normalizeFormProperty(input: unknown, ic: boolean) {
         if (typeof input !== "string") return null;
         return ic ? input.toLowerCase() : input;
+    }
+
+    // Feld steht mit Name oder ID in der Ausschlussliste der Seite (z. B. Suchfeld "q")
+    public isFieldExcluded(field: { id?: string; name?: string }, conf: SiteConfig) {
+        const id = field.id?.toLowerCase();
+        const name = field.name?.toLowerCase();
+        const ids = (conf?.blackList?.fields?.ids || []).map(x => x?.toLowerCase());
+        const names = (conf?.blackList?.fields?.names || []).map(x => x?.toLowerCase());
+        return (!!id && ids.includes(id)) || (!!name && names.includes(name));
     }
 
     public isFormInteresting(form: HTMLFormElement, conf: SiteConfig, otherFields: Field[]) {
