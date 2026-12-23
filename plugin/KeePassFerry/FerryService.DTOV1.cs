@@ -279,6 +279,7 @@ namespace KeePassFerry
             return null;
         }
 
+        // Liste ohne Details (Suche im Popup): auch Einträge ohne Adresse (#86); mit Details nur Einträge mit Adresse
         private Database ReadDatabase(PwDatabase pwd, bool fullDetail, bool noDetail)
         {
             if (fullDetail && noDetail)
@@ -289,7 +290,7 @@ namespace KeePassFerry
             if (fullDetail)
                 rt.ChildEntries = (Entry[])GetChildEntries(pwd, pwg, fullDetail, true);
             else if (!noDetail)
-                rt.ChildLightEntries = GetChildEntries(pwd, pwg, fullDetail, true);
+                rt.ChildLightEntries = GetChildEntries(pwd, pwg, fullDetail, false);
 
             if (!noDetail)
                 rt.ChildGroups = GetChildGroups(pwd, pwg, true, fullDetail);
@@ -594,7 +595,7 @@ namespace KeePassFerry
                     if (fullDetails)
                         kpg.ChildEntries = (Entry[])GetChildEntries(pwd, pwg, fullDetails, true);
                     else
-                        kpg.ChildLightEntries = GetChildEntries(pwd, pwg, fullDetails, true);
+                        kpg.ChildLightEntries = GetChildEntries(pwd, pwg, fullDetails, false);
                 }
 
                 allGroups.Add(kpg);

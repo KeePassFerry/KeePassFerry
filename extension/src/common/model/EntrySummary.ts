@@ -3,6 +3,9 @@ import { Icon } from "./Icon";
 import { utils } from "../utils";
 import { EntrySummaryDto } from "./PluginDTOs";
 
+// Platzhalter für einen leeren Benutzernamen
+export const NO_USERNAME = "<no username>";
+
 export class EntrySummary {
     icon: Icon;
     usernameValue: string;
@@ -30,8 +33,8 @@ export class EntrySummary {
 
     constructor(e: Partial<EntrySummary>) {
         this.icon = e.icon || { version: 1, iconImageData: "" };
-        this.usernameValue = e.usernameValue || "<no username>";
-        this.usernameName = e.usernameName || "<no username>";
+        this.usernameValue = e.usernameValue || NO_USERNAME;
+        this.usernameName = e.usernameName || NO_USERNAME;
         this.path = e.path || "UNKNOWN PATH";
         this.title = e.title || "";
         this.uRLs = e.uRLs || [];
@@ -91,7 +94,7 @@ export class EntrySummary {
             path,
             title: entrySummaryDto.title,
             uRLs: entrySummaryDto.uRLs,
-            url: entrySummaryDto?.uRLs[0],
+            url: entrySummaryDto?.uRLs?.[0],
             uuid: entrySummaryDto.uniqueID,
             dbFileName,
             hasNotes: entrySummaryDto.hasNotes,

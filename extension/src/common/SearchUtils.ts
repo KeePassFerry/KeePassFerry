@@ -1,10 +1,11 @@
 import { FerryLog } from "./Logger";
 import { SearchConfig } from "./model/SearchConfig";
-import { EntrySummary } from "./model/EntrySummary";
+import { EntrySummary, NO_USERNAME } from "./model/EntrySummary";
 import { Group } from "./model/Group";
 
+// Einträge haben immer eine Adressliste, auch eine leere (#86); Gruppen haben keine
 function isEntrySummary(item: Partial<Group> | EntrySummary): item is EntrySummary {
-    return !!(item as EntrySummary).url;
+    return Array.isArray((item as EntrySummary).uRLs);
 }
 
 export function calculateMatchScore(
@@ -45,6 +46,7 @@ export function calculateMatchScore(
         if (
             searchConfig.searchUsernames &&
             item.usernameValue &&
+            item.usernameValue !== NO_USERNAME &&
             item.usernameValue.toLowerCase().indexOf(keyword) >= 0
         ) {
             keywordScore += searchConfig.weightUsernames;
