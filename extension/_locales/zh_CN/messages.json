@@ -1632,6 +1632,34 @@
     "message": "版本 $1 的新功能",
     "description": "KeePassFerry"
   },
+  "ferry_season_winter": {
+    "message": "冬日快乐！",
+    "description": "KeePassFerry"
+  },
+  "ferry_season_christmas": {
+    "message": "圣诞快乐！",
+    "description": "KeePassFerry"
+  },
+  "ferry_season_newyear": {
+    "message": "新年快乐！",
+    "description": "KeePassFerry"
+  },
+  "ferry_season_lunar": {
+    "message": "新春快乐！",
+    "description": "KeePassFerry"
+  },
+  "ferry_season_easter": {
+    "message": "复活节快乐！",
+    "description": "KeePassFerry"
+  },
+  "ferry_season_halloween": {
+    "message": "万圣节快乐！",
+    "description": "KeePassFerry"
+  },
+  "ferry_season_moon": {
+    "message": "中秋节快乐！",
+    "description": "KeePassFerry"
+  },
   "ferry_tips_heading": {
     "message": "为你推荐的提示",
     "description": "KeePassFerry"

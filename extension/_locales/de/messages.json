@@ -1632,6 +1632,34 @@
         "message": "Neu in Version $1",
         "description": "KeePassFerry"
     },
+    "ferry_season_winter": {
+        "message": "Schöne Winterzeit!",
+        "description": "KeePassFerry"
+    },
+    "ferry_season_christmas": {
+        "message": "Frohe Weihnachten!",
+        "description": "KeePassFerry"
+    },
+    "ferry_season_newyear": {
+        "message": "Frohes neues Jahr!",
+        "description": "KeePassFerry"
+    },
+    "ferry_season_lunar": {
+        "message": "Frohes chinesisches Neujahr!",
+        "description": "KeePassFerry"
+    },
+    "ferry_season_easter": {
+        "message": "Frohe Ostern!",
+        "description": "KeePassFerry"
+    },
+    "ferry_season_halloween": {
+        "message": "Fröhliches Halloween!",
+        "description": "KeePassFerry"
+    },
+    "ferry_season_moon": {
+        "message": "Schönes Mondfest!",
+        "description": "KeePassFerry"
+    },
     "ferry_tips_heading": {
         "message": "Tipps für dich",
         "description": "KeePassFerry"

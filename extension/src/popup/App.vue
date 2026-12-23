@@ -2,13 +2,7 @@
     <v-app>
         <div class="ferry-shell">
             <header v-show="showSearchPanel" class="ferry-top">
-                <svg class="ferry-logo" viewBox="0 0 128 128" width="30" height="30" aria-hidden="true">
-                <rect x="4" y="4" width="120" height="120" rx="28" fill="#15497f" />
-                <circle cx="42" cy="47" r="15" fill="none" stroke="#fff" stroke-width="9" />
-                <path d="M57 47 H100 M88 47 V60 M99 47 V57" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="M18 72 H110 L97 94 Q95 97 91 97 H37 Q33 97 31 94 Z" fill="#22c55e" />
-                <path d="M20 108 q 8.8 -7 17.6 0 t 17.6 0 t 17.6 0 t 17.6 0 t 17.6 0" fill="none" stroke="#7dd3fc" stroke-width="6" stroke-linecap="round" />
-            </svg>
+                <HeaderLogo />
                 <SearchInput />
                 <span v-if="isPrerelease" class="ferry-prerelease">Prerelease</span>
             </header>
@@ -206,6 +200,7 @@ v-if="showPasswordGenerator" :standalone="true" @dialog-closed="passwordGenerato
 </template>
 
 <script lang="ts">
+import HeaderLogo from "./components/HeaderLogo.vue";
 import FillConfirm from "./components/FillConfirm.vue";
 import Notification from "./components/Notification.vue";
 import SearchInput from "./components/SearchInput.vue";
@@ -253,6 +248,7 @@ import { openTipCount } from "./tips";
 
 export default {
     components: {
+        HeaderLogo,
         FillConfirm,
         Notification: Notification,
         SearchResults: SearchResults,
@@ -1042,10 +1038,6 @@ export default {
     gap: 10px;
     padding: 10px 12px;
     border-bottom: 1px solid var(--ferry-line);
-}
-.ferry-logo {
-    flex: none;
-    border-radius: 8px;
 }
 /* Kennzeichnung der Erweiterung "KeePassFerry Prerelease" (Suchzeile und EmptyState) */
 .ferry-prerelease {
