@@ -15,6 +15,8 @@ namespace KeePassFerry
     /// vor dem Speichern gleicht Sync sie ab: fehlt ein Format, wird es ergänzt; unterscheiden sie sich, gewinnt das
     /// geänderte (Merker am Eintrag, sonst Chronik; ganz ohne Hinweis "otp", aber nur wenn die Chronik den anderen Stand
     /// aufhebt). Nichts wird gelöscht. KeePass kann nur 6 bis 8 Stellen und keine Steam-Codes: solche bleiben in "otp".
+    /// Die Formate von KeeOtp/KeeOtp2 und KeeTrayTOTP liest KeePassFerry nur; der Abgleich fasst sie nicht an. Erst wenn
+    /// der Schlüssel im Browser gespeichert wird (SetTotp), ersetzen "otp" und TimeOtp-* sie.
     /// </summary>
     internal static class OtpSync
     {
@@ -23,6 +25,15 @@ namespace KeePassFerry
         internal const string NativeLength = "TimeOtp-Length";
         internal const string NativePeriod = "TimeOtp-Period";
         internal const string NativeAlgorithm = "TimeOtp-Algorithm";
+
+        // KeeTrayTOTP: Schlüssel (Base32) und "Intervall;Länge[;Adresse zur Zeitkorrektur]", Länge "S" = Steam
+        internal const string TraySeed = "TOTP Seed";
+        internal const string TraySettings = "TOTP Settings";
+
+        internal static bool IsTrayField(string name)
+        {
+            return name == TraySeed || name == TraySettings;
+        }
 
         internal sealed class OtpParams
         {
@@ -84,6 +95,96 @@ namespace KeePassFerry
             return p;
         }
 
+        /// <summary>
+        /// Schlüssel aus den Formaten anderer Plugins (wie KeePassXC und KeePassium): KeeOtp/KeeOtp2 im Feld "otp", sonst
+        /// KeeTrayTOTP. null, wenn keins da ist oder Angaben unbekannt sind
+        /// </summary>
+        internal static OtpParams FromLegacy(ProtectedStringDictionary strings)
+        {
+            string otp = strings.ReadSafe(Totp.OtpField).Trim();
+            return otp.Length > 0 ? FromKeeOtp(otp) : FromTray(strings);
+        }
+
+        /// <summary>Lesbarer Schlüssel nur im Format von KeeOtp oder KeeTrayTOTP, weder otpauth-URI noch TimeOtp-*</summary>
+        internal static bool IsLegacyOnly(ProtectedStringDictionary strings)
+        {
+            return FromUri(strings.ReadSafe(Totp.OtpField)) == null && FromNative(strings) == null && FromLegacy(strings) != null;
+        }
+
+        // key=<Schlüssel>&type=Totp|Steam&step=<Sekunden>&size=<Stellen>&encoding=Base32|Base64|Hex|UTF8
+        // &otpHashMode=Sha1|Sha256|Sha512&encoder=Steam; KeeOtp2 schreibt nur Abweichungen vom Standard. Die Werte sind nicht
+        // URL-kodiert, nur "=" kann als %3d dastehen
+        private static OtpParams FromKeeOtp(string raw)
+        {
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string part in raw.Split('&'))
+            {
+                int eq = part.IndexOf('=');
+                if (eq <= 0) continue;
+                values[part.Substring(0, eq).Trim()] = part.Substring(eq + 1).Replace("%3d", "=").Replace("%3D", "=");
+            }
+            string value;
+            if (!values.TryGetValue("key", out value)) return null;
+
+            var p = new OtpParams();
+            string encoding;
+            values.TryGetValue("encoding", out encoding);
+            p.Key = DecodeKeeOtpKey(value, (encoding ?? "").Trim().ToUpperInvariant());
+            if (p.Key == null || p.Key.Length == 0) return null;
+
+            if (values.TryGetValue("type", out value))
+            {
+                value = value.Trim().ToUpperInvariant();
+                if (value == "STEAM") p.Steam = true;
+                else if (value != "TOTP") return null; // HOTP zählt, statt nach der Uhrzeit zu gehen
+            }
+            if (values.TryGetValue("encoder", out value) && value.Trim().Equals("steam", StringComparison.OrdinalIgnoreCase)) p.Steam = true;
+            if (values.TryGetValue("step", out value) && (!int.TryParse(value, out p.Period) || p.Period <= 0)) return null;
+            if (p.Steam) p.Digits = 5;
+            else if (values.TryGetValue("size", out value) && (!int.TryParse(value, out p.Digits) || p.Digits < 6 || p.Digits > 10)) return null;
+            if (values.TryGetValue("otpHashMode", out value))
+            {
+                p.Algorithm = value.Trim().ToUpperInvariant();
+                if (p.Algorithm != "SHA1" && p.Algorithm != "SHA256" && p.Algorithm != "SHA512") return null;
+            }
+            return p;
+        }
+
+        private static byte[] DecodeKeeOtpKey(string text, string encoding)
+        {
+            switch (encoding)
+            {
+                case "":
+                case "BASE32": return Totp.Base32Decode(text);
+                case "HEX": return Totp.HexDecode(text.Replace(" ", ""));
+                case "UTF8": return Encoding.UTF8.GetBytes(text);
+                case "BASE64":
+                    string s = text.Replace(" ", "").TrimEnd('=');
+                    try { return Convert.FromBase64String(s.PadRight((s.Length + 3) / 4 * 4, '=')); }
+                    catch (FormatException) { return null; }
+                default: return null;
+            }
+        }
+
+        private static OtpParams FromTray(ProtectedStringDictionary strings)
+        {
+            byte[] key = Totp.Base32Decode(strings.ReadSafe(TraySeed).Trim());
+            if (key == null || key.Length == 0) return null;
+            var p = new OtpParams { Key = key };
+            string settings = strings.ReadSafe(TraySettings).Trim();
+            if (settings.Length == 0) return p;
+            string[] parts = settings.Split(';');
+            if (parts.Length < 2 || !int.TryParse(parts[0], out p.Period) || p.Period <= 0) return null;
+            string length = parts[1].Trim();
+            if (length == "S")
+            {
+                p.Steam = true;
+                p.Digits = 5;
+            }
+            else if (!int.TryParse(length, out p.Digits) || p.Digits < 6 || p.Digits > 10) return null;
+            return p;
+        }
+
         // Inhalt der KeePass-Felder als Text (zum Vergleich mit Chronik-Ständen)
         internal static string NativeSignature(ProtectedStringDictionary strings)
         {
@@ -108,6 +209,13 @@ namespace KeePassFerry
             return true;
         }
 
+        /// <summary>Felder von KeeTrayTOTP entfernen ("otp" von KeeOtp wird überschrieben)</summary>
+        internal static void RemoveTray(ProtectedStringDictionary strings)
+        {
+            strings.Remove(TraySeed);
+            strings.Remove(TraySettings);
+        }
+
         internal static void RemoveNative(ProtectedStringDictionary strings)
         {
             var names = new List<string>();
@@ -130,6 +238,7 @@ namespace KeePassFerry
             sb.Append("&period=").Append(p.Period);
             sb.Append("&digits=").Append(p.Digits);
             sb.Append("&algorithm=").Append(p.Algorithm);
+            if (p.Steam) sb.Append("&encoder=steam");
             return sb.ToString();
         }
 

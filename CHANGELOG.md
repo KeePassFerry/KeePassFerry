@@ -9,6 +9,7 @@ English · [Deutsch](#deutsch)
 - Sign-in forms whose account field is marked as "new password" (`autocomplete="new-password"`): the user name now goes into the account field and the password into the password field, both when filling in and when saving. (#85)
 - Passkeys: if KeePass already contains a passkey for the account, a window now shows it and offers "Use another device", for example to create a second passkey on a phone. Until now, KeePassFerry rejected the request without asking. (#83)
 - KeePass menu: the options now open directly via "Tools → KeePassFerry Options...", without a submenu. (#81)
+- One-time codes: KeePassFerry now also reads two-factor keys created with the KeePass plugins KeeOtp, KeeOtp2 and KeeTrayTOTP, including Steam. The entry stays unchanged, so these plugins keep working. If you save the key in the edit window, it is converted to the format of KeePass and KeePassXC. Thanks to @brokenpoems for the idea. (#84)
 
 ## 1.0.57 – 2026-12-21
 
@@ -966,6 +967,7 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 - Anmeldeformulare, deren Kontofeld als „neues Passwort“ gekennzeichnet ist (`autocomplete="new-password"`): Der Benutzername kommt jetzt ins Kontofeld und das Passwort ins Passwortfeld, beim Ausfüllen und beim Speichern. (#85)
 - Passkeys: Enthält KeePass für das Konto schon einen Passkey, zeigt ihn jetzt ein Fenster an und bietet „Anderes Gerät verwenden“ an, etwa um einen zweiten Passkey auf dem Handy anzulegen. Bisher lehnte KeePassFerry die Anfrage ohne Rückfrage ab. (#83)
 - KeePass-Menü: Die Optionen öffnen sich jetzt direkt über „Extras → KeePassFerry-Optionen...“, ohne Untermenü. (#81)
+- Einmalcodes: KeePassFerry liest jetzt auch Zwei-Faktor-Schlüssel, die mit den KeePass-Plugins KeeOtp, KeeOtp2 und KeeTrayTOTP angelegt wurden, auch für Steam. Der Eintrag bleibt dabei unverändert, die Plugins funktionieren also weiter. Speicherst du den Schlüssel im Bearbeiten-Fenster, wird er in das Format von KeePass und KeePassXC umgewandelt. Danke an @brokenpoems für die Idee. (#84)
 
 ## 1.0.57 – 2026-12-21
 

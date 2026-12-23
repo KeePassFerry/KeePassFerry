@@ -19,7 +19,7 @@ namespace KeePassFerry
 
     /// <summary>
     /// Berechnet TOTP-Codes (RFC 6238) aus dem Feld "otp" (otpauth-URI, KeePassXC-Format)
-    /// oder aus den KeePass-eigenen Feldern TimeOtp-*
+    /// oder aus den KeePass-eigenen Feldern TimeOtp-*; dazu lesend die Formate von KeeOtp/KeeOtp2 und KeeTrayTOTP
     /// </summary>
     public static class Totp
     {
@@ -27,7 +27,8 @@ namespace KeePassFerry
 
         public static bool HasTotp(PwEntry entry)
         {
-            return !string.IsNullOrEmpty(entry.Strings.ReadSafe(OtpField)) || HasNativeTimeOtp(entry);
+            return !string.IsNullOrEmpty(entry.Strings.ReadSafe(OtpField)) || HasNativeTimeOtp(entry)
+                   || !string.IsNullOrEmpty(entry.Strings.ReadSafe(OtpSync.TraySeed));
         }
 
         private static bool HasNativeTimeOtp(PwEntry entry)
@@ -50,7 +51,19 @@ namespace KeePassFerry
             if (HasNativeTimeOtp(entry))
                 return ComputeNative(entry, db);
 
-            return null;
+            return ComputeLegacy(entry, utcNow);
+        }
+
+        // KeeOtp/KeeOtp2 (key=... im Feld "otp") und KeeTrayTOTP (TOTP Seed, TOTP Settings)
+        private static TotpResult ComputeLegacy(PwEntry entry, DateTime utcNow)
+        {
+            OtpSync.OtpParams p = OtpSync.FromLegacy(entry.Strings);
+            if (p == null) return null;
+            long counter = (long)Math.Floor((utcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds / p.Period);
+            string code = p.Steam ? GenerateSteam(p.Key, counter, p.Algorithm) : GenerateHotp(p.Key, counter, p.Digits, p.Algorithm);
+            Array.Clear(p.Key, 0, p.Key.Length);
+            if (code == null) return null;
+            return new TotpResult { code = code, period = p.Period, remainingSeconds = Remaining(utcNow, p.Period) };
         }
 
         // KeePass-eigene TimeOtp-Felder selbst auswerten (RFC 6238). Bewusst ohne SprEngine ("{TIMEOTP}"):
@@ -92,14 +105,7 @@ namespace KeePassFerry
             string s = strings.ReadSafe("TimeOtp-Secret");
             if (!string.IsNullOrEmpty(s)) return Encoding.UTF8.GetBytes(s);
             s = strings.ReadSafe("TimeOtp-Secret-Hex").Replace(" ", "");
-            if (!string.IsNullOrEmpty(s))
-            {
-                if (s.Length % 2 != 0) return null;
-                var hex = new byte[s.Length / 2];
-                for (int i = 0; i < hex.Length; i++)
-                    if (!byte.TryParse(s.Substring(i * 2, 2), System.Globalization.NumberStyles.HexNumber, null, out hex[i])) return null;
-                return hex;
-            }
+            if (!string.IsNullOrEmpty(s)) return HexDecode(s);
             s = strings.ReadSafe("TimeOtp-Secret-Base32");
             if (!string.IsNullOrEmpty(s)) return Base32Decode(s);
             s = strings.ReadSafe("TimeOtp-Secret-Base64");
@@ -109,6 +115,15 @@ namespace KeePassFerry
                 catch (FormatException) { return null; }
             }
             return null;
+        }
+
+        internal static byte[] HexDecode(string s)
+        {
+            if (s.Length % 2 != 0) return null;
+            var hex = new byte[s.Length / 2];
+            for (int i = 0; i < hex.Length; i++)
+                if (!byte.TryParse(s.Substring(i * 2, 2), System.Globalization.NumberStyles.HexNumber, null, out hex[i])) return null;
+            return hex;
         }
 
         internal static TotpResult ComputeFromUri(string uri, DateTime utcNow)

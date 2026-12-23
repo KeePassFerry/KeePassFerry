@@ -3,6 +3,10 @@
         "message": "Bearbeiten (der bisherige Schlüssel bleibt in der Chronik des Eintrags)",
         "description": "KeePassFerry"
     },
+    "ferry_add_totp_legacy": {
+        "message": "Dieser Schlüssel stammt von KeeOtp oder KeeTrayTOTP. Mit „Übernehmen“ und anschließendem Speichern wird er in das Format von KeePass und KeePassXC umgewandelt. Der bisherige Stand bleibt in der Chronik.",
+        "description": "KeePassFerry"
+    },
     "ferry_add_totp_replace_heading": {
         "message": "Zwei-Faktor-Schlüssel bearbeiten",
         "description": "KeePassFerry"

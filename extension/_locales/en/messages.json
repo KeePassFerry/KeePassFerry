@@ -3,6 +3,10 @@
     "message": "Edit (the previous key stays in the entry's history)",
     "description": "KeePassFerry"
   },
+  "ferry_add_totp_legacy": {
+    "message": "This key comes from KeeOtp or KeeTrayTOTP. \"Apply\" and then saving converts it to the format of KeePass and KeePassXC. The previous state remains in the history.",
+    "description": "KeePassFerry"
+  },
   "ferry_add_totp_replace_heading": {
     "message": "Edit two-factor key",
     "description": "KeePassFerry"

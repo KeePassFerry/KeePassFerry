@@ -185,6 +185,7 @@
                 </div>
                 <div v-if="clipboardNotice" class="ferry-hint">{{ clipboardNotice }}</div>
                 <div v-if="kind === 'totp' && value && !totpUri" class="ferry-hint err">{{ $i18n("ferry_add_totp_invalid") }}</div>
+                <div v-else-if="replacingOtp && otpLegacy && value.trim() === otpOriginal" class="ferry-hint">{{ $i18n("ferry_add_totp_legacy") }}</div>
                 <div v-else-if="looksLikeTotp" class="ferry-hint">
                     <tabler-shield-lock class="ferry-ico ferry-hint-icon" />
                     <span>{{ $i18n("ferry_add_maybe_totp") }}</span>
@@ -312,6 +313,8 @@ export default {
         unsupported: false,
         // Datenbank führt eine Chronik: nur dann lassen sich Zwei-Faktor-Schlüssel und Passkey entfernen
         historyKept: false,
+        // Schlüssel im Format von KeeOtp oder KeeTrayTOTP: auch unverändert zu übernehmen
+        otpLegacy: false,
         existing: [] as Row[],
         staged: [] as Row[],
         error: null as string,
@@ -430,7 +433,7 @@ export default {
         },
         canAdd: function (): boolean {
             if (!(this.value ?? "").trim() || this.addPlaceholder) return false;
-            if (this.replacingOtp && this.value.trim() === this.otpOriginal) return false;
+            if (this.replacingOtp && this.value.trim() === this.otpOriginal && !this.otpLegacy) return false;
             if (this.kind === "totp") return !!this.totpUri;
             if (this.kind === "custom") return !!(this.name ?? "").trim();
             return true;
@@ -850,6 +853,7 @@ export default {
                     list.push({ key: "passkey", type: "passkey", name: this.$i18n("ferry_extras_passkey"), sub: r.passkey });
                 }
                 this.historyKept = !!r?.historyKept;
+                this.otpLegacy = !!r?.otpLegacy;
                 // Vorgemerkte Änderungen aus dem Entwurf (Popup war zu) wieder anwenden
                 for (const c of this.pendingChanges as AdditionDraft["changes"]) {
                     const row = list.find(x => x.key === c.key);

@@ -36,8 +36,8 @@ namespace KeePassFerry
 
         /// <summary>
         /// Zwei-Faktor-Schlüssel eines Eintrags als otpauth-URI, nur zum Bearbeiten (Stift an der Zeile im
-        /// Bearbeiten-Fenster, wie geschützte Felder auf Abruf): aus "otp" oder aus den KeePass-Feldern TimeOtp-*.
-        /// null ohne Schlüssel.
+        /// Bearbeiten-Fenster, wie geschützte Felder auf Abruf): aus "otp", aus den KeePass-Feldern TimeOtp-*
+        /// oder aus den Formaten von KeeOtp und KeeTrayTOTP. null ohne Schlüssel.
         /// </summary>
         [JsonRpcMethod]
         public string GetEntryOtpUri(string uuid, string dbFileName)
@@ -48,7 +48,7 @@ namespace KeePassFerry
             if (entry == null) return null;
             string uri = entry.Strings.ReadSafe(Totp.OtpField).Trim();
             if (uri.StartsWith("otpauth://", StringComparison.OrdinalIgnoreCase)) return uri;
-            var native = OtpSync.FromNative(entry.Strings);
+            var native = OtpSync.FromNative(entry.Strings) ?? OtpSync.FromLegacy(entry.Strings);
             if (native == null) return null;
             return OtpSync.BuildUri(native, entry.Strings.ReadSafe(PwDefs.TitleField), entry.Strings.ReadSafe(PwDefs.UserNameField));
         }
@@ -57,6 +57,7 @@ namespace KeePassFerry
         /// Schreibt eine otpauth-URI (KeePassXC-Format) in das Feld "otp" eines bestehenden Eintrags und denselben
         /// Schlüssel in die KeePass-eigenen Felder TimeOtp-* (Strg+T, {TIMEOTP}; #55). Kann KeePass ihn nicht (Steam,
         /// mehr als 8 Stellen), werden alte TimeOtp-* entfernt, damit nicht zwei verschiedene Schlüssel im Eintrag stehen.
+        /// Ein Schlüssel von KeeOtp oder KeeTrayTOTP wird dabei ersetzt, seine Felder verschwinden.
         /// Vorher wandert der alte Stand in die Eintragshistorie. Ein vorhandenes TOTP wird nur mit overwrite ersetzt.
         /// Ergebnis: status "ok" (mit erstem Code), "exists", "invalid" oder "notfound".
         /// </summary>
@@ -87,6 +88,7 @@ namespace KeePassFerry
             entry.Strings.Set(Totp.OtpField, new ProtectedString(true, uri));
             OtpSync.OtpParams p = OtpSync.FromUri(uri);
             if (!OtpSync.WriteNative(entry.Strings, p)) OtpSync.RemoveNative(entry.Strings);
+            OtpSync.RemoveTray(entry.Strings);
             entry.CustomData.Set(OtpSync.SyncedKey, OtpSync.Fingerprint(p));
             entry.Touch(true);
             _host.MainWindow.BeginInvoke(new dlgSaveDB(saveDB), db);
@@ -211,6 +213,7 @@ namespace KeePassFerry
                 attachments = attachments.ToArray(),
                 notes = entry.Strings.ReadSafe(PwDefs.NotesField),
                 hasOtp = HasOtp(entry),
+                otpLegacy = OtpSync.IsLegacyOnly(entry.Strings),
                 passkey = entry.Strings.Exists(FieldCredentialId)
                     ? (entry.Strings.ReadSafe(FieldPasskeyUsername) + " · " + entry.Strings.ReadSafe(FieldRelyingParty)).Trim(' ', '·')
                     : null,
@@ -658,18 +661,19 @@ namespace KeePassFerry
             return name.Length == 0 ? "Notiz" : name;
         }
 
-        /// <summary>Zwei-Faktor-Felder: otp (KeePassXC), TimeOtp-* und HmacOtp-* (KeePass 2.47+)</summary>
+        /// <summary>Zwei-Faktor-Felder: otp (KeePassXC, KeeOtp), TimeOtp-* und HmacOtp-* (KeePass 2.47+), TOTP Seed/Settings (KeeTrayTOTP)</summary>
         internal static bool IsOtpStringName(string name)
         {
             return name.Equals(Totp.OtpField, StringComparison.OrdinalIgnoreCase)
                 || name.StartsWith("TimeOtp-", StringComparison.OrdinalIgnoreCase)
-                || name.StartsWith("HmacOtp-", StringComparison.OrdinalIgnoreCase);
+                || name.StartsWith("HmacOtp-", StringComparison.OrdinalIgnoreCase)
+                || OtpSync.IsTrayField(name);
         }
 
         internal static bool HasOtp(PwEntry entry)
         {
             foreach (var kv in entry.Strings)
-                if (IsOtpStringName(kv.Key)) return true;
+                if (IsOtpStringName(kv.Key) && kv.Key != OtpSync.TraySettings) return true;
             return false;
         }
 
@@ -685,9 +689,7 @@ namespace KeePassFerry
         internal static bool IsReservedStringName(string name)
         {
             return PwDefs.IsStandardField(name)
-                || name.Equals(Totp.OtpField, StringComparison.OrdinalIgnoreCase)
-                || name.StartsWith("TimeOtp-", StringComparison.OrdinalIgnoreCase)
-                || name.StartsWith("HmacOtp-", StringComparison.OrdinalIgnoreCase)
+                || IsOtpStringName(name)
                 || name.StartsWith("KPRPC", StringComparison.OrdinalIgnoreCase) // Altfeld aus Kee: nie als Formularfeld
                 || name.StartsWith("KPEX_", StringComparison.OrdinalIgnoreCase)
                 || name.StartsWith(Extensions.AdditionalUrlFieldPrefix, StringComparison.OrdinalIgnoreCase) // zusätzliche Adressen
@@ -1285,6 +1287,8 @@ namespace KeePassFerry
         public string notes;
         // Zwei-Faktor-Schlüssel vorhanden; Passkey als "Benutzer · Website" (null ohne Passkey)
         public bool hasOtp;
+        // Schlüssel nur im Format von KeeOtp oder KeeTrayTOTP: Übernehmen ohne Änderung stellt ihn um
+        public bool otpLegacy;
         public string passkey;
         // Chronik an: nur dann lassen sich Zwei-Faktor-Schlüssel und Passkey entfernen
         public bool historyKept;

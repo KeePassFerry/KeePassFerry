@@ -295,6 +295,7 @@ export class jsonrpcClient {
         hasOtp?: boolean;
         passkey?: string;
         historyKept?: boolean;
+        otpLegacy?: boolean;
     }> {
         const sessionManager = this.sessionManagerForFilename(dbFileName);
         if (!sessionManager) return null;

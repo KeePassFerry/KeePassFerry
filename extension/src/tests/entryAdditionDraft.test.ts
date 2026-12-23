@@ -111,3 +111,35 @@ describe("EntryAddition: Entwurf", () => {
         app.unmount();
     });
 });
+
+// #84: Schlüssel von KeeOtp oder KeeTrayTOTP lässt sich unverändert übernehmen und wird dabei umgewandelt
+describe("EntryAddition: altes Einmalcode-Format", () => {
+    const uri = "otpauth://totp/T?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+    async function open(otpLegacy: boolean | undefined) {
+        (globalThis as any).chrome.runtime.sendMessage = vi.fn(async (msg: { keepassferry: string }) =>
+            msg.keepassferry === "getEntryExtras"
+                ? { fields: [], attachments: [], notes: "", hasOtp: true, historyKept: true, otpLegacy }
+                : msg.keepassferry === "getEntryOtpUri" ? uri : null
+        );
+        const pinia = createPinia();
+        setActivePinia(pinia);
+        const app = createApp(EntryAddition, { uuid: "u1", dbFileName: "db.kdbx", title: "T" });
+        app.config.globalProperties.$i18n = (k: string) => k;
+        app.use(pinia);
+        for (const name of STUBS) app.component(name, { render: () => h("div") });
+        const host = document.createElement("div");
+        const vm = app.mount(host) as any;
+        await wait();
+        await vm.startReplaceOtp(vm.existing.find((r: any) => r.type === "otp"));
+        await wait();
+        return { vm, host, app };
+    }
+
+    it.each([[true, true], [false, false], [undefined, false]])("otpLegacy %s: Übernehmen %s", async (legacy, allowed) => {
+        const { vm, host, app } = await open(legacy);
+        expect(vm.value).toBe(uri);
+        expect(vm.canAdd).toBe(allowed);
+        expect(host.textContent.includes("ferry_add_totp_legacy")).toBe(allowed);
+        app.unmount();
+    });
+});

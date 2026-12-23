@@ -298,6 +298,7 @@ type EntryExtras.fields EntryExtraField[]
 type EntryExtras.hasOtp Boolean
 type EntryExtras.historyKept Boolean
 type EntryExtras.notes String
+type EntryExtras.otpLegacy Boolean
 type EntryExtras.passkey String
 type EntryExtraAttachment.name String
 type EntryExtraAttachment.size Int32
