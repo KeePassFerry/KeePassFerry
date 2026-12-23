@@ -30,9 +30,34 @@
                         </span>
                     </span>
                 </div>
-                <p v-if="tipsLoaded && !visibleTips.length" class="ferry-news-empty">
+                <p v-if="tipsLoaded && !visibleTips.length && !(connected && hiddenTips.length)" class="ferry-news-empty">
                     {{ connected ? $i18n("ferry_tips_none") : $i18n("ferry_tips_not_connected") }}
                 </p>
+
+                <!-- Ausgeblendete Tipps: zugeklappt, zum Nachlesen -->
+                <template v-if="hiddenTips.length">
+                    <button type="button" class="ferry-news-version" :aria-expanded="showHidden" @click="showHidden = !showHidden">
+                        <span>{{ $i18n("ferry_tips_hidden", [String(hiddenTips.length)]) }}</span>
+                        <tabler-chevron-up v-if="showHidden" class="ferry-ico" />
+                        <tabler-chevron-down v-else class="ferry-ico" />
+                    </button>
+                    <template v-if="showHidden">
+                        <div v-for="tip of hiddenTips" :key="tip.id" class="ferry-news-item">
+                            <span class="ferry-news-icon plain">
+                                <component :is="iconComponent(tip.icon)" class="ferry-ico" />
+                            </span>
+                            <span class="ferry-news-text">
+                                <span class="ferry-news-item-title">{{ $i18n("ferry_tip_" + (tip.textKey ?? tip.id) + "_title") }}</span>
+                                <span class="ferry-news-item-hint">{{ tipText(tip) }}</span>
+                                <span v-if="tip.action" class="ferry-news-actions">
+                                    <v-btn size="small" rounded="lg" variant="outlined" @click="tip.run">
+                                        {{ $i18n(tip.action) }}
+                                    </v-btn>
+                                </span>
+                            </span>
+                        </div>
+                    </template>
+                </template>
 
                 <template v-for="(release, index) of releases" :key="release.version">
                     <!-- Neueste Version (bzw. die installierte) offen, frühere zugeklappt -->
@@ -120,6 +145,7 @@ export default {
         open: [] as string[],
         tips: [] as Tip[],
         dismissed: [] as string[],
+        showHidden: false,
         tipsLoaded: false,
         connected: false
     }),
@@ -137,6 +163,9 @@ export default {
         },
         visibleTips: function () {
             return this.tips.filter(t => !this.dismissed.includes(t.id));
+        },
+        hiddenTips: function () {
+            return this.tips.filter(t => this.dismissed.includes(t.id));
         }
     },
     mounted: async function () {

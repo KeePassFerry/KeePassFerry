@@ -1636,6 +1636,15 @@
     "message": "Tips for you",
     "description": "KeePassFerry"
   },
+  "ferry_tips_hidden": {
+    "message": "Hidden tips ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    },
+    "description": "KeePassFerry"
+  },
   "ferry_tips_none": {
     "message": "All set. There are no tips right now.",
     "description": "KeePassFerry"
