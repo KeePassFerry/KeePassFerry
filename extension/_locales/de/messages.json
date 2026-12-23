@@ -3,8 +3,20 @@
         "message": "Bearbeiten (der bisherige Schlüssel bleibt in der Chronik des Eintrags)",
         "description": "KeePassFerry"
     },
-    "ferry_add_totp_legacy": {
-        "message": "Dieser Schlüssel stammt von KeeOtp oder KeeTrayTOTP. Mit „Übernehmen“ und anschließendem Speichern wird er in das Format von KeePass und KeePassXC umgewandelt. Der bisherige Stand bleibt in der Chronik.",
+    "ferry_otp_convert": {
+        "message": "In das Format von KeePass und KeePassXC umwandeln",
+        "description": "KeePassFerry"
+    },
+    "ferry_otp_convert_needs_history": {
+        "message": "Umwandeln geht nur, wenn die Datenbank eine Chronik führt (KeePass: Datenbankeinstellungen, Wartung). Sonst wäre der bisherige Stand unwiederbringlich weg.",
+        "description": "KeePassFerry"
+    },
+    "ferry_otp_converting": {
+        "message": "Wird beim Speichern in die Felder otp und TimeOtp umgewandelt. Der bisherige Stand bleibt in der Chronik.",
+        "description": "KeePassFerry"
+    },
+    "ferry_otp_converting_otp_only": {
+        "message": "Wird beim Speichern in das Feld otp umgewandelt. Der bisherige Stand bleibt in der Chronik.",
         "description": "KeePassFerry"
     },
     "ferry_add_totp_replace_heading": {

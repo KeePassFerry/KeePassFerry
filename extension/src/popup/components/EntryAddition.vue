@@ -38,6 +38,7 @@
                 <span v-if="r.sub" class="ferry-extra-sub">
                     {{ r.sub }}
                 </span>
+                <span v-if="r.converts" class="ferry-extra-sub wrap">{{ $i18n(keePassCanUse(r.uri) ? "ferry_otp_converting" : "ferry_otp_converting_otp_only") }}</span>
                 <v-tooltip v-if="canOpen(r)" :disabled="badgeHover === r.key" location="top" activator="parent">{{ openLabel(r) }}</v-tooltip>
             </span>
             <button
@@ -45,6 +46,13 @@
                 :aria-label="$i18n('ferry_extras_rename')" @click="startRename(r)">
                 <tabler-pencil class="ferry-ico" />
                 <v-tooltip location="start" activator="parent">{{ $i18n("ferry_extras_rename") }}</v-tooltip>
+            </button>
+            <!-- Schlüssel von KeeOtp oder KeeTrayTOTP: Umwandlung vormerken, "Rückgängig" nimmt sie zurück -->
+            <button
+                v-if="r.otpLegacy && !r.removed && !r.replacedBy" type="button" class="ferry-ib" :class="{ blocked: !historyKept }"
+                :aria-disabled="!historyKept ? 'true' : undefined" :aria-label="convertTooltip()" @click="convertOtp()">
+                <tabler-refresh class="ferry-ico" />
+                <v-tooltip location="start" activator="parent" max-width="260">{{ convertTooltip() }}</v-tooltip>
             </button>
             <button
                 v-if="r.type === 'otp' && !r.removed" type="button" class="ferry-ib"
@@ -185,7 +193,6 @@
                 </div>
                 <div v-if="clipboardNotice" class="ferry-hint">{{ clipboardNotice }}</div>
                 <div v-if="kind === 'totp' && value && !totpUri" class="ferry-hint err">{{ $i18n("ferry_add_totp_invalid") }}</div>
-                <div v-else-if="replacingOtp && otpLegacy && value.trim() === otpOriginal" class="ferry-hint">{{ $i18n("ferry_add_totp_legacy") }}</div>
                 <div v-else-if="looksLikeTotp" class="ferry-hint">
                     <tabler-shield-lock class="ferry-ico ferry-hint-icon" />
                     <span>{{ $i18n("ferry_add_maybe_totp") }}</span>
@@ -278,6 +285,9 @@ interface Row {
     // Vorhandener Zwei-Faktor-Schlüssel, den ein neu hinzugefügter (key der vorgemerkten Zeile) ersetzt: eine Zeile
     // "Geändert" statt zwei
     replacedBy?: string;
+    // Zwei-Faktor-Schlüssel im Format von KeeOtp oder KeeTrayTOTP; vorgemerkte Umwandlung in otp und TimeOtp
+    otpLegacy?: boolean;
+    converts?: boolean;
 }
 
 let nextKey = 1;
@@ -313,8 +323,6 @@ export default {
         unsupported: false,
         // Datenbank führt eine Chronik: nur dann lassen sich Zwei-Faktor-Schlüssel und Passkey entfernen
         historyKept: false,
-        // Schlüssel im Format von KeeOtp oder KeeTrayTOTP: auch unverändert zu übernehmen
-        otpLegacy: false,
         existing: [] as Row[],
         staged: [] as Row[],
         error: null as string,
@@ -413,7 +421,7 @@ export default {
             const merge = !!newKey && (this.existing as Row[]).some(r => r.type === "otp" && !r.removed);
             const existing = (this.existing as Row[])
                 .filter(r => !(r.type === "field" && pageNames.has(r.name)))
-                .map(r => (merge && r.type === "otp" && !r.removed ? { ...r, replacedBy: newKey.key } : r));
+                .map(r => (merge && r.type === "otp" && !r.removed ? { ...r, replacedBy: newKey.key, converts: newKey.converts, uri: newKey.uri } : r));
             const staged = merge ? (this.staged as Row[]).filter(r => r !== newKey) : this.staged;
             return [...existing, ...this.pageRows, ...staged];
         },
@@ -433,7 +441,7 @@ export default {
         },
         canAdd: function (): boolean {
             if (!(this.value ?? "").trim() || this.addPlaceholder) return false;
-            if (this.replacingOtp && this.value.trim() === this.otpOriginal && !this.otpLegacy) return false;
+            if (this.replacingOtp && this.value.trim() === this.otpOriginal) return false;
             if (this.kind === "totp") return !!this.totpUri;
             if (this.kind === "custom") return !!(this.name ?? "").trim();
             return true;
@@ -504,7 +512,7 @@ export default {
             const name = (this.editName ?? "").trim();
             if (!name) return this.$i18n("ferry_extras_field_name_empty");
             const lower = name.toLowerCase();
-            if (["title", "username", "password", "url", "notes"].includes(lower) || lower === "otp" || /^(timeotp-|hmacotp-|kprpc|kpex_|kp2a_url)/.test(lower)) {
+            if (["title", "username", "password", "url", "notes"].includes(lower) || lower === "otp" || /^(totp seed$|totp settings$|timeotp-|hmacotp-|kprpc|kpex_|kp2a_url)/.test(lower)) {
                 return this.$i18n("ferry_extras_field_name_reserved");
             }
             const taken = [
@@ -848,12 +856,11 @@ export default {
                 for (const a of r?.attachments ?? []) {
                     list.push({ key: "a:" + a.name, type: "attachment", name: a.name, sub: formatSize(a.size) });
                 }
-                if (r?.hasOtp) list.push({ key: "otp", type: "otp", name: this.$i18n("ferry_add_kind_totp"), sub: "" });
+                if (r?.hasOtp) list.push({ key: "otp", type: "otp", name: this.$i18n("ferry_add_kind_totp"), sub: "", otpLegacy: !!r.otpLegacy });
                 if (r?.passkey !== undefined && r?.passkey !== null) {
                     list.push({ key: "passkey", type: "passkey", name: this.$i18n("ferry_extras_passkey"), sub: r.passkey });
                 }
                 this.historyKept = !!r?.historyKept;
-                this.otpLegacy = !!r?.otpLegacy;
                 // Vorgemerkte Änderungen aus dem Entwurf (Popup war zu) wieder anwenden
                 for (const c of this.pendingChanges as AdditionDraft["changes"]) {
                     const row = list.find(x => x.key === c.key);
@@ -1150,6 +1157,27 @@ export default {
         replaceTooltip: function (r: Row): string {
             return !r.replacedBy && !this.historyKept ? this.$i18n("ferry_add_totp_replace_needs_history") : this.$i18n("ferry_add_totp_replace");
         },
+        convertTooltip: function (): string {
+            return this.$i18n(this.historyKept ? "ferry_otp_convert" : "ferry_otp_convert_needs_history");
+        },
+        // KeePass rechnet keine Steam-Codes und höchstens 8 Stellen: solche Schlüssel stehen nur in "otp"
+        keePassCanUse: function (uri: string): boolean {
+            return !/[?&](encoder=steam|digits=(9|10))(&|$)/i.test(uri ?? "");
+        },
+        convertOtp: async function () {
+            if (!this.historyKept) return;
+            this.error = null;
+            const uri: string = await chrome.runtime
+                .sendMessage({ keepassferry: "getEntryOtpUri", uuid: this.uuid, dbFileName: this.dbFileName })
+                .catch(() => null);
+            if (!uri) {
+                this.error = this.$i18n("ferry_add_failed");
+                return;
+            }
+            if (this.replacingOtp) this.closeAdd();
+            const row: Row = { key: "t" + nextKey++, type: "totp", name: this.$i18n("ferry_add_kind_totp"), sub: "", isNew: true, uri, converts: true };
+            this.staged = [...(this.staged as Row[]).filter(r => r.type !== "totp"), row];
+        },
         // Vorhandenen Schlüssel (bzw. den schon vorgemerkten neuen) als Link ins Feld: ändern, neu einfügen oder QR-Code
         startReplaceOtp: async function (r: Row) {
             if (!r.replacedBy && !this.historyKept) return;
@@ -1327,6 +1355,9 @@ export default {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+.ferry-extra-sub.wrap {
+    white-space: normal;
 }
 .ferry-extra-empty {
     font-size: 12.5px;

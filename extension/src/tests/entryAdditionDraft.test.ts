@@ -112,15 +112,16 @@ describe("EntryAddition: Entwurf", () => {
     });
 });
 
-// #84: Schlüssel von KeeOtp oder KeeTrayTOTP lässt sich unverändert übernehmen und wird dabei umgewandelt
+// #84: Schlüssel von KeeOtp oder KeeTrayTOTP mit einem Klick zum Umwandeln vormerken
 describe("EntryAddition: altes Einmalcode-Format", () => {
-    const uri = "otpauth://totp/T?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
-    async function open(otpLegacy: boolean | undefined) {
-        (globalThis as any).chrome.runtime.sendMessage = vi.fn(async (msg: { keepassferry: string }) =>
+    const URI = "otpauth://totp/T?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&digits=6";
+    async function open(otpLegacy: boolean | undefined, historyKept = true, uri = URI) {
+        const sent = vi.fn(async (msg: { keepassferry: string }): Promise<unknown> =>
             msg.keepassferry === "getEntryExtras"
-                ? { fields: [], attachments: [], notes: "", hasOtp: true, historyKept: true, otpLegacy }
-                : msg.keepassferry === "getEntryOtpUri" ? uri : null
+                ? { fields: [], attachments: [], notes: "", hasOtp: true, historyKept, otpLegacy }
+                : msg.keepassferry === "getEntryOtpUri" ? uri : msg.keepassferry === "setTotp" ? { status: "ok" } : null
         );
+        (globalThis as any).chrome.runtime.sendMessage = sent;
         const pinia = createPinia();
         setActivePinia(pinia);
         const app = createApp(EntryAddition, { uuid: "u1", dbFileName: "db.kdbx", title: "T" });
@@ -130,16 +131,54 @@ describe("EntryAddition: altes Einmalcode-Format", () => {
         const host = document.createElement("div");
         const vm = app.mount(host) as any;
         await wait();
-        await vm.startReplaceOtp(vm.existing.find((r: any) => r.type === "otp"));
-        await wait();
-        return { vm, host, app };
+        const button = (label: string) => host.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+        return { vm, host, app, sent, button };
     }
 
-    it.each([[true, true], [false, false], [undefined, false]])("otpLegacy %s: Übernehmen %s", async (legacy, allowed) => {
-        const { vm, host, app } = await open(legacy);
-        expect(vm.value).toBe(uri);
-        expect(vm.canAdd).toBe(allowed);
-        expect(host.textContent.includes("ferry_add_totp_legacy")).toBe(allowed);
+    it.each([false, undefined])("kein Symbol bei otpLegacy %s", async legacy => {
+        const { button, app } = await open(legacy);
+        expect(button("ferry_otp_convert")).toBeNull();
+        app.unmount();
+    });
+
+    it("merkt die Umwandlung vor, nimmt sie zurück und schreibt sie beim Speichern", async () => {
+        const { vm, host, app, sent, button } = await open(true);
+        expect(vm.hasChanges).toBe(false);
+        button("ferry_otp_convert").click();
+        await wait();
+        expect(vm.hasChanges).toBe(true);
+        expect(host.textContent).toContain("ferry_otp_converting");
+        expect(button("ferry_otp_convert")).toBeNull();
+        expect(sent.mock.calls.some(c => c[0].keepassferry === "setTotp")).toBe(false);
+
+        button("ferry_extras_undo").click();
+        await wait();
+        expect(vm.hasChanges).toBe(false);
+        expect(host.textContent).not.toContain("ferry_otp_converting");
+
+        button("ferry_otp_convert").click();
+        await wait();
+        expect(await vm.commit()).toBe(true);
+        expect(sent).toHaveBeenCalledWith({ uuid: "u1", dbFileName: "db.kdbx", keepassferry: "setTotp", uri: URI, overwrite: true });
+        app.unmount();
+    });
+
+    it("ohne Chronik gesperrt", async () => {
+        const { vm, app, sent, button } = await open(true, false);
+        const b = button("ferry_otp_convert_needs_history");
+        expect(b.getAttribute("aria-disabled")).toBe("true");
+        b.click();
+        await wait();
+        expect(vm.hasChanges).toBe(false);
+        expect(sent.mock.calls.some(c => c[0].keepassferry === "getEntryOtpUri")).toBe(false);
+        app.unmount();
+    });
+
+    it("Steam: nur das Feld otp", async () => {
+        const { host, app, button } = await open(true, true, URI + "&encoder=steam");
+        button("ferry_otp_convert").click();
+        await wait();
+        expect(host.textContent).toContain("ferry_otp_converting_otp_only");
         app.unmount();
     });
 });

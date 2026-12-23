@@ -3,8 +3,20 @@
     "message": "Edit (the previous key stays in the entry's history)",
     "description": "KeePassFerry"
   },
-  "ferry_add_totp_legacy": {
-    "message": "This key comes from KeeOtp or KeeTrayTOTP. \"Apply\" and then saving converts it to the format of KeePass and KeePassXC. The previous state remains in the history.",
+  "ferry_otp_convert": {
+    "message": "Convert to the format of KeePass and KeePassXC",
+    "description": "KeePassFerry"
+  },
+  "ferry_otp_convert_needs_history": {
+    "message": "Can only be converted if the database keeps entry history (KeePass: database settings, maintenance). Otherwise the previous state would be lost for good.",
+    "description": "KeePassFerry"
+  },
+  "ferry_otp_converting": {
+    "message": "Will be converted to the fields otp and TimeOtp when you save. The previous state remains in the history.",
+    "description": "KeePassFerry"
+  },
+  "ferry_otp_converting_otp_only": {
+    "message": "Will be converted to the field otp when you save. The previous state remains in the history.",
     "description": "KeePassFerry"
   },
   "ferry_add_totp_replace_heading": {

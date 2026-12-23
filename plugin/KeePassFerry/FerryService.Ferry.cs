@@ -1287,7 +1287,7 @@ namespace KeePassFerry
         public string notes;
         // Zwei-Faktor-Schlüssel vorhanden; Passkey als "Benutzer · Website" (null ohne Passkey)
         public bool hasOtp;
-        // Schlüssel nur im Format von KeeOtp oder KeeTrayTOTP: Übernehmen ohne Änderung stellt ihn um
+        // Schlüssel nur im Format von KeeOtp oder KeeTrayTOTP: die Erweiterung bietet das Umwandeln an
         public bool otpLegacy;
         public string passkey;
         // Chronik an: nur dann lassen sich Zwei-Faktor-Schlüssel und Passkey entfernen
