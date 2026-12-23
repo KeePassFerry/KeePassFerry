@@ -819,6 +819,10 @@
     "message": "KeePass already contains passkeys for this account:",
     "description": "KeePassFerry passkeys"
   },
+  "passkey_exists_hint": {
+    "message": "To replace a passkey, delete it on the website first and then create a new one.",
+    "description": "KeePassFerry passkeys"
+  },
   "passkey_close": {
     "message": "Close",
     "description": "KeePassFerry passkeys"

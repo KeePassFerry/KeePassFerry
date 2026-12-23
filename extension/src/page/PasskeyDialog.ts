@@ -37,6 +37,8 @@ export interface DialogOptions {
     danger?: boolean;
     // Einträge nur anzeigen, keine Auswahl
     displayOnly?: boolean;
+    // Erklärender Satz unter der Liste
+    hint?: string;
 }
 
 export type DialogResult = { action: "ok"; key: string } | { action: "cancel" } | { action: "fallback" };
@@ -128,6 +130,7 @@ const STYLE = `
         margin: 8px 22px 0; padding: 9px 12px; border-radius: 10px;
         background: #fffbeb; color: #78350f; border: 1px solid #fde68a; font-size: 12.5px;
     }
+    .hint { padding: 8px 22px 0; font-size: 12.5px; color: #475569; }
     .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 16px 22px 18px; }
     /* Link links; bei Platzmangel rutschen Abbrechen + Hauptaktion rechtsbündig in die nächste Zeile */
     .actions .secondary { margin-left: auto; }
@@ -150,7 +153,7 @@ const STYLE = `
     @media (prefers-reduced-motion: reduce) { .backdrop, .dialog { animation: none; } }
     @media (prefers-color-scheme: dark) {
         .dialog { background: #111827; color: #f1f5f9; }
-        .sub, .subtitle { color: #94a3b8; }
+        .sub, .subtitle, .hint { color: #94a3b8; }
         .question { color: #cbd5e1; }
         .item { background: #111827; border-color: #334155; }
         .item.selected { background: #172554; border-color: #60a5fa; }
@@ -390,6 +393,12 @@ export function showPasskeyDialog(opts: DialogOptions): Promise<DialogResult> {
         });
 
         dialog.append(head, question, list, warning, actions);
+        if (opts.hint) {
+            const hint = document.createElement("div");
+            hint.className = "hint";
+            hint.textContent = opts.hint;
+            actions.before(hint);
+        }
         backdrop.append(dialog);
         shadow.append(style, backdrop);
         layer.append(host);

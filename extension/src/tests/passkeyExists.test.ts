@@ -88,6 +88,7 @@ describe("Fenster", () => {
         expect(shadow.querySelector(".sub").textContent).toBe("Shop · alice");
         expect(shadow.querySelector(".question").textContent).toBe("passkey_exists_question_one");
         expect([...shadow.querySelectorAll(".item .title")].map(e => e.textContent)).toEqual(["alice"]);
+        expect(shadow.querySelector(".hint").textContent).toBe("passkey_exists_hint");
         expect([...shadow.querySelectorAll(".actions button")].map(e => e.textContent)).toEqual(["passkey_close", "passkey_other_device"]);
     });
     it("Anderes Gerät verwenden: Anfrage geht an den Browser", async () => {

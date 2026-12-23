@@ -166,7 +166,8 @@ export class PasskeyBridge {
             primaryLabel: () => $STR("passkey_other_device"),
             cancelLabel: $STR("passkey_close"),
             showFallback: false,
-            displayOnly: true
+            displayOnly: true,
+            hint: $STR("passkey_exists_hint")
         });
         return dialog.action === "ok" ? "fallback" : "excluded";
     }
