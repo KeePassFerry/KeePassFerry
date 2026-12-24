@@ -576,7 +576,7 @@ export default {
 
         const faviconSource = await getFaviconSource();
         if (!faviconSource?.favIconUrl) return;
-        const favicon = await fetchFavicon(faviconSource.favIconUrl);
+        const favicon = await fetchFavicon(faviconSource.favIconUrl, faviconSource.pageUrl);
         if (!favicon) return;
 
         const updatedSaveState = Object.assign({}, JSON.parse(JSON.stringify(this.saveState)));

@@ -1,4 +1,6 @@
 // Website-Symbol eines Tabs als PNG (Base64 ohne Präfix) für KeePass, ohne Popup; null, wenn es nicht geht
+import { loadPageImage } from "../common/pageImage";
+
 const MAX_SIZE = 64;
 
 function scaled(width: number, height: number) {
@@ -6,13 +8,18 @@ function scaled(width: number, height: number) {
     return { width: Math.max(1, Math.round(width * factor)), height: Math.max(1, Math.round(height * factor)) };
 }
 
-async function viaImageElement(url: string): Promise<string> {
+async function viaImageElement(blob: Blob): Promise<string> {
     const img = new Image();
-    await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = () => reject(new Error("favicon not loadable"));
-        img.src = url;
-    });
+    const url = URL.createObjectURL(blob);
+    try {
+        await new Promise<void>((resolve, reject) => {
+            img.onload = () => resolve();
+            img.onerror = () => reject(new Error("favicon not loadable"));
+            img.src = url;
+        });
+    } finally {
+        URL.revokeObjectURL(url);
+    }
     const size = scaled(img.naturalWidth || img.width, img.naturalHeight || img.height);
     const canvas = document.createElement("canvas");
     canvas.width = size.width;
@@ -22,8 +29,7 @@ async function viaImageElement(url: string): Promise<string> {
 }
 
 // Service Worker (Chrome): kein Image-Element; SVG kann createImageBitmap dort nicht lesen
-async function viaImageBitmap(url: string): Promise<string> {
-    const blob = await (await fetch(url)).blob();
+async function viaImageBitmap(blob: Blob): Promise<string> {
     const bitmap = await createImageBitmap(blob);
     const size = scaled(bitmap.width, bitmap.height);
     const canvas = new OffscreenCanvas(size.width, size.height);
@@ -36,11 +42,12 @@ async function viaImageBitmap(url: string): Promise<string> {
     return btoa(binary);
 }
 
-export async function tabFaviconPng(favIconUrl: string): Promise<string> {
+export async function tabFaviconPng(favIconUrl: string, pageUrl: string): Promise<string> {
     if (!favIconUrl) return null;
     try {
-        if (typeof Image === "function" && typeof document !== "undefined") return await viaImageElement(favIconUrl);
-        return await viaImageBitmap(favIconUrl);
+        const blob = await loadPageImage(favIconUrl, pageUrl);
+        if (typeof Image === "function" && typeof document !== "undefined") return await viaImageElement(blob);
+        return await viaImageBitmap(blob);
     } catch (e) {
         return null;
     }

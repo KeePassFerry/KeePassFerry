@@ -12,6 +12,7 @@ import { diag } from "./ferryDiag";
 import { rememberAutoFill } from "./otpRepeat";
 import { siteName } from "../common/foreignEmbedding";
 import { sameSite } from "../common/relatedDomains";
+import { loadPageImage } from "../common/pageImage";
 import { totpMatches } from "../common/totp";
 import { parseOtpauth } from "../common/otpauth";
 
@@ -166,25 +167,12 @@ async function decodeOtpQrFromTab(tabId: number, rects: { x: number; y: number; 
 }
 
 // Von der Seite gelieferte Bilder (Daten-URL oder https-Adresse) dekodieren; liefert die erste otpauth-TOTP-URI.
-// Anmeldedaten (Cookies) nur bei Bildern derselben Herkunft wie die Seite mitschicken
 // twoToneOnly: nur Bilder dekodieren, die schwarz-weiß wie ein QR-Code sind (Fotos, Vorschaubilder fallen vorher raus)
 async function decodeOtpQrFromImages(images: string[], frameUrl: string, twoToneOnly = false): Promise<string> {
-    let pageOrigin: string = null;
-    try {
-        pageOrigin = new URL(frameUrl).origin;
-    } catch {
-        // ohne gültige Seitenadresse nie mit Anmeldedaten laden
-    }
     for (const src of images.slice(0, 4)) {
         if (!/^(data:image\/|https:)/i.test(src)) continue;
         try {
-            let sameOrigin = false;
-            try {
-                sameOrigin = !!pageOrigin && new URL(src).origin === pageOrigin;
-            } catch {
-                continue;
-            }
-            const blob = await (await fetch(src, { credentials: sameOrigin ? "include" : "omit" })).blob();
+            const blob = await loadPageImage(src, frameUrl);
             const bitmap = await createImageBitmap(blob);
             try {
                 if (twoToneOnly && !bitmapLooksTwoTone(bitmap)) {

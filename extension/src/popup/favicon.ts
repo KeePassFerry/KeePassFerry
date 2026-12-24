@@ -1,25 +1,31 @@
+import { loadPageImage } from "../common/pageImage";
+
 async function sleep(milliseconds: number) {
     return new Promise(resolve => window.setTimeout(resolve, milliseconds));
 }
 
-export function fetchFavicon(url): Promise<string> {
-    return new Promise(function (resolve) {
-        if (!url) {
-            resolve(undefined);
-            return;
-        }
+// Website-Symbol als PNG (Base64 ohne Präfix); undefined, wenn es nicht geht
+export async function fetchFavicon(url: string, pageUrl: string): Promise<string> {
+    if (!url) return undefined;
+    let objectUrl: string;
+    try {
+        objectUrl = URL.createObjectURL(await loadPageImage(url, pageUrl));
         const img = new Image();
-        img.onload = function (this: HTMLImageElement) {
-            const canvas = document.createElement("canvas");
-            canvas.width = this.width;
-            canvas.height = this.height;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(this, 0, 0);
-            const dataURL = canvas.toDataURL("image/png");
-            resolve(dataURL.substr(22));
-        };
-        img.src = url;
-    });
+        await new Promise<void>((resolve, reject) => {
+            img.onload = () => resolve();
+            img.onerror = () => reject(new Error("favicon not loadable"));
+            img.src = objectUrl;
+        });
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width;
+        canvas.height = img.height;
+        canvas.getContext("2d").drawImage(img, 0, 0);
+        return canvas.toDataURL("image/png").substring("data:image/png;base64,".length);
+    } catch {
+        return undefined;
+    } finally {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+    }
 }
 
 // Website-Symbol des aktiven Tabs und die Adresse der Seite, zu der es gehört

@@ -305,7 +305,7 @@ async function sameSiteFavicon(tabId: number, entryUrl: string): Promise<string>
     const pageDomain = FerryURL.fromString(tab?.url ?? "")?.domainOrIPAddress;
     const entryDomain = FerryURL.fromString(entryUrl ?? "")?.domainOrIPAddress;
     if (!tab?.favIconUrl || !sameSite(pageDomain, entryDomain)) return null;
-    return tabFaviconPng(tab.favIconUrl);
+    return tabFaviconPng(tab.favIconUrl, tab.url);
 }
 
 // Im Tab gespeicherter Eintrag dieser Website gilt als zuletzt benutzt: Passwortabfragen und Einmalcodes danach gehören
