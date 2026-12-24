@@ -281,13 +281,13 @@ namespace KeePassFerry
                         continue;
                     if (fullDetails)
                     {
-                        Entry2 kpe = (Entry2)GetEntry2FromPwEntry(pwe, MatchAccuracy.None, true, pwd, true);
+                        Entry2 kpe = (Entry2)GetEntry2FromPwEntry(pwe, MatchAccuracy.None, true, pwd, true, true);
                         if (kpe != null) // is null if the entry is hidden from KeePassFerry
                             allEntries.Add(kpe);
                     }
                     else
                     {
-                        LightEntry2 kpe = GetEntry2FromPwEntry(pwe, MatchAccuracy.None, false, pwd, true);
+                        LightEntry2 kpe = GetEntry2FromPwEntry(pwe, MatchAccuracy.None, false, pwd, true, true);
                         if (kpe != null) // is null if the entry is hidden from KeePassFerry
                             allLightEntries.Add(kpe);
                     }
