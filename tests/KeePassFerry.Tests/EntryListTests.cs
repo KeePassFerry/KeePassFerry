@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using KeePassFerry.Models.DataExchange;
-using KeePassFerry.Models.DataExchange.V2;
 using KeePassLib;
 using KeePassLib.Keys;
 using KeePassLib.Security;
@@ -61,38 +60,6 @@ namespace KeePassFerry.Tests
             Assert.IsFalse(json.Contains("geheimes-passwort"));
             Assert.IsFalse(json.Contains("geheime-notiz"));
             Assert.IsFalse(json.Contains("geheimes-feld"));
-        }
-
-        /// <summary>Liste im zweiten Format (AllDatabases): derselbe Filter, mit und ohne Details</summary>
-        [DataTestMethod]
-        [DataRow(false)]
-        [DataRow(true)]
-        public void ListeV2_LaesstGesperrtesAusgeblendetesUndGeloeschtesWeg(bool fullDetails)
-        {
-            PwDatabase db = Db();
-            PwGroup sub = Group(db.RootGroup, "Privat");
-            foreach (PwGroup g in new[] { db.RootGroup, sub })
-            {
-                Add(g, "Sichtbar", "https://example.com/");
-                BrowserAccess.SetEntryHidden(Add(g, "Ausgeblendet", "https://example.com/"), true);
-            }
-            PwGroup blocked = Group(db.RootGroup, "Gesperrt");
-            Add(blocked, "In gesperrter Gruppe", "https://example.com/");
-            BrowserAccess.SetGroupHidden(blocked, true);
-            PwGroup bin = Group(db.RootGroup, "Papierkorb");
-            Add(bin, "Gelöscht", "https://example.com/");
-            db.RecycleBinEnabled = true;
-            db.RecycleBinUuid = bin.Uuid;
-
-            MethodInfo read = typeof(FerryService).GetMethod("GetDatabase2FromPwDatabase", BindingFlags.Instance | BindingFlags.NonPublic);
-            var list = (Database2)read.Invoke(Service(db), new object[] { db, fullDetails, false, true });
-
-            CollectionAssert.AreEqual(new[] { "Sichtbar", "Sichtbar" }, Entries2(list.Root).Select(e => e.Title).ToArray());
-        }
-
-        private static IEnumerable<LightEntry2> Entries2(Group2 group)
-        {
-            return (group.ChildLightEntries ?? group.ChildEntries).Concat((group.ChildGroups ?? new Group2[0]).SelectMany(Entries2));
         }
 
         private static FerryService Service(PwDatabase db)

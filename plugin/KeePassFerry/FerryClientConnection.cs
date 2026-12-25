@@ -38,9 +38,6 @@ namespace KeePassFerry
             // Allow replacement of all URLs during entry update
             "KEEPASSFERRY_ENTRY_URL_REPLACEMENT",
 
-            // Can send new DTO format
-            "KEEPASSFERRY_DTO_V2",
-
             // KeePassFerry: Schutz eigener Felder umschalten (SetEntryFieldProtection)
             "KEEPASSFERRY_FIELD_PROTECTION",
 

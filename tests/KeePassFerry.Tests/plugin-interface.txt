@@ -1,7 +1,3 @@
-call AddEntry -> Entry2
-call AddEntry[0] Entry2
-call AddEntry[1] String
-call AddEntry[2] String
 call AddEntryText -> String
 call AddEntryText[0] String
 call AddEntryText[1] String
@@ -21,24 +17,11 @@ call AddLogin -> Entry
 call AddLogin[0] Entry
 call AddLogin[1] String
 call AddLogin[2] String
-call AllDatabases -> Database2[]
-call AllDatabases[0] Boolean
-call AllDatabasesAndIcons -> DatabaseAndIcons[]
-call AllDatabasesAndIcons[0] Boolean
-call AllIcons -> IconCollection
-call AllIcons[0] String
 call ChangeDatabase -> Void
 call ChangeDatabase[0] String
 call ChangeDatabase[1] Boolean
 call FerryDiagLog -> Boolean
 call FerryDiagLog[0] String[]
-call FindEntries -> Entry2[]
-call FindEntries[0] String[]
-call FindEntries[1] Boolean
-call FindEntries[2] String
-call FindEntries[3] String
-call FindEntries[4] String
-call FindEntries[5] String
 call FindGroups -> Int32
 call FindGroups[0] String
 call FindGroups[1] String
@@ -210,11 +193,6 @@ call SystemListMethods -> String[]
 call SystemVersion -> String
 call UnlockDatabase -> String
 call UnlockDatabase[0] String
-call UpdateEntry -> Entry2
-call UpdateEntry[0] Entry2
-call UpdateEntry[1] String
-call UpdateEntry[2] Int32
-call UpdateEntry[3] String
 call UpdateEntryText -> Boolean
 call UpdateEntryText[0] String
 call UpdateEntryText[1] String
@@ -237,13 +215,6 @@ type Database.IconImageData String
 type Database.Name String
 type Database.ReadOnly Boolean
 type Database.Root Group
-type Database2.Active Boolean
-type Database2.FileName String
-type Database2.Icon Icon
-type Database2.Name String
-type Database2.Root Group2
-type DatabaseAndIcons.Database Database2
-type DatabaseAndIcons.Icons IconCollection
 type Entry.AlwaysAutoFill Boolean
 type Entry.AlwaysAutoSubmit Boolean
 type Entry.AttachmentCount Int32
@@ -273,26 +244,6 @@ type Entry.UniqueID String
 type Entry.UserNameFrom String
 type Entry.UsernameName String
 type Entry.UsernameValue String
-type Entry2.AuthenticationMethods String[]
-type Entry2.Behaviour Nullable<EntryAutomationBehaviour>
-type Entry2.Db Database2
-type Entry2.Fields ResolvedField[]
-type Entry2.Icon Icon
-type Entry2.MatchAccuracy Int32
-type Entry2.MatcherConfigs EntryMatcherConfig[]
-type Entry2.Parent Group2
-type Entry2.Realm String
-type Entry2.Title String
-type Entry2.UniqueID String
-type Entry2.Urls String[]
-type Entry2.UsernameName String
-type Entry2.UsernameValue String
-type EntryAutomationBehaviour.Default = 0
-type EntryAutomationBehaviour.NeverAutoFillNeverAutoSubmit = 1
-type EntryAutomationBehaviour.NeverAutoSubmit = 2
-type EntryAutomationBehaviour.AlwaysAutoFillAlwaysAutoSubmit = 3
-type EntryAutomationBehaviour.AlwaysAutoFill = 4
-type EntryAutomationBehaviour.AlwaysAutoFillNeverAutoSubmit = 5
 type EntryExtras.attachments EntryExtraAttachment[]
 type EntryExtras.fields EntryExtraField[]
 type EntryExtras.hasOtp Boolean
@@ -309,18 +260,6 @@ type EntryExtraField.isProtected Boolean
 type EntryExtraField.linked Boolean
 type EntryExtraField.name String
 type EntryExtraField.value String
-type EntryMatcherConfig.ActionOnMatch Nullable<MatchAction>
-type EntryMatcherConfig.ActionOnNoMatch Nullable<MatchAction>
-type EntryMatcherConfig.CustomMatcher EntryMatcher
-type EntryMatcherConfig.MatcherType Nullable<EntryMatcherType>
-type EntryMatcherConfig.UrlMatchMethod Nullable<MatchAccuracyMethod>
-type EntryMatcherConfig.Weight Nullable<Int32>
-type EntryMatcher.MatchLogic Nullable<MatcherLogic>
-type EntryMatcher.PageTitles String[]
-type EntryMatcher.Queries String[]
-type EntryMatcherType.Custom = 0
-type EntryMatcherType.Hide = 1
-type EntryMatcherType.Url = 2
 type FormField.DisplayName String
 type FormField.Id String
 type FormField.InString Boolean
@@ -346,22 +285,6 @@ type Group.IconImageData String
 type Group.Path String
 type Group.Title String
 type Group.UniqueID String
-type Group2.ChildEntries Entry2[]
-type Group2.ChildGroups Group2[]
-type Group2.ChildLightEntries LightEntry2[]
-type Group2.Icon Icon
-type Group2.Path String
-type Group2.Title String
-type Group2.UniqueID String
-type Icon.Base64 String
-type Icon.Index String
-type Icon.RefId String
-type IconCollection.CustomIcons IconData[]
-type IconCollection.DatabaseFilename String
-type IconCollection.DatabaseIcon String
-type IconCollection.StandardIcons IconData[]
-type IconData.Icon String
-type IconData.Id String
 type LightEntry.AttachmentCount Int32
 type LightEntry.ExpiryIntervalDays Int32
 type LightEntry.ExpiryTime String
@@ -380,26 +303,9 @@ type LightEntry.UniqueID String
 type LightEntry.UserNameFrom String
 type LightEntry.UsernameName String
 type LightEntry.UsernameValue String
-type LightEntry2.AuthenticationMethods String[]
-type LightEntry2.Icon Icon
-type LightEntry2.Title String
-type LightEntry2.UniqueID String
-type LightEntry2.Urls String[]
-type LightEntry2.UsernameName String
-type LightEntry2.UsernameValue String
 type LoginSearchType.LSTall = 0
 type LoginSearchType.LSTnoForms = 1
 type LoginSearchType.LSTnoRealms = 2
-type MatchAccuracyMethod.Domain = 0
-type MatchAccuracyMethod.Hostname = 1
-type MatchAccuracyMethod.Exact = 2
-type MatchAction.TotalMatch = 0
-type MatchAction.TotalBlock = 1
-type MatchAction.WeightedMatch = 2
-type MatchAction.WeightedBlock = 3
-type MatcherLogic.Client = 0
-type MatcherLogic.All = 1
-type MatcherLogic.Any = 2
 type PasskeyAssertionResult.authenticatorData String
 type PasskeyAssertionResult.credentialId String
 type PasskeyAssertionResult.signature String
@@ -423,37 +329,6 @@ type PasskeyInfo.uuid String
 type PlaceholderHandling.Default = 0
 type PlaceholderHandling.Enabled = 1
 type PlaceholderHandling.Disabled = 2
-type ResolvedField.MatcherConfigs FieldMatcherConfig[]
-type ResolvedField.Name String
-type ResolvedField.Page Int32
-type ResolvedField.PlaceholderHandling Nullable<PlaceholderHandling>
-type ResolvedField.ResolvedValue String
-type ResolvedField.Type FieldType
-type ResolvedField.Uuid String
-type ResolvedField.Value String
-type ResolvedField.ValuePath String
-type FieldMatcherConfig.ActionOnMatch Nullable<MatchAction>
-type FieldMatcherConfig.CustomMatcher FieldMatcher
-type FieldMatcherConfig.MatcherType Nullable<FieldMatcherType>
-type FieldMatcherConfig.Weight Nullable<Int32>
-type FieldMatcher.AutocompleteValues String[]
-type FieldMatcher.Ids String[]
-type FieldMatcher.Labels String[]
-type FieldMatcher.MatchLogic Nullable<MatcherLogic>
-type FieldMatcher.MaxLength Nullable<Int32>
-type FieldMatcher.MinLength Nullable<Int32>
-type FieldMatcher.Names String[]
-type FieldMatcher.Queries String[]
-type FieldMatcher.Types String[]
-type FieldMatcherType.Custom = 0
-type FieldMatcherType.UsernameDefaultHeuristic = 1
-type FieldMatcherType.PasswordDefaultHeuristic = 2
-type FieldType.Text = 0
-type FieldType.Password = 1
-type FieldType.Existing = 2
-type FieldType.Toggle = 3
-type FieldType.Otp = 4
-type FieldType.SomeChars = 5
 type SetTotpResult.code String
 type SetTotpResult.remainingSeconds Int32
 type SetTotpResult.status String

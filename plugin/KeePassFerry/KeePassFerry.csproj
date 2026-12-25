@@ -172,7 +172,6 @@
     </Compile>
     <Compile Include="Forms\OptionsForm.cs" />
     <Compile Include="FerryService.DTOV1.cs" />
-    <Compile Include="FerryService.DTOV2.cs" />
     <Compile Include="FerryService.JSONRPC.cs" />
     <Compile Include="FerryService.Ferry.cs" />
     <Compile Include="FerryService.Passkeys.cs" />
@@ -204,12 +203,6 @@
     <Compile Include="Models\DataExchange\MatchAccuracy.cs" />
     <Compile Include="Models\DataExchange\MatchAccuracyEnum.cs" />
     <Compile Include="Models\DataExchange\Signal.cs" />
-    <Compile Include="Models\DataExchange\V2\Database2.cs" />
-    <Compile Include="Models\DataExchange\V2\DatabasesAndIcons.cs" />
-    <Compile Include="Models\DataExchange\V2\Entry2.cs" />
-    <Compile Include="Models\DataExchange\V2\Group2.cs" />
-    <Compile Include="Models\DataExchange\V2\Icon.cs" />
-    <Compile Include="Models\DataExchange\V2\LightEntry2.cs" />
     <Compile Include="Models\GuidService.cs" />
     <Compile Include="Models\IGuidService.cs" />
     <Compile Include="Models\Persistent\EntryConfigv1.cs" />
@@ -228,7 +221,6 @@
     <Compile Include="Models\Shared\MatcherLogic.cs" />
     <Compile Include="Models\Shared\FieldType.cs" />
     <Compile Include="Models\Shared\PlaceholderHandling.cs" />
-    <Compile Include="Models\Shared\ResolvedField.cs" />
     <Compile Include="Native.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Properties\Resources.Designer.cs">
@@ -377,11 +369,9 @@
       if errorlevel 1 goto BuildEventFailed
       mkdir "%25KPPTempDir%25\Models"
       mkdir "%25KPPTempDir%25\Models\DataExchange"
-      mkdir "%25KPPTempDir%25\Models\DataExchange\V2"
       mkdir "%25KPPTempDir%25\Models\Persistent"
       mkdir "%25KPPTempDir%25\Models\Shared"
       copy "$(ProjectDir)Models\DataExchange\"*.cs "%25KPPTempDir%25\Models\DataExchange"
-      copy "$(ProjectDir)Models\DataExchange\V2\"*.cs "%25KPPTempDir%25\Models\DataExchange\V2"
       copy "$(ProjectDir)Models\Persistent\"*.cs "%25KPPTempDir%25\Models\Persistent"
       copy "$(ProjectDir)Models\Shared\"*.cs "%25KPPTempDir%25\Models\Shared"
       copy "$(ProjectDir)Models\"*.cs "%25KPPTempDir%25\Models"
@@ -497,11 +487,9 @@
             
       mkdir "${KPPTempDir}\Models"
       mkdir "${KPPTempDir}\Models\DataExchange"
-      mkdir "${KPPTempDir}\Models\DataExchange\V2"
       mkdir "${KPPTempDir}\Models\Persistent"
       mkdir "${KPPTempDir}\Models\Shared"
       cp "$(ProjectDir)Models\DataExchange\"*.cs "${KPPTempDir}\Models\DataExchange"
-      cp "$(ProjectDir)Models\DataExchange\V2\"*.cs "${KPPTempDir}\Models\DataExchange\V2"
       cp "$(ProjectDir)Models\Persistent\"*.cs "${KPPTempDir}\Models\Persistent"
       cp "$(ProjectDir)Models\Shared\"*.cs "${KPPTempDir}\Models\Shared"
       cp "$(ProjectDir)Models\"*.cs "${KPPTempDir}\Models"

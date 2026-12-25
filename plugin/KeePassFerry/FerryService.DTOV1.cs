@@ -461,7 +461,7 @@ namespace KeePassFerry
             PwIcon iconId = PwIcon.Key;
             if (login.IconImageData != null
                 && login.IconImageData.Length > 0
-                && _iconConverter.base64ToIcon(ClientMetadata, login.IconImageData, ref customIconUUID, ref iconId))
+                && _iconConverter.base64ToIcon(login.IconImageData, ref customIconUUID, ref iconId))
             {
                 if (ReferenceEquals(customIconUUID, PwUuid.Zero))
                     pwe.IconId = iconId;
