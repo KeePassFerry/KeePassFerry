@@ -43,6 +43,15 @@ The data is updated with `extension/scripts/update-site-data.ts` from a fixed co
 **Mozilla Public License 2.0** (<https://mozilla.org/MPL/2.0/>). It is parsed with **publicsuffixlist.js** by
 Raymond Hill (Apache License 2.0, via npm). The list is updated with `extension/scripts/update-public-suffix-list.ts`.
 
+## Word lists for the password generator
+The generator's "Words" profile uses two lists of 7,776 words in
+[`extension/src/common/wordLists/`](extension/src/common/wordLists/):
+
+- `de.txt`: `de-7776-v1` by **dys2p** (<https://github.com/dys2p/wordlists-de>), used under **CC0 1.0**.
+- `en.txt`: the **EFF Large Wordlist for Passphrases** by the Electronic Frontier Foundation
+  (<https://www.eff.org/dice>), licensed under the **Creative Commons Attribution 4.0 International License**
+  (<https://creativecommons.org/licenses/by/4.0/>). The dice numbers were removed; the words are unchanged.
+
 ## Trademarks
 "Kee" and "Kee Vault" are trademarks of Kee Vault Ltd. KeePassFerry is an independent project and is not
 affiliated with or endorsed by Kee Vault Ltd or by the KeePass project. "KeePass" refers to

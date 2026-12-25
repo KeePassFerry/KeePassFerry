@@ -1,8 +1,8 @@
 import { cryptoRandom } from "./passwordRules";
 
 /*
-passwordGenerator.ts: Die Profile "Empfohlen" und "Manuell" des Passwortgenerators. Beide gehören zur Erweiterung und
-haben keine Verbindung zu den Generator-Profilen von KeePass. Aus jeder gewählten Zeichenart kommt mindestens ein
+passwordGenerator.ts: Die Profile "Empfohlen", "Manuell" und "Wörter" des Passwortgenerators. Alle gehören zur Erweiterung
+und haben keine Verbindung zu den Generator-Profilen von KeePass. Aus jeder gewählten Zeichenart kommt mindestens ein
 Zeichen vor.
 */
 
@@ -27,10 +27,22 @@ export interface ManualProfile {
     noLookAlikes: boolean;
 }
 
+export interface WordsProfile {
+    count: number;
+    // Zwischen den Wörtern; darf leer sein
+    separator: string;
+    capitalize: boolean;
+    // Eine Ziffer hinter einem der Wörter
+    digit: boolean;
+}
+
+export type ChosenProfile = "recommended" | "manual" | "words";
+
 export interface GeneratorSettings {
     // Zuletzt gewähltes Profil
-    profile: "recommended" | "manual";
+    profile: ChosenProfile;
     manual: ManualProfile;
+    words: WordsProfile;
 }
 
 export const MIN_LENGTH = 4;
@@ -38,6 +50,16 @@ export const MAX_LENGTH = 100;
 const RECOMMENDED_LENGTH = 20;
 
 export const MANUAL_DEFAULT: ManualProfile = { length: RECOMMENDED_LENGTH, sets: ALL_SETS, exclude: "", noLookAlikes: false };
+
+export const MIN_WORDS = 4;
+export const MAX_WORDS = 10;
+export const MAX_SEPARATOR = 3;
+export const WORDS_DEFAULT: WordsProfile = { count: 5, separator: "-", capitalize: true, digit: true };
+
+// Eingetippte Anzahl auf den Bereich begrenzen, den das Fenster anbietet
+export function validWordCount(value: unknown): number {
+    return Math.min(MAX_WORDS, Math.max(MIN_WORDS, Math.round(Number(value)) || WORDS_DEFAULT.count));
+}
 
 // Eingetippte Länge auf den Bereich begrenzen, den das Fenster anbietet
 export function validLength(value: unknown): number {
@@ -87,6 +109,26 @@ export function recommendedPassword(pageMaxLength = 0, random: (n: number) => nu
     return passwordFrom(sets, recommendedLength(pageMaxLength), random);
 }
 
+// Wortlisten mit je 7776 Wörtern (Quellen in NOTICE.md), je Sprachordner in _locales; andere Sprachen nutzen die englische.
+// Geladen wird eine Liste erst, wenn das Profil "Wörter" gewählt ist.
+const WORD_LISTS: Record<string, () => Promise<{ default: string }>> = {
+    de: () => import("./wordLists/de.txt?raw"),
+    en: () => import("./wordLists/en.txt?raw")
+};
+
+export async function loadWordList(locale: string): Promise<string[]> {
+    const list = await (WORD_LISTS[locale] ?? WORD_LISTS.en)();
+    return list.default.split(/\r?\n/).filter(w => w);
+}
+
+// Jedes Wort wird unabhängig aus der ganzen Liste gezogen
+export function wordsPassword(list: string[], p: WordsProfile, random: (n: number) => number = cryptoRandom): string {
+    if (!list.length) return "";
+    const words = Array.from({ length: p.count }, () => list[random(list.length)]);
+    if (p.digit) words[random(words.length)] += CHAR_SETS.digit[random(CHAR_SETS.digit.length)];
+    return words.map(w => (p.capitalize ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join(p.separator);
+}
+
 // Gespeicherte Einstellungen prüfen und ergänzen
 export function validSettings(stored: any): GeneratorSettings {
     const m = stored?.manual;
@@ -96,9 +138,17 @@ export function validSettings(stored: any): GeneratorSettings {
         exclude: typeof m?.exclude === "string" ? m.exclude.slice(0, 100) : "",
         noLookAlikes: m?.noLookAlikes === true
     };
+    const w = stored?.words;
+    const words: WordsProfile = {
+        count: validWordCount(w?.count),
+        separator: typeof w?.separator === "string" ? w.separator.slice(0, MAX_SEPARATOR) : WORDS_DEFAULT.separator,
+        capitalize: w?.capitalize !== false,
+        digit: w?.digit !== false
+    };
     return {
-        profile: stored?.profile === "manual" ? "manual" : "recommended",
-        manual: poolSize(manual) ? manual : { ...MANUAL_DEFAULT }
+        profile: stored?.profile === "manual" || stored?.profile === "words" ? stored.profile : "recommended",
+        manual: poolSize(manual) ? manual : { ...MANUAL_DEFAULT },
+        words
     };
 }
 

@@ -1477,6 +1477,24 @@
     "ferry_generator_manual": {
         "message": "Manuell"
     },
+    "ferry_generator_words": {
+        "message": "Wörter"
+    },
+    "ferry_generator_words_hint": {
+        "message": "Zufällige Wörter, leicht abzutippen, zum Beispiel am Fernseher oder Handy."
+    },
+    "ferry_generator_word_count": {
+        "message": "Anzahl der Wörter"
+    },
+    "ferry_generator_capitalize": {
+        "message": "Wörter mit großem Anfangsbuchstaben"
+    },
+    "ferry_generator_add_digit": {
+        "message": "Eine Ziffer einfügen"
+    },
+    "ferry_generator_separator": {
+        "message": "Trennzeichen zwischen den Wörtern"
+    },
     "ferry_generator_recommended_hint": {
         "message": "$1 Zeichen mit Groß- und Kleinbuchstaben, Ziffern und gängigen Sonderzeichen."
     },

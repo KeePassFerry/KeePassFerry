@@ -1477,6 +1477,24 @@
   "ferry_generator_manual": {
     "message": "自定义"
   },
+  "ferry_generator_words": {
+    "message": "单词"
+  },
+  "ferry_generator_words_hint": {
+    "message": "随机英文单词，便于手动输入，例如在电视或手机上。"
+  },
+  "ferry_generator_word_count": {
+    "message": "单词数量"
+  },
+  "ferry_generator_capitalize": {
+    "message": "单词首字母大写"
+  },
+  "ferry_generator_add_digit": {
+    "message": "包含一个数字"
+  },
+  "ferry_generator_separator": {
+    "message": "单词之间的分隔符"
+  },
   "ferry_generator_recommended_hint": {
     "message": "$1 个字符，包含大小写字母、数字和常用特殊字符。"
   },

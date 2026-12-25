@@ -71,6 +71,30 @@
                         density="compact" color="primary" hide-details maxlength="100" autocomplete="off" spellcheck="false"
                         @update:model-value="v => manualChanged({ exclude: v ?? '' })" />
                 </div>
+                <div v-else-if="isWords" class="ferry-gen-options">
+                    <p v-if="wordsProblem" class="ferry-gen-note ferry-gen-warn">{{ wordsProblem }}</p>
+                    <p v-else class="ferry-gen-note ferry-gen-words-hint">{{ $i18n("ferry_generator_words_hint") }}</p>
+                    <div class="ferry-gen-length">
+                        <span id="ferry-gen-count-label">{{ $i18n("ferry_generator_word_count") }}</span>
+                        <v-slider
+                            :model-value="words.count" :min="wordsMin" :max="wordsMax" :step="1" color="primary"
+                            hide-details aria-labelledby="ferry-gen-count-label"
+                            @update:model-value="v => wordsChanged({ count: v })" />
+                        <input
+                            class="ferry-gen-length-number" type="number" :min="wordsMin" :max="wordsMax" :value="words.count"
+                            aria-labelledby="ferry-gen-count-label" @change="wordCountTyped">
+                    </div>
+                    <v-checkbox
+                        :model-value="words.capitalize" :label="$i18n('ferry_generator_capitalize')" density="compact"
+                        color="primary" hide-details @update:model-value="v => wordsChanged({ capitalize: !!v })" />
+                    <v-checkbox
+                        :model-value="words.digit" :label="$i18n('ferry_generator_add_digit')" density="compact"
+                        color="primary" hide-details @update:model-value="v => wordsChanged({ digit: !!v })" />
+                    <v-text-field
+                        :model-value="words.separator" :label="$i18n('ferry_generator_separator')" variant="outlined" class="ferry-gen-exclude"
+                        density="compact" color="primary" hide-details :maxlength="separatorMax" autocomplete="off" spellcheck="false"
+                        @update:model-value="v => wordsChanged({ separator: v ?? '' })" />
+                </div>
                 <template v-if="!standalone">
                     <p class="ferry-gen-note">{{ $i18n("password_will_be_set_on_field") }}</p>
                     <v-checkbox v-model="forceCopy" :label="$i18n('also_copy_to_clipboard')" density="compact" color="primary" hide-details />
@@ -99,18 +123,21 @@
 import { clipboardClearNote } from "../clipboardNote";
 import { generatePassword, parsePasswordRules, passwordRulesForHost, readPageFieldRules, summarizeRules } from "../../common/passwordRules";
 import {
-    ALL_SETS, MANUAL_DEFAULT, MAX_LENGTH, MIN_LENGTH, loadGeneratorSettings, manualPassword, poolSize, recommendedLength,
-    recommendedPassword, saveGeneratorSettings, validLength
+    ALL_SETS, MANUAL_DEFAULT, MAX_LENGTH, MAX_SEPARATOR, MAX_WORDS, MIN_LENGTH, MIN_WORDS, WORDS_DEFAULT, loadGeneratorSettings,
+    loadWordList, manualPassword, poolSize, recommendedLength, recommendedPassword, saveGeneratorSettings, validLength,
+    validWordCount, wordsPassword
 } from "../../common/passwordGenerator";
-import type { CharSetName, ManualProfile } from "../../common/passwordGenerator";
+import type { CharSetName, ChosenProfile, ManualProfile, WordsProfile } from "../../common/passwordGenerator";
 import { $STRF } from "../../common/DollarPolyfills";
 
 // "site": Regeln der aktuellen Website, nur dort in der Liste
-type ProfileName = "site" | "recommended" | "manual";
+type ProfileName = "site" | ChosenProfile;
 
 // Änderungen erst speichern, wenn kurz nichts mehr geändert wird
 const SAVE_DELAY_MS = 400;
 let saveTimer: number = null;
+// Geladene Wortliste für "Wörter"
+let wordList: string[] = null;
 
 export default {
     props: ["standalone", "topmost", "canInsert"],
@@ -118,7 +145,7 @@ export default {
     data: () => ({
         selectedProfile: "" as ProfileName | "",
         // Zuletzt gewählt; gilt überall, wo es keine Regeln der Website gibt
-        chosen: "recommended" as "recommended" | "manual",
+        chosen: "recommended" as ChosenProfile,
         forceCopy: false,
         revealed: true,
         copied: false,
@@ -129,7 +156,11 @@ export default {
         pageMaxLength: 0,
         manual: { ...MANUAL_DEFAULT } as ManualProfile,
         lengthMin: MIN_LENGTH,
-        lengthMax: MAX_LENGTH
+        lengthMax: MAX_LENGTH,
+        words: { ...WORDS_DEFAULT } as WordsProfile,
+        wordsMin: MIN_WORDS,
+        wordsMax: MAX_WORDS,
+        separatorMax: MAX_SEPARATOR
     }),
     computed: {
         isSiteProfile: function (): boolean {
@@ -140,6 +171,14 @@ export default {
         },
         isManual: function (): boolean {
             return this.selectedProfile === "manual";
+        },
+        isWords: function (): boolean {
+            return this.selectedProfile === "words";
+        },
+        // Das erzeugte Passwort ist länger, als das Passwortfeld der Website erlaubt
+        wordsProblem: function (): string {
+            if (this.pageMaxLength && this.password.length > this.pageMaxLength) return $STRF("ferry_generator_too_long", [String(this.pageMaxLength)]);
+            return "";
         },
         recommendedHint: function (): string {
             return $STRF("ferry_generator_recommended_hint", [String(recommendedLength(this.pageMaxLength))]);
@@ -156,6 +195,7 @@ export default {
         items: function (): { title: string; value: ProfileName }[] {
             const own: { title: string; value: ProfileName }[] = [
                 { title: this.$i18n("ferry_generator_recommended"), value: "recommended" },
+                { title: this.$i18n("ferry_generator_words"), value: "words" },
                 { title: this.$i18n("ferry_generator_manual"), value: "manual" }
             ];
             return this.siteRule ? [{ title: $STRF("ferry_generator_site_profile", [this.siteRule.domain]), value: "site" }, ...own] : own;
@@ -207,6 +247,7 @@ export default {
     mounted: async function () {
         const [settings] = await Promise.all([loadGeneratorSettings(), this.loadSiteRule()]);
         this.manual = settings.manual;
+        this.words = settings.words;
         this.chosen = settings.profile;
         // Website mit bekannten Passwortregeln: passendes Profil vorauswählen
         this.selectedProfile = this.siteRule ? "site" : this.chosen;
@@ -224,7 +265,7 @@ export default {
             if (saveTimer === null) return;
             window.clearTimeout(saveTimer);
             saveTimer = null;
-            if (poolSize(this.manual)) saveGeneratorSettings({ profile: this.chosen, manual: this.manual });
+            if (poolSize(this.manual)) saveGeneratorSettings({ profile: this.chosen, manual: this.manual, words: this.words });
         },
         saveSoon: function () {
             if (saveTimer !== null) window.clearTimeout(saveTimer);
@@ -234,10 +275,34 @@ export default {
             try {
                 if (this.isSiteProfile) this.password = generatePassword(parsePasswordRules(this.siteRule.text));
                 else if (this.isManual) this.password = manualPassword(this.manual);
+                else if (this.isWords) this.wordsGenerate();
                 else this.password = recommendedPassword(this.pageMaxLength);
             } catch (e) {
                 this.password = "";
             }
+        },
+        // Die Wortliste wird beim ersten Mal geladen; bis dahin steht kein Passwort da
+        wordsGenerate: async function () {
+            if (!wordList) {
+                this.password = "";
+                try {
+                    wordList = await loadWordList(chrome.i18n.getMessage("ferry_locale"));
+                } catch (e) {
+                    return;
+                }
+                if (!this.isWords) return;
+            }
+            this.password = wordsPassword(wordList, this.words);
+        },
+        wordsChanged: function (change: Partial<WordsProfile>) {
+            this.words = { ...this.words, ...change };
+            this.saveSoon();
+            this.regenerate();
+        },
+        wordCountTyped: function (e: Event) {
+            const input = e.target as HTMLInputElement;
+            this.wordsChanged({ count: validWordCount(input.value) });
+            input.value = String(this.words.count);
         },
         setToggled: function (key: CharSetName, on: boolean) {
             this.manualChanged({ sets: ALL_SETS.filter(k => (k === key ? on : this.manual.sets.includes(k))) });
@@ -407,6 +472,9 @@ export default {
     font-size: 12.5px;
     opacity: 0.75;
     margin: 12px 0 4px;
+}
+.ferry-gen-options .ferry-gen-words-hint {
+    margin-top: 0;
 }
 .ferry-gen-actions {
     display: flex;

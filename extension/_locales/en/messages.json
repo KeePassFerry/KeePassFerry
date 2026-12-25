@@ -1477,6 +1477,24 @@
   "ferry_generator_manual": {
     "message": "Custom"
   },
+  "ferry_generator_words": {
+    "message": "Words"
+  },
+  "ferry_generator_words_hint": {
+    "message": "Random words that are easy to type, for example on a TV or phone."
+  },
+  "ferry_generator_word_count": {
+    "message": "Number of words"
+  },
+  "ferry_generator_capitalize": {
+    "message": "Capitalize each word"
+  },
+  "ferry_generator_add_digit": {
+    "message": "Include a digit"
+  },
+  "ferry_generator_separator": {
+    "message": "Separator between the words"
+  },
   "ferry_generator_recommended_hint": {
     "message": "$1 characters with upper-case and lower-case letters, digits and common special characters."
   },
