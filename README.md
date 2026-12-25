@@ -201,6 +201,11 @@ KeePassFerry is a fork of **Kee** (Kee Vault Ltd and contributors, AGPL v3) and 
 
 Not affiliated with Kee Vault Ltd or the KeePass project.
 
+## Support
+
+KeePassFerry is free. If you like it, you can support its development [via PayPal](https://www.paypal.com/donate/?hosted_button_id=R2J2HHD7WRMWG). It is entirely voluntary and
+unlocks no extra features.
+
 ---
 
 ## Deutsch
@@ -336,3 +341,8 @@ Authenticode-signiert, deshalb zeigt Windows „Unbekannter Herausgeber“.
 KeePassFerry ist ein Fork von **Kee** (Kee Vault Ltd und Mitwirkende, AGPL v3) und **KeePassRPC** (Chris Tomlinson und
 Mitwirkende, GPL v2). Danke! Einzelheiten stehen in [NOTICE.md](NOTICE.md). Lizenzen: `extension/` unter GNU AGPL v3,
 `plugin/` und `host/` unter GNU GPL v2. Das Projekt steht in keiner Verbindung zu Kee Vault Ltd oder dem KeePass-Projekt.
+
+### Unterstützen
+
+KeePassFerry ist kostenlos. Wenn es dir gefällt, kannst du die Entwicklung [über PayPal](https://www.paypal.com/donate/?hosted_button_id=R2J2HHD7WRMWG) unterstützen. Das ist
+freiwillig und schaltet keine zusätzlichen Funktionen frei.

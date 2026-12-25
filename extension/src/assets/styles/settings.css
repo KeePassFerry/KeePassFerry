@@ -207,6 +207,10 @@ input[type="number"].form-control { text-align: right; }
 .btn:disabled { opacity: 0.6; cursor: progress; }
 .btn-primary { background: var(--accent); color: var(--on-accent); }
 .btn-primary:hover { background: var(--accent-hover); }
+/* Spendenknopf in der Kopfzeile, in Hell und Dunkel gleich */
+.support { flex: none; border-radius: 999px; background: #ffc439; color: #003087; text-decoration: none; }
+.support:hover { background: #f2b51d; }
+.support img { width: 21px; height: 21px; flex: none; }
 .btn-default { background: var(--surface-2); color: var(--text); border-color: var(--border-strong); }
 .btn-default:hover { background: var(--border); }
 .btn-danger { background: transparent; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }

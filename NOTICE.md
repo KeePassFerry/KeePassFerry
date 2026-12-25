@@ -55,7 +55,8 @@ The generator's "Words" profile uses two lists of 7,776 words in
 ## Trademarks
 "Kee" and "Kee Vault" are trademarks of Kee Vault Ltd. KeePassFerry is an independent project and is not
 affiliated with or endorsed by Kee Vault Ltd or by the KeePass project. "KeePass" refers to
-KeePass Password Safe by Dominik Reichl (<https://keepass.info>).
+KeePass Password Safe by Dominik Reichl (<https://keepass.info>). "PayPal" and the PayPal logo are trademarks
+of PayPal; the logo only marks the link to the PayPal page on the settings page.
 
 ## What changed
 KeePassFerry replaces the WebSocket transport with native messaging and a per-user named pipe, replaces the

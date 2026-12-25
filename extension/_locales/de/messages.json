@@ -1103,6 +1103,10 @@
         "message": "KeePassFerry: aktuellen Einmalcode eintragen",
         "description": "KeePassFerry"
     },
+    "ferry_support_link": {
+        "message": "Mit PayPal unterstützen",
+        "description": "KeePassFerry"
+    },
     "ferry_diag_open_folder": {
         "message": "Protokollordner öffnen",
         "description": "KeePassFerry"

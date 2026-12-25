@@ -1103,6 +1103,10 @@
     "message": "KeePassFerry：填入当前的一次性验证码",
     "description": "KeePassFerry"
   },
+  "ferry_support_link": {
+    "message": "通过 PayPal 支持",
+    "description": "KeePassFerry"
+  },
   "ferry_diag_open_folder": {
     "message": "打开日志文件夹",
     "description": "KeePassFerry"

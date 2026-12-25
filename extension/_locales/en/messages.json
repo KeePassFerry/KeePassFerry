@@ -1103,6 +1103,10 @@
     "message": "KeePassFerry: fill in the current one-time code",
     "description": "KeePassFerry"
   },
+  "ferry_support_link": {
+    "message": "Support via PayPal",
+    "description": "KeePassFerry"
+  },
   "ferry_diag_open_folder": {
     "message": "Open log folder",
     "description": "KeePassFerry"
