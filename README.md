@@ -23,6 +23,10 @@
   <a href="https://addons.mozilla.org/firefox/addon/keepassferry/"><b>Get it for Firefox</b></a>
 </p>
 
+<p align="center">
+  <a href="https://www.paypal.com/donate/?hosted_button_id=R2J2HHD7WRMWG"><img src="extension/src/assets/images/paypal-mark-color.svg" width="18" height="18" align="center" alt=""> <b>Support KeePassFerry via PayPal</b></a>
+</p>
+
 <p align="center">🇩🇪 <a href="#deutsch">Deutsche Beschreibung weiter unten</a></p>
 
 ---
