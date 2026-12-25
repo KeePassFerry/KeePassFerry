@@ -2135,6 +2135,12 @@
   "ferry_news_1_0_53_3_text": {
     "message": "\"Recommended\" creates a secure password right away; under \"Custom\" you set length and characters yourself. The generator no longer uses profiles from KeePass and also works while KeePass is locked."
   },
+  "ferry_news_1_0_61_1_title": {
+    "message": "Passwords made of words"
+  },
+  "ferry_news_1_0_61_1_text": {
+    "message": "When generating a password, you can now choose the profile “Words”: random words that are easy to type, for example on a TV or phone."
+  },
   "ferry_news_1_0_60_1_title": {
     "message": "Search finds more"
   },

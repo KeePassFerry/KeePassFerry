@@ -2,6 +2,13 @@
 
 English · [Deutsch](#deutsch)
 
+## 1.0.61 – 2026-12-26
+
+- Password generator: new profile "Words" with random words that are easy to type, for example on a TV or phone. The number of words, the separator, capital letters and a digit can be set. With German as the language the words are German, otherwise English. "Recommended" stays the default.
+- Settings: a button at the top right to support KeePassFerry voluntarily via PayPal. It is only a link; there are no reminders, and no features depend on it.
+- Images from websites (QR codes and website icons) are now loaded in one place, with the same rules everywhere.
+- Plugin: a second exchange format taken over from KeePassRPC, which the extension never used, was removed.
+
 ## 1.0.60 – 2026-12-23
 
 - Popup search: entries without a website address, such as Wi-Fi passwords or licenses, are now found by title and user name. This needs the plugin of this version. Thanks to @jrafaelg for the report. (#86)
@@ -975,6 +982,13 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## 1.0.61 – 2026-12-26
+
+- Passwortgenerator: neues Profil „Wörter“ mit zufälligen Wörtern, die sich leicht abtippen lassen, zum Beispiel am Fernseher oder Handy. Anzahl der Wörter, Trennzeichen, große Anfangsbuchstaben und eine Ziffer sind einstellbar. Mit Deutsch als Sprache kommen deutsche Wörter, sonst englische. „Empfohlen“ bleibt die Voreinstellung.
+- Einstellungen: oben rechts ein Knopf, um KeePassFerry freiwillig über PayPal zu unterstützen. Er ist nur ein Link; es gibt keine Erinnerungen, und keine Funktion hängt davon ab.
+- Bilder von Websites (QR-Codes und Website-Symbole) werden jetzt an einer Stelle geladen, mit überall gleichen Regeln.
+- Plugin: Ein zweites, von KeePassRPC übernommenes Austauschformat, das die Erweiterung nie benutzt hat, ist entfernt.
 
 ## 1.0.60 – 2026-12-23
 

@@ -34,7 +34,7 @@
 v-if="news && !newLeaks.length && !otpPending && !showSaveRecovery" class="ferry-note ferry-news-note" role="button" tabindex="0"
                     @click="openNews" @keyup.enter="openNews">
                     <tabler-sparkles class="ferry-ico" />
-                    <span class="ferry-note-text">{{ $i18n("ferry_news_popup", [news.version, String(news.items.length)]) }}</span>
+                    <span class="ferry-note-text">{{ news.items.length === 1 ? $i18n("ferry_news_version", [news.version]) : $i18n("ferry_news_popup", [news.version, String(news.items.length)]) }}</span>
                     <tabler-chevron-right class="ferry-ico ferry-news-chevron" />
                     <button type="button" class="ferry-ib" :aria-label="$i18n('close')" @click.stop="dismissNews">
                         <tabler-x class="ferry-ico" />
