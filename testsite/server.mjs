@@ -17,12 +17,17 @@ const types = {
 
 createServer(async (req, res) => {
     let path;
-    let sandbox;
+    let headers;
     try {
         const url = new URL(req.url, "http://127.0.0.1");
         path = decodeURIComponent(url.pathname);
         // ?sandbox=1: ganze Seite per Content-Security-Policy in einer Sandbox
-        sandbox = url.searchParams.has("sandbox") ? { "Content-Security-Policy": "sandbox allow-scripts allow-forms" } : {};
+        headers = url.searchParams.has("sandbox") ? { "Content-Security-Policy": "sandbox allow-scripts allow-forms" } : {};
+        // ?isoliert=1: Seite lädt fremde Rahmen nur mit deren Zustimmung (cross-origin isolated)
+        if (url.searchParams.has("isoliert")) {
+            headers["Cross-Origin-Embedder-Policy"] = "require-corp";
+            headers["Cross-Origin-Opener-Policy"] = "same-origin";
+        }
     } catch (e) {
         res.writeHead(400).end();
         return;
@@ -35,7 +40,7 @@ createServer(async (req, res) => {
     }
     try {
         const body = await readFile(file);
-        res.writeHead(200, { "Content-Type": types[extname(file)] ?? "application/octet-stream", "Cache-Control": "no-store", ...sandbox });
+        res.writeHead(200, { "Content-Type": types[extname(file)] ?? "application/octet-stream", "Cache-Control": "no-store", ...headers });
         res.end(body);
     } catch (e) {
         res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Nicht gefunden");

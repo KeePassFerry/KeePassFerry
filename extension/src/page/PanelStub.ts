@@ -127,6 +127,9 @@ export class PanelStub {
 
         const iframe = document.createElement("iframe");
         iframe.setAttribute("sandbox", "allow-scripts allow-same-origin");
+        // Seiten mit Cross-Origin-Embedder-Policy laden den Rahmen sonst nicht (#87, wie Bitwarden #17649). Er bekommt
+        // dadurch einen eigenen, leeren Speicher ohne Cookies; das Panel benutzt beides nicht
+        iframe.setAttribute("credentialless", "");
         // Chromium ab 158: ein Sandbox-iframe darf focus() ohne eigenen Klick nur mit dieser Freigabe aufrufen; das Panel
         // markiert so den ersten Eintrag für die Pfeiltasten (wie Bitwarden, #25297). Firefox kennt die Freigabe nicht
         const chromium = chrome.runtime.getURL("").startsWith("chrome-extension:");
