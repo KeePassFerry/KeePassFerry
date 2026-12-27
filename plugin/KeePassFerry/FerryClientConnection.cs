@@ -79,7 +79,11 @@ namespace KeePassFerry
 
             // KeePassFerry: neue Version ist installiert, KeePass muss neu starten (GetRestartPendingVersion, RestartKeePass,
             // Signal RESTART_PENDING)
-            "KEEPASSFERRY_RESTART"
+            "KEEPASSFERRY_RESTART",
+
+            // KeePassFerry: eigene Profile des Passwortgenerators von KeePass, nur zum Lesen (GetGeneratorProfiles,
+            // GenerateFromProfile, OpenPasswordGenerator)
+            "KEEPASSFERRY_GENERATOR_PROFILES"
         };
 
         // Zusätzlich die Produktversion des Plugins ("KEEPASSFERRY_VERSION_1.2.3"): Die Erweiterung erkennt daran ein

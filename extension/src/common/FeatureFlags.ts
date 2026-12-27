@@ -40,6 +40,8 @@ export const HIBP_CHECK_FEATURE = "KEEPASSFERRY_HIBP_CHECK";
 export const HIBP_LEAKS_FEATURE = "KEEPASSFERRY_HIBP_LEAKS";
 // Einstellungen zu KeePass im KeePassFerry-Optionsdialog (OpenOptions), Vorwarnung von dort (GetExpiryWarnDays)
 export const OPTIONS_DIALOG_FEATURE = "KEEPASSFERRY_OPTIONS_DIALOG";
+// Eigene Profile des Passwortgenerators von KeePass, nur zum Lesen (GetGeneratorProfiles, GenerateFromProfile, OpenPasswordGenerator)
+export const GENERATOR_PROFILES_FEATURE = "KEEPASSFERRY_GENERATOR_PROFILES";
 export const DIAG_FOLDER_FEATURE = "KEEPASSFERRY_DIAG_FOLDER";
 // Ablaufdatum der Einträge (expiryTime) und neues Ablaufdatum beim Speichern (newExpiryTime)
 export const EXPIRY_FEATURE = "KEEPASSFERRY_EXPIRY";
@@ -71,7 +73,7 @@ export function pluginIsOutdated(features: string[]): boolean {
 // Das Release v<Version> muss es auf GitHub geben. Nur erhöhen, wenn sich das Plugin im Release
 // geändert hat (nicht bei Releases, die nur die Erweiterung betreffen): ältere Plugins bekommen dann den Hinweis
 // "Neue Version für KeePass verfügbar" mit "Jetzt aktualisieren". Ohne Abfrage im Netz.
-export const RECOMMENDED_PLUGIN_VERSION = "1.0.61";
+export const RECOMMENDED_PLUGIN_VERSION = "1.0.62";
 
 // Name des Hinweises "Plugin älter als die Erweiterung" im Popup
 export const PLUGIN_UPDATE_NOTICE = "keepassferry-plugin-update";

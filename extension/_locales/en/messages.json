@@ -1514,6 +1514,26 @@
     "message": "The password field of this website accepts at most $1 characters.",
     "description": "KeePassFerry"
   },
+  "ferry_generator_keepass_group": {
+    "message": "From KeePass",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_keepass_hint": {
+    "message": "This profile is stored in KeePass and is edited there.",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_keepass_edit": {
+    "message": "Edit in KeePass",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_keepass_failed": {
+    "message": "KeePass could not generate a password with this profile. Please check the profile in KeePass.",
+    "description": "KeePassFerry"
+  },
+  "ferry_generator_keepass_too_long": {
+    "message": "The password field of this website accepts at most $1 characters; this password has $2.",
+    "description": "KeePassFerry"
+  },
   "ferry_generator_set_special": {
     "message": "Special (!, $, …)",
     "description": "KeePassFerry"

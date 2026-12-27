@@ -485,6 +485,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case "openKeePassOptions":
             work = ferry.rpc.openOptions();
             break;
+        case "getGeneratorProfiles":
+            work = ferry.rpc.getGeneratorProfiles();
+            break;
+        case "generateFromProfile":
+            work = ferry.rpc.generateFromProfile(String(msg.name ?? ""));
+            break;
+        case "openPasswordGenerator":
+            work = ferry.rpc.openPasswordGenerator(String(msg.name ?? ""));
+            break;
         case "getHideExpired":
             work = ferry.rpc.getHideExpired();
             break;

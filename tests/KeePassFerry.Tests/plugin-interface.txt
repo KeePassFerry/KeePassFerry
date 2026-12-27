@@ -46,6 +46,8 @@ call FindLoginsWithoutSecrets[5] String
 call FindLoginsWithoutSecrets[6] String
 call FindLoginsWithoutSecrets[7] String
 call FindLoginsWithoutSecrets[8] String
+call GenerateFromProfile -> String
+call GenerateFromProfile[0] String
 call GetAllChildEntries -> Entry[]
 call GetAllChildEntries[0] String
 call GetAllDatabases -> Database[]
@@ -77,6 +79,7 @@ call GetEntryOtpUri[0] String
 call GetEntryOtpUri[1] String
 call GetExpiryWarnDays -> Int32
 call GetFerryTips -> JsonObject
+call GetGeneratorProfiles -> String[]
 call GetHibpCheck -> Boolean
 call GetHibpLeaks -> JsonArray
 call GetHibpLeaks[0] String
@@ -110,6 +113,8 @@ call OpenEntryAttachmentExternally[0] String
 call OpenEntryAttachmentExternally[1] String
 call OpenEntryAttachmentExternally[2] String
 call OpenOptions -> Boolean
+call OpenPasswordGenerator -> Boolean
+call OpenPasswordGenerator[0] String
 call PasskeyCandidates -> PasskeyInfo[]
 call PasskeyCandidates[0] String
 call PasskeyCreate -> PasskeyCreateResult

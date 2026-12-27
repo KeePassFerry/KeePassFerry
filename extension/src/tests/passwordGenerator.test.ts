@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-    ALL_SETS, CHAR_SETS, COMMON_SPECIAL, MANUAL_DEFAULT, MAX_LENGTH, MAX_WORDS, MIN_LENGTH, MIN_WORDS, WORDS_DEFAULT, loadWordList,
-    manualPassword, poolSize, recommendedLength, recommendedPassword, validLength, validSettings, validWordCount, wordsPassword
+    ALL_SETS, CHAR_SETS, COMMON_SPECIAL, MANUAL_DEFAULT, MAX_LENGTH, MAX_WORDS, MIN_LENGTH, MIN_WORDS, WORDS_DEFAULT, keepassProfile,
+    keepassProfileName, loadWordList, manualPassword, poolSize, recommendedLength, recommendedPassword, validLength, validSettings, validWordCount, wordsPassword
 } from "../common/passwordGenerator";
 import type { ManualProfile } from "../common/passwordGenerator";
 
@@ -135,5 +135,19 @@ describe("Gespeicherte Einstellungen", () => {
     it("ersetzt ungültige Werte", () => {
         expect(validSettings({ profile: "x", manual: { length: 9999, sets: ["latin1"], exclude: 5 }, words: { count: 99, separator: "-----" } }))
             .toEqual({ profile: "recommended", manual: MANUAL_DEFAULT, words: { ...WORDS_DEFAULT, count: MAX_WORDS, separator: "---" } });
+    });
+});
+
+describe("Profile aus KeePass", () => {
+    it("Name hin und zurück, auch wenn er wie ein eigenes Profil heißt", () => {
+        for (const name of ["Bank", "manual", "keepass:x", "Größe: 16"]) expect(keepassProfileName(keepassProfile(name))).toBe(name);
+        for (const own of ["recommended", "manual", "words", "site", "", "keepass:", null]) expect(keepassProfileName(own)).toBeNull();
+    });
+
+    it("die Auswahl bleibt gespeichert, Unbekanntes wird zu Empfohlen", () => {
+        expect(validSettings({ profile: "keepass:Bank" }).profile).toBe("keepass:Bank");
+        expect(validSettings({ profile: "keepass:" }).profile).toBe("recommended");
+        expect(validSettings({ profile: "bank" }).profile).toBe("recommended");
+        expect(validSettings({ profile: 5 }).profile).toBe("recommended");
     });
 });

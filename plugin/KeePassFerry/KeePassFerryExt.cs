@@ -432,6 +432,26 @@ Technical detail: " + ex.Message);
             _optionsForm = null;
         }
 
+        private KeePass.Forms.PwGeneratorForm _generatorForm;
+
+        // Passwortgenerator von KeePass mit einem Profil, nur mit "Schließen" (legt keinen Eintrag an). Eigenes Fenster in der
+        // Taskleiste: Das Hauptfenster bleibt, wie es ist, und fragt bei gesperrter Datenbank nicht nach dem Kennwort
+        internal void ShowPasswordGenerator(string profileName)
+        {
+            if (_generatorForm != null)
+            {
+                Native.EnsureForegroundWindow(_generatorForm.Handle);
+                return;
+            }
+            using (_generatorForm = new KeePass.Forms.PwGeneratorForm())
+            {
+                _generatorForm.InitEx(GeneratorProfiles.Find(GeneratorProfiles.Own(), profileName), false, true);
+                _generatorForm.Shown += delegate { Native.EnsureForegroundWindow(_generatorForm.Handle); };
+                try { _generatorForm.ShowDialog(); }
+                finally { _generatorForm = null; }
+            }
+        }
+
         private string[] getStandardIconsBase64(ImageList il)
         {
             string[] icons = new string[il.Images.Count];

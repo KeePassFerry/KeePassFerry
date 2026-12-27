@@ -95,6 +95,13 @@
                         density="compact" color="primary" hide-details :maxlength="separatorMax" autocomplete="off" spellcheck="false"
                         @update:model-value="v => wordsChanged({ separator: v ?? '' })" />
                 </div>
+                <div v-else-if="isKeePass" class="ferry-gen-options">
+                    <p v-if="keepassProblem" class="ferry-gen-note ferry-gen-warn">{{ keepassProblem }}</p>
+                    <p v-if="!keepassFailed" class="ferry-gen-note ferry-gen-words-hint">{{ $i18n("ferry_generator_keepass_hint") }}</p>
+                    <v-btn variant="outlined" color="primary" rounded="lg" size="small" class="ferry-gen-keepass-edit" @click="editInKeePass">
+                        <tabler-external-link class="ferry-ico" />{{ $i18n("ferry_generator_keepass_edit") }}
+                    </v-btn>
+                </div>
                 <template v-if="!standalone">
                     <p class="ferry-gen-note">{{ $i18n("password_will_be_set_on_field") }}</p>
                     <v-checkbox v-model="forceCopy" :label="$i18n('also_copy_to_clipboard')" density="compact" color="primary" hide-details />
@@ -123,8 +130,8 @@
 import { clipboardClearNote } from "../clipboardNote";
 import { generatePassword, parsePasswordRules, passwordRulesForHost, readPageFieldRules, summarizeRules } from "../../common/passwordRules";
 import {
-    ALL_SETS, MANUAL_DEFAULT, MAX_LENGTH, MAX_SEPARATOR, MAX_WORDS, MIN_LENGTH, MIN_WORDS, WORDS_DEFAULT, loadGeneratorSettings,
-    loadWordList, manualPassword, poolSize, recommendedLength, recommendedPassword, saveGeneratorSettings, validLength,
+    ALL_SETS, MANUAL_DEFAULT, MAX_LENGTH, MAX_SEPARATOR, MAX_WORDS, MIN_LENGTH, MIN_WORDS, WORDS_DEFAULT, keepassProfile, keepassProfileName,
+    loadGeneratorSettings, loadWordList, manualPassword, poolSize, recommendedLength, recommendedPassword, saveGeneratorSettings, validLength,
     validWordCount, wordsPassword
 } from "../../common/passwordGenerator";
 import type { CharSetName, ChosenProfile, ManualProfile, WordsProfile } from "../../common/passwordGenerator";
@@ -132,12 +139,20 @@ import { $STRF } from "../../common/DollarPolyfills";
 
 // "site": Regeln der aktuellen Website, nur dort in der Liste
 type ProfileName = "site" | ChosenProfile;
+type ProfileItem = { title: string; value?: ProfileName; type?: "subheader" };
 
 // Änderungen erst speichern, wenn kurz nichts mehr geändert wird
 const SAVE_DELAY_MS = 400;
 let saveTimer: number = null;
 // Geladene Wortliste für "Wörter"
 let wordList: string[] = null;
+// Nummer der letzten Anfrage an KeePass: eine überholte Antwort zählt nicht mehr
+let keepassRequest = 0;
+let onWindowFocus: (windowId: number) => void = null;
+
+function askBackground<T>(request: string, name?: string): Promise<T> {
+    return chrome.runtime.sendMessage({ keepassferry: request, name }).catch((): T => null);
+}
 
 export default {
     props: ["standalone", "topmost", "canInsert"],
@@ -160,7 +175,12 @@ export default {
         words: { ...WORDS_DEFAULT } as WordsProfile,
         wordsMin: MIN_WORDS,
         wordsMax: MAX_WORDS,
-        separatorMax: MAX_SEPARATOR
+        separatorMax: MAX_SEPARATOR,
+        // Eigene Profile von KeePass; leer ohne Verbindung
+        keepassNames: [] as string[],
+        keepassFailed: false,
+        // In KeePass zum Bearbeiten geöffnet: bei der Rückkehr neu erzeugen
+        keepassEditing: false
     }),
     computed: {
         isSiteProfile: function (): boolean {
@@ -174,6 +194,16 @@ export default {
         },
         isWords: function (): boolean {
             return this.selectedProfile === "words";
+        },
+        isKeePass: function (): boolean {
+            return keepassProfileName(this.selectedProfile) !== null;
+        },
+        keepassProblem: function (): string {
+            if (this.keepassFailed) return this.$i18n("ferry_generator_keepass_failed");
+            if (this.pageMaxLength && this.password.length > this.pageMaxLength) {
+                return $STRF("ferry_generator_keepass_too_long", [String(this.pageMaxLength), String(this.password.length)]);
+            }
+            return "";
         },
         // Das erzeugte Passwort ist länger, als das Passwortfeld der Website erlaubt
         wordsProblem: function (): string {
@@ -192,12 +222,16 @@ export default {
             if (this.pageMaxLength && this.manual.length > this.pageMaxLength) return $STRF("ferry_generator_too_long", [String(this.pageMaxLength)]);
             return "";
         },
-        items: function (): { title: string; value: ProfileName }[] {
-            const own: { title: string; value: ProfileName }[] = [
+        items: function (): ProfileItem[] {
+            const own: ProfileItem[] = [
                 { title: this.$i18n("ferry_generator_recommended"), value: "recommended" },
                 { title: this.$i18n("ferry_generator_words"), value: "words" },
                 { title: this.$i18n("ferry_generator_manual"), value: "manual" }
             ];
+            if (this.keepassNames.length) {
+                own.push({ type: "subheader", title: this.$i18n("ferry_generator_keepass_group") });
+                own.push(...this.keepassNames.map(name => ({ title: name, value: keepassProfile(name) })));
+            }
             return this.siteRule ? [{ title: $STRF("ferry_generator_site_profile", [this.siteRule.domain]), value: "site" }, ...own] : own;
         },
         ruleChips: function () {
@@ -245,15 +279,22 @@ export default {
         }
     },
     mounted: async function () {
-        const [settings] = await Promise.all([loadGeneratorSettings(), this.loadSiteRule()]);
+        const [settings] = await Promise.all([loadGeneratorSettings(), this.loadSiteRule(), this.loadKeePassProfiles()]);
         this.manual = settings.manual;
         this.words = settings.words;
         this.chosen = settings.profile;
         // Website mit bekannten Passwortregeln: passendes Profil vorauswählen
-        this.selectedProfile = this.siteRule ? "site" : this.chosen;
+        this.selectedProfile = this.siteRule ? "site" : this.available(this.chosen) ? this.chosen : "recommended";
         this.regenerate();
+        onWindowFocus = windowId => {
+            if (windowId !== chrome.windows.WINDOW_ID_NONE) this.backInBrowser();
+        };
+        chrome.windows?.onFocusChanged.addListener(onWindowFocus);
     },
     beforeUnmount: function () {
+        if (onWindowFocus) chrome.windows?.onFocusChanged.removeListener(onWindowFocus);
+        onWindowFocus = null;
+        keepassRequest++;
         this.saveSettings();
     },
     methods: {
@@ -271,11 +312,41 @@ export default {
             if (saveTimer !== null) window.clearTimeout(saveTimer);
             saveTimer = window.setTimeout(() => this.saveSettings(), SAVE_DELAY_MS);
         },
+        // Die Profile werden nie gespeichert, sondern jedes Mal bei KeePass abgefragt
+        loadKeePassProfiles: async function () {
+            this.keepassNames = (await askBackground<string[]>("getGeneratorProfiles")) ?? [];
+        },
+        // Ein KeePass-Profil gibt es nur mit Verbindung und solange es in KeePass steht
+        available: function (profile: ProfileName | ""): boolean {
+            const name = keepassProfileName(profile);
+            return name === null || this.keepassNames.includes(name);
+        },
+        editInKeePass: function () {
+            this.keepassEditing = true;
+            askBackground("openPasswordGenerator", keepassProfileName(this.selectedProfile));
+        },
+        backInBrowser: async function () {
+            const edited = this.keepassEditing;
+            this.keepassEditing = false;
+            await this.loadKeePassProfiles();
+            if (!this.available(this.selectedProfile)) this.selectedProfile = "recommended";
+            else if (!edited || !this.isKeePass) return;
+            this.regenerate();
+        },
+        keepassGenerate: async function () {
+            const request = ++keepassRequest;
+            const password = await askBackground<string>("generateFromProfile", keepassProfileName(this.selectedProfile));
+            if (request !== keepassRequest || !this.isKeePass) return;
+            this.password = password ?? "";
+            this.keepassFailed = !password;
+        },
         regenerate: function () {
+            this.keepassFailed = false;
             try {
                 if (this.isSiteProfile) this.password = generatePassword(parsePasswordRules(this.siteRule.text));
                 else if (this.isManual) this.password = manualPassword(this.manual);
                 else if (this.isWords) this.wordsGenerate();
+                else if (this.isKeePass) this.keepassGenerate();
                 else this.password = recommendedPassword(this.pageMaxLength);
             } catch (e) {
                 this.password = "";
@@ -367,6 +438,8 @@ export default {
                 this.chosen = profile;
                 this.saveSoon();
             }
+            // Bis KeePass antwortet, steht nicht mehr das Passwort des vorigen Profils da
+            if (this.isKeePass) this.password = "";
             this.regenerate();
         }
     }
@@ -475,6 +548,12 @@ export default {
 }
 .ferry-gen-options .ferry-gen-words-hint {
     margin-top: 0;
+}
+.ferry-gen-keepass-edit {
+    margin-top: 8px;
+}
+.ferry-gen-keepass-edit .ferry-ico {
+    margin-right: 6px;
 }
 .ferry-gen-actions {
     display: flex;

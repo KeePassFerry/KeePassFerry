@@ -14,7 +14,7 @@ import { FerryURL } from "../common/FerryURL";
 import { hostInDomains, relatedDomains } from "../common/relatedDomains";
 import { withoutUserInfo } from "../common/urlUserInfo";
 import { FIND_WITHOUT_SECRETS_FEATURE, omitSecrets } from "../common/secrets";
-import { PASSKEY_USER_VERIFIED_PLUGIN_VERSION, RESTART_FEATURE, UNLOCK_STATUS_FEATURE, pluginUpdateParams, pluginVersionAtLeast } from "../common/FeatureFlags";
+import { GENERATOR_PROFILES_FEATURE, PASSKEY_USER_VERIFIED_PLUGIN_VERSION, RESTART_FEATURE, UNLOCK_STATUS_FEATURE, pluginUpdateParams, pluginVersionAtLeast } from "../common/FeatureFlags";
 
 /*
 jsonrpcClient provides a JSON-RPC client and method proxies for
@@ -345,6 +345,32 @@ export class jsonrpcClient {
         if (!sessionManager) return false;
         this.pluginClient.allowKeePassForeground();
         const responses = await this.pluginClient.request([sessionManager], "OpenOptions", []);
+        return responses?.[0]?.resultWrapper?.result === true;
+    }
+
+    // Namen der eigenen Generator-Profile von KeePass; null ohne Verbindung oder bei einem älteren Plugin
+    async getGeneratorProfiles(): Promise<string[]> {
+        const sessionManager = this.pluginClient.getPrimarySessionManager();
+        if (!sessionManager || !(sessionManager.features() ?? []).includes(GENERATOR_PROFILES_FEATURE)) return null;
+        const responses = await this.pluginClient.request([sessionManager], "GetGeneratorProfiles", []);
+        const names = responses?.[0]?.resultWrapper?.result;
+        return Array.isArray(names) ? names.filter(n => typeof n === "string") : null;
+    }
+
+    // Passwort nach einem eigenen Profil von KeePass; null, wenn keines entsteht
+    async generateFromProfile(name: string): Promise<string> {
+        const sessionManager = this.pluginClient.getPrimarySessionManager();
+        if (!sessionManager) return null;
+        const responses = await this.pluginClient.request([sessionManager], "GenerateFromProfile", [name]);
+        return responses?.[0]?.resultWrapper?.result ?? null;
+    }
+
+    // Passwortgenerator in KeePass öffnen (KeePass kommt nach vorne)
+    async openPasswordGenerator(name: string): Promise<boolean> {
+        const sessionManager = this.pluginClient.getPrimarySessionManager();
+        if (!sessionManager) return false;
+        this.pluginClient.allowKeePassForeground();
+        const responses = await this.pluginClient.request([sessionManager], "OpenPasswordGenerator", [name]);
         return responses?.[0]?.resultWrapper?.result === true;
     }
 

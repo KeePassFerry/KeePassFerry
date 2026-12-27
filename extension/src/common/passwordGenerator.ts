@@ -1,8 +1,8 @@
 import { cryptoRandom } from "./passwordRules";
 
 /*
-passwordGenerator.ts: Die Profile "Empfohlen", "Manuell" und "Wörter" des Passwortgenerators. Alle gehören zur Erweiterung
-und haben keine Verbindung zu den Generator-Profilen von KeePass. Aus jeder gewählten Zeichenart kommt mindestens ein
+passwordGenerator.ts: Die Profile "Empfohlen", "Manuell" und "Wörter" des Passwortgenerators. Alle gehören zur Erweiterung.
+Dazu kommen die eigenen Generator-Profile von KeePass: nur Namen und fertige Passwörter, bearbeitet werden sie in KeePass. Aus jeder gewählten Zeichenart kommt mindestens ein
 Zeichen vor.
 */
 
@@ -36,7 +36,9 @@ export interface WordsProfile {
     digit: boolean;
 }
 
-export type ChosenProfile = "recommended" | "manual" | "words";
+export type ChosenProfile = "recommended" | "manual" | "words" | KeePassProfile;
+// Eigenes Profil von KeePass: "keepass:" und der Name
+export type KeePassProfile = `keepass:${string}`;
 
 export interface GeneratorSettings {
     // Zuletzt gewähltes Profil
@@ -129,6 +131,17 @@ export function wordsPassword(list: string[], p: WordsProfile, random: (n: numbe
     return words.map(w => (p.capitalize ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join(p.separator);
 }
 
+const KEEPASS_PREFIX = "keepass:";
+
+export function keepassProfile(name: string): KeePassProfile {
+    return `${KEEPASS_PREFIX}${name}`;
+}
+
+// Name des KeePass-Profils; null bei den Profilen der Erweiterung
+export function keepassProfileName(profile: string): string {
+    return typeof profile === "string" && profile.startsWith(KEEPASS_PREFIX) && profile.length > KEEPASS_PREFIX.length ? profile.slice(KEEPASS_PREFIX.length) : null;
+}
+
 // Gespeicherte Einstellungen prüfen und ergänzen
 export function validSettings(stored: any): GeneratorSettings {
     const m = stored?.manual;
@@ -146,7 +159,7 @@ export function validSettings(stored: any): GeneratorSettings {
         digit: w?.digit !== false
     };
     return {
-        profile: stored?.profile === "manual" || stored?.profile === "words" ? stored.profile : "recommended",
+        profile: ["manual", "words"].includes(stored?.profile) || keepassProfileName(stored?.profile) !== null ? stored.profile : "recommended",
         manual: poolSize(manual) ? manual : { ...MANUAL_DEFAULT },
         words
     };

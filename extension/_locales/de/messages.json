@@ -1514,6 +1514,26 @@
         "message": "Das Passwortfeld dieser Website nimmt höchstens $1 Zeichen an.",
         "description": "KeePassFerry"
     },
+    "ferry_generator_keepass_group": {
+        "message": "Aus KeePass",
+        "description": "KeePassFerry"
+    },
+    "ferry_generator_keepass_hint": {
+        "message": "Dieses Profil ist in KeePass gespeichert und wird dort bearbeitet.",
+        "description": "KeePassFerry"
+    },
+    "ferry_generator_keepass_edit": {
+        "message": "In KeePass bearbeiten",
+        "description": "KeePassFerry"
+    },
+    "ferry_generator_keepass_failed": {
+        "message": "KeePass konnte mit diesem Profil kein Passwort erzeugen. Prüfe das Profil in KeePass.",
+        "description": "KeePassFerry"
+    },
+    "ferry_generator_keepass_too_long": {
+        "message": "Das Passwortfeld dieser Website nimmt höchstens $1 Zeichen an, dieses Passwort hat $2.",
+        "description": "KeePassFerry"
+    },
     "ferry_generator_set_special": {
         "message": "Sonderzeichen (!, $, …)",
         "description": "KeePassFerry"

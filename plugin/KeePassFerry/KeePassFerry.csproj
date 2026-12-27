@@ -185,6 +185,7 @@
     <Compile Include="FerryRestart.cs" />
     <Compile Include="FerryUpdater.cs" />
     <Compile Include="PrereleaseExtension.cs" />
+    <Compile Include="GeneratorProfiles.cs" />
     <Compile Include="HibpStatus.cs" />
     <Compile Include="HibpChecker.cs" />
     <Compile Include="Forms\FormScaling.cs" />

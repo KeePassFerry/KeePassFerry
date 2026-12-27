@@ -549,6 +549,41 @@ namespace KeePassFerry
             return true;
         }
 
+        /// <summary>Namen der eigenen Profile im Passwortgenerator von KeePass (ohne die eingebauten)</summary>
+        [JsonRpcMethod]
+        public string[] GetGeneratorProfiles()
+        {
+            string[] names = new string[0];
+            _host.MainWindow.Invoke((System.Windows.Forms.MethodInvoker)delegate
+            {
+                names = GeneratorProfiles.Own().ConvertAll(p => p.Name).ToArray();
+            });
+            return names;
+        }
+
+        /// <summary>Passwort nach einem eigenen Profil; null, wenn es das Profil nicht gibt oder keines entsteht</summary>
+        [JsonRpcMethod]
+        public string GenerateFromProfile(string profileName)
+        {
+            string password = null;
+            _host.MainWindow.Invoke((System.Windows.Forms.MethodInvoker)delegate
+            {
+                password = GeneratorProfiles.Generate(GeneratorProfiles.Find(GeneratorProfiles.Own(), profileName), _host.PwGeneratorPool);
+            });
+            return password;
+        }
+
+        /// <summary>
+        /// Passwortgenerator von KeePass öffnen, um Profile zu bearbeiten (Knopf im Generator der Erweiterung). Das Fenster
+        /// kommt nach vorne; ist es schon offen, wird es nur aktiviert.
+        /// </summary>
+        [JsonRpcMethod]
+        public bool OpenPasswordGenerator(string profileName)
+        {
+            _host.MainWindow.BeginInvoke((System.Windows.Forms.MethodInvoker)delegate { _keePassRpcPlugin.ShowPasswordGenerator(profileName); });
+            return true;
+        }
+
         /// <summary>Geleakte Einträge (seit "since" neu erkannte, sonst alle); leer, wenn die Prüfung aus ist</summary>
         [JsonRpcMethod]
         public Jayrock.Json.JsonArray GetHibpLeaks(string since)
