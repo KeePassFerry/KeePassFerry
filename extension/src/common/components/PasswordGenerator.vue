@@ -11,6 +11,12 @@
                 </v-btn>
             </div>
             <div class="ferry-gen-body">
+                <!-- Woher das Profil kommt; ohne Profile von KeePass gibt es nichts umzuschalten -->
+                <div v-if="keepassNames.length" class="ferry-gen-source" role="radiogroup" :aria-label="$i18n('password_profile')">
+                    <label v-for="s of sources" :key="s.title" :class="{ active: isKeePass === s.keepass }">
+                        <input type="radio" name="ferry-gen-source" :checked="isKeePass === s.keepass" @change="sourcePicked(s.keepass)">{{ s.title }}
+                    </label>
+                </div>
                 <v-select
                     v-model="selectedProfile" :items="items" :label="$i18n('password_profile')"
                     variant="outlined" density="comfortable" color="primary" hide-details
@@ -134,12 +140,12 @@ import {
     loadGeneratorSettings, loadWordList, manualPassword, poolSize, recommendedLength, recommendedPassword, saveGeneratorSettings, validLength,
     validWordCount, wordsPassword
 } from "../../common/passwordGenerator";
-import type { CharSetName, ChosenProfile, ManualProfile, WordsProfile } from "../../common/passwordGenerator";
+import type { CharSetName, ChosenProfile, KeePassProfile, ManualProfile, OwnProfile, WordsProfile } from "../../common/passwordGenerator";
 import { $STRF } from "../../common/DollarPolyfills";
 
 // "site": Regeln der aktuellen Website, nur dort in der Liste
 type ProfileName = "site" | ChosenProfile;
-type ProfileItem = { title: string; value?: ProfileName; type?: "subheader" };
+type ProfileItem = { title: string; value: ProfileName };
 
 // Änderungen erst speichern, wenn kurz nichts mehr geändert wird
 const SAVE_DELAY_MS = 400;
@@ -176,7 +182,14 @@ export default {
         wordsMin: MIN_WORDS,
         wordsMax: MAX_WORDS,
         separatorMax: MAX_SEPARATOR,
-        // Eigene Profile von KeePass; leer ohne Verbindung
+        // Umschalter über der Auswahl
+        sources: [{ title: "KeePassFerry", keepass: false }, { title: "KeePass", keepass: true }],
+        // Zuletzt gewähltes Profil je Seite, wird gespeichert
+        lastOwn: "recommended" as OwnProfile,
+        lastKeePass: "" as KeePassProfile | "",
+        // Vor dem Umschalten galten die Regeln der Website: beim Zurückschalten wieder
+        siteBefore: false,
+        // Profile von KeePass; leer ohne Verbindung
         keepassNames: [] as string[],
         keepassFailed: false,
         // Von KeePass deaktiviert, bis die Profile dort freigegeben sind
@@ -226,15 +239,12 @@ export default {
             return "";
         },
         items: function (): ProfileItem[] {
+            if (this.isKeePass) return this.keepassNames.map(name => ({ title: name, value: keepassProfile(name) }));
             const own: ProfileItem[] = [
                 { title: this.$i18n("ferry_generator_recommended"), value: "recommended" },
                 { title: this.$i18n("ferry_generator_words"), value: "words" },
                 { title: this.$i18n("ferry_generator_manual"), value: "manual" }
             ];
-            if (this.keepassNames.length) {
-                own.push({ type: "subheader", title: this.$i18n("ferry_generator_keepass_group") });
-                own.push(...this.keepassNames.map(name => ({ title: name, value: keepassProfile(name) })));
-            }
             return this.siteRule ? [{ title: $STRF("ferry_generator_site_profile", [this.siteRule.domain]), value: "site" }, ...own] : own;
         },
         ruleChips: function () {
@@ -286,6 +296,8 @@ export default {
         this.manual = settings.manual;
         this.words = settings.words;
         this.chosen = settings.profile;
+        this.lastOwn = settings.own;
+        this.lastKeePass = settings.keepass;
         // Website mit bekannten Passwortregeln: passendes Profil vorauswählen
         this.selectedProfile = this.siteRule ? "site" : this.available(this.chosen) ? this.chosen : "recommended";
         this.regenerate();
@@ -309,7 +321,9 @@ export default {
             if (saveTimer === null) return;
             window.clearTimeout(saveTimer);
             saveTimer = null;
-            if (poolSize(this.manual)) saveGeneratorSettings({ profile: this.chosen, manual: this.manual, words: this.words });
+            if (poolSize(this.manual)) {
+                saveGeneratorSettings({ profile: this.chosen, own: this.lastOwn, keepass: this.lastKeePass, manual: this.manual, words: this.words });
+            }
         },
         saveSoon: function () {
             if (saveTimer !== null) window.clearTimeout(saveTimer);
@@ -438,10 +452,19 @@ export default {
                 this.siteRule = null;
             }
         },
+        sourcePicked: function (keepass: boolean) {
+            if (keepass === this.isKeePass) return;
+            const fromKeePass = this.lastKeePass && this.available(this.lastKeePass) ? this.lastKeePass : keepassProfile(this.keepassNames[0]);
+            if (keepass) this.siteBefore = this.isSiteProfile;
+            this.selectedProfile = keepass ? fromKeePass : this.siteBefore ? "site" : this.lastOwn;
+            this.profilePicked(this.selectedProfile);
+        },
         // Auswahl des Nutzers merken; das Profil der Website gilt nur hier
         profilePicked: function (profile: ProfileName) {
             if (profile !== "site") {
                 this.chosen = profile;
+                if (keepassProfileName(profile) === null) this.lastOwn = profile as OwnProfile;
+                else this.lastKeePass = profile as KeePassProfile;
                 this.saveSoon();
             }
             // Bis KeePass antwortet, steht nicht mehr das Passwort des vorigen Profils da
@@ -472,6 +495,38 @@ export default {
     flex: 1;
     overflow-y: auto;
     padding: 12px 16px;
+}
+.ferry-gen-source {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    padding: 4px;
+    border-radius: 10px;
+    background: var(--ferry-field);
+}
+.ferry-gen-source label {
+    position: relative;
+    flex: 1;
+    padding: 6px 10px;
+    border-radius: 7px;
+    text-align: center;
+    font-size: 13.5px;
+    color: var(--ferry-muted);
+    cursor: pointer;
+}
+.ferry-gen-source label.active {
+    background: rgb(var(--v-theme-surface));
+    color: rgb(var(--v-theme-primary));
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+.ferry-gen-source label:focus-within:has(:focus-visible) {
+    outline: 2px solid rgb(var(--v-theme-primary));
+}
+.ferry-gen-source input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
 }
 .ferry-gen-pw {
     position: relative;

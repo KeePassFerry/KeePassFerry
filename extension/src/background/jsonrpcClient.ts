@@ -348,7 +348,7 @@ export class jsonrpcClient {
         return responses?.[0]?.resultWrapper?.result === true;
     }
 
-    // Namen der eigenen Generator-Profile von KeePass; null ohne Verbindung oder bei einem älteren Plugin
+    // Namen der Generator-Profile von KeePass; null ohne Verbindung oder bei einem älteren Plugin
     async getGeneratorProfiles(): Promise<string[]> {
         const sessionManager = this.pluginClient.getPrimarySessionManager();
         if (!sessionManager || !(sessionManager.features() ?? []).includes(GENERATOR_PROFILES_FEATURE)) return null;
@@ -357,7 +357,7 @@ export class jsonrpcClient {
         return Array.isArray(names) ? names.filter(n => typeof n === "string") : null;
     }
 
-    // Passwort nach einem eigenen Profil von KeePass; null, wenn keines entsteht
+    // Passwort nach einem Profil von KeePass; null, wenn keines entsteht
     async generateFromProfile(name: string): Promise<string> {
         const sessionManager = this.pluginClient.getPrimarySessionManager();
         if (!sessionManager) return null;
@@ -366,7 +366,7 @@ export class jsonrpcClient {
     }
 
     // Passwortgenerator in KeePass öffnen (KeePass kommt nach vorne)
-    // false, wenn KeePass die eigenen Profile deaktiviert hat
+    // false, wenn KeePass die Profile deaktiviert hat
     async generatorProfilesEnabled(): Promise<boolean> {
         const sessionManager = this.pluginClient.getPrimarySessionManager();
         if (!sessionManager) return null;

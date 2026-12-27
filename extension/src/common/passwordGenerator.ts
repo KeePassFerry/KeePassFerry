@@ -2,7 +2,7 @@ import { cryptoRandom } from "./passwordRules";
 
 /*
 passwordGenerator.ts: Die Profile "Empfohlen", "Manuell" und "Wörter" des Passwortgenerators. Alle gehören zur Erweiterung.
-Dazu kommen die eigenen Generator-Profile von KeePass: nur Namen und fertige Passwörter, bearbeitet werden sie in KeePass. Aus jeder gewählten Zeichenart kommt mindestens ein
+Dazu kommen die Generator-Profile von KeePass: nur Namen und fertige Passwörter, bearbeitet werden sie in KeePass. Aus jeder gewählten Zeichenart kommt mindestens ein
 Zeichen vor.
 */
 
@@ -36,13 +36,17 @@ export interface WordsProfile {
     digit: boolean;
 }
 
-export type ChosenProfile = "recommended" | "manual" | "words" | KeePassProfile;
-// Eigenes Profil von KeePass: "keepass:" und der Name
+export type OwnProfile = "recommended" | "manual" | "words";
+export type ChosenProfile = OwnProfile | KeePassProfile;
+// Profil von KeePass: "keepass:" und der Name
 export type KeePassProfile = `keepass:${string}`;
 
 export interface GeneratorSettings {
     // Zuletzt gewähltes Profil
     profile: ChosenProfile;
+    // Zuletzt gewählt je Seite des Umschalters; leer: noch keins von KeePass
+    own: OwnProfile;
+    keepass: KeePassProfile | "";
     manual: ManualProfile;
     words: WordsProfile;
 }
@@ -158,8 +162,14 @@ export function validSettings(stored: any): GeneratorSettings {
         capitalize: w?.capitalize !== false,
         digit: w?.digit !== false
     };
+    const isOwn = (p: any) => ["recommended", "manual", "words"].includes(p);
+    const isKeePass = (p: any) => keepassProfileName(p) !== null;
+    const profile: ChosenProfile = isOwn(stored?.profile) || isKeePass(stored?.profile) ? stored.profile : "recommended";
     return {
-        profile: ["manual", "words"].includes(stored?.profile) || keepassProfileName(stored?.profile) !== null ? stored.profile : "recommended",
+        profile,
+        // Speicherstand einer früheren Version: nur "profile"
+        own: isOwn(profile) ? profile as OwnProfile : isOwn(stored?.own) ? stored.own : "recommended",
+        keepass: isKeePass(profile) ? profile as KeePassProfile : isKeePass(stored?.keepass) ? stored.keepass : "",
         manual: poolSize(manual) ? manual : { ...MANUAL_DEFAULT },
         words
     };

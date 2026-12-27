@@ -40,7 +40,7 @@ export const HIBP_CHECK_FEATURE = "KEEPASSFERRY_HIBP_CHECK";
 export const HIBP_LEAKS_FEATURE = "KEEPASSFERRY_HIBP_LEAKS";
 // Einstellungen zu KeePass im KeePassFerry-Optionsdialog (OpenOptions), Vorwarnung von dort (GetExpiryWarnDays)
 export const OPTIONS_DIALOG_FEATURE = "KEEPASSFERRY_OPTIONS_DIALOG";
-// Eigene Profile des Passwortgenerators von KeePass, nur zum Lesen (GetGeneratorProfiles, GenerateFromProfile, OpenPasswordGenerator)
+// Profile des Passwortgenerators von KeePass, nur zum Lesen (GetGeneratorProfiles, GenerateFromProfile, OpenPasswordGenerator)
 export const GENERATOR_PROFILES_FEATURE = "KEEPASSFERRY_GENERATOR_PROFILES";
 export const DIAG_FOLDER_FEATURE = "KEEPASSFERRY_DIAG_FOLDER";
 // Ablaufdatum der Einträge (expiryTime) und neues Ablaufdatum beim Speichern (newExpiryTime)

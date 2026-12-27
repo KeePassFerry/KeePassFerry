@@ -81,7 +81,7 @@ namespace KeePassFerry
             // Signal RESTART_PENDING)
             "KEEPASSFERRY_RESTART",
 
-            // KeePassFerry: eigene Profile des Passwortgenerators von KeePass, nur zum Lesen (GetGeneratorProfiles,
+            // KeePassFerry: Profile des Passwortgenerators von KeePass, nur zum Lesen (GetGeneratorProfiles,
             // GenerateFromProfile, OpenPasswordGenerator)
             "KEEPASSFERRY_GENERATOR_PROFILES"
         };

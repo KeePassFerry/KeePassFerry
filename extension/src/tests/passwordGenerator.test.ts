@@ -115,12 +115,14 @@ describe("Wörter", () => {
 
 describe("Gespeicherte Einstellungen", () => {
     it("ohne Speicherstand: Empfohlen und alle Zeichenarten", () => {
-        expect(validSettings(undefined)).toEqual({ profile: "recommended", manual: MANUAL_DEFAULT, words: WORDS_DEFAULT });
+        expect(validSettings(undefined)).toEqual({ profile: "recommended", own: "recommended", keepass: "", manual: MANUAL_DEFAULT, words: WORDS_DEFAULT });
     });
 
     it("behält gültige Werte", () => {
         const stored = {
             profile: "words",
+            own: "words",
+            keepass: "keepass:Bank",
             manual: { length: 33, sets: ["lower", "digit"], exclude: "ab", noLookAlikes: true },
             words: { count: 7, separator: "", capitalize: false, digit: false }
         };
@@ -129,12 +131,12 @@ describe("Gespeicherte Einstellungen", () => {
 
     it("Speicherstand einer früheren Version: bleibt, Wörter mit den Vorgaben", () => {
         const stored = { profile: "manual", manual: { length: 33, sets: ["lower", "digit"], exclude: "ab", noLookAlikes: true } };
-        expect(validSettings(stored)).toEqual({ ...stored, words: WORDS_DEFAULT });
+        expect(validSettings(stored)).toEqual({ ...stored, own: "manual", keepass: "", words: WORDS_DEFAULT });
     });
 
     it("ersetzt ungültige Werte", () => {
         expect(validSettings({ profile: "x", manual: { length: 9999, sets: ["latin1"], exclude: 5 }, words: { count: 99, separator: "-----" } }))
-            .toEqual({ profile: "recommended", manual: MANUAL_DEFAULT, words: { ...WORDS_DEFAULT, count: MAX_WORDS, separator: "---" } });
+            .toEqual({ profile: "recommended", own: "recommended", keepass: "", manual: MANUAL_DEFAULT, words: { ...WORDS_DEFAULT, count: MAX_WORDS, separator: "---" } });
     });
 });
 
@@ -142,6 +144,13 @@ describe("Profile aus KeePass", () => {
     it("Name hin und zurück, auch wenn er wie ein eigenes Profil heißt", () => {
         for (const name of ["Bank", "manual", "keepass:x", "Größe: 16"]) expect(keepassProfileName(keepassProfile(name))).toBe(name);
         for (const own of ["recommended", "manual", "words", "site", "", "keepass:", null]) expect(keepassProfileName(own)).toBeNull();
+    });
+
+    it("beide Seiten des Umschalters behalten ihr Profil", () => {
+        const s = validSettings({ profile: "keepass:Bank", own: "manual", keepass: "keepass:Alt" });
+        expect([s.profile, s.own, s.keepass]).toEqual(["keepass:Bank", "manual", "keepass:Bank"]);
+        const wrong = validSettings({ profile: "words", own: "keepass:Bank", keepass: "manual" });
+        expect([wrong.own, wrong.keepass]).toEqual(["words", ""]);
     });
 
     it("die Auswahl bleibt gespeichert, Unbekanntes wird zu Empfohlen", () => {

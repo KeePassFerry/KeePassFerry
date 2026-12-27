@@ -1514,12 +1514,8 @@
     "message": "此网站的密码字段最多接受 $1 个字符。",
     "description": "KeePassFerry"
   },
-  "ferry_generator_keepass_group": {
-    "message": "来自 KeePass",
-    "description": "KeePassFerry"
-  },
   "ferry_generator_keepass_hint": {
-    "message": "此配置保存在 KeePass 中，请在 KeePass 中编辑。",
+    "message": "此配置来自 KeePass。你可以在 KeePass 中创建和修改配置。",
     "description": "KeePassFerry"
   },
   "ferry_generator_keepass_edit": {
@@ -1527,7 +1523,7 @@
     "description": "KeePassFerry"
   },
   "ferry_generator_keepass_disabled": {
-    "message": "KeePass 已禁用你的自定义配置。请在 KeePass 密码生成器中点击带盾牌图标的按钮启用。",
+    "message": "KeePass 已禁用这些配置。请在 KeePass 密码生成器中点击带盾牌图标的按钮启用。",
     "description": "KeePassFerry"
   },
   "ferry_generator_keepass_failed": {

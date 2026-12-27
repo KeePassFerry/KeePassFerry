@@ -549,19 +549,19 @@ namespace KeePassFerry
             return true;
         }
 
-        /// <summary>Namen der eigenen Profile im Passwortgenerator von KeePass (ohne die eingebauten)</summary>
+        /// <summary>Namen der Profile im Passwortgenerator von KeePass, in dessen Reihenfolge</summary>
         [JsonRpcMethod]
         public string[] GetGeneratorProfiles()
         {
             string[] names = new string[0];
             _host.MainWindow.Invoke((System.Windows.Forms.MethodInvoker)delegate
             {
-                names = GeneratorProfiles.Own().ConvertAll(p => p.Name).ToArray();
+                names = GeneratorProfiles.All().ConvertAll(p => p.Key).ToArray();
             });
             return names;
         }
 
-        /// <summary>False, wenn KeePass die eigenen Profile deaktiviert hat; sie werden dann nur angezeigt</summary>
+        /// <summary>False, wenn KeePass die Profile deaktiviert hat; sie werden dann nur angezeigt</summary>
         [JsonRpcMethod]
         public bool AreGeneratorProfilesEnabled()
         {
@@ -571,7 +571,7 @@ namespace KeePassFerry
         }
 
         /// <summary>
-        /// Passwort nach einem eigenen Profil; null, wenn es das Profil nicht gibt, KeePass die Profile deaktiviert hat oder
+        /// Passwort nach einem Profil von KeePass; null, wenn es das Profil nicht gibt, KeePass die Profile deaktiviert hat oder
         /// keines entsteht
         /// </summary>
         [JsonRpcMethod]
@@ -581,7 +581,7 @@ namespace KeePassFerry
             _host.MainWindow.Invoke((System.Windows.Forms.MethodInvoker)delegate
             {
                 if (!GeneratorProfiles.Enabled()) return;
-                password = GeneratorProfiles.Generate(GeneratorProfiles.Find(GeneratorProfiles.Own(), profileName), _host.PwGeneratorPool);
+                password = GeneratorProfiles.Generate(GeneratorProfiles.Find(GeneratorProfiles.All(), profileName), _host.PwGeneratorPool);
             });
             return password;
         }
