@@ -491,6 +491,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case "generateFromProfile":
             work = ferry.rpc.generateFromProfile(String(msg.name ?? ""));
             break;
+        case "generatorProfilesEnabled":
+            work = ferry.rpc.generatorProfilesEnabled();
+            break;
         case "openPasswordGenerator":
             work = ferry.rpc.openPasswordGenerator(String(msg.name ?? ""));
             break;

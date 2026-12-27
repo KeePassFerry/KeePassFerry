@@ -179,6 +179,8 @@ export default {
         // Eigene Profile von KeePass; leer ohne Verbindung
         keepassNames: [] as string[],
         keepassFailed: false,
+        // Von KeePass deaktiviert, bis die Profile dort freigegeben sind
+        keepassDisabled: false,
         // In KeePass zum Bearbeiten geöffnet: bei der Rückkehr neu erzeugen
         keepassEditing: false
     }),
@@ -199,6 +201,7 @@ export default {
             return keepassProfileName(this.selectedProfile) !== null;
         },
         keepassProblem: function (): string {
+            if (this.keepassDisabled) return this.$i18n("ferry_generator_keepass_disabled");
             if (this.keepassFailed) return this.$i18n("ferry_generator_keepass_failed");
             if (this.pageMaxLength && this.password.length > this.pageMaxLength) {
                 return $STRF("ferry_generator_keepass_too_long", [String(this.pageMaxLength), String(this.password.length)]);
@@ -336,12 +339,15 @@ export default {
         keepassGenerate: async function () {
             const request = ++keepassRequest;
             const password = await askBackground<string>("generateFromProfile", keepassProfileName(this.selectedProfile));
+            const disabled = !password && (await askBackground<boolean>("generatorProfilesEnabled")) === false;
             if (request !== keepassRequest || !this.isKeePass) return;
             this.password = password ?? "";
+            this.keepassDisabled = disabled;
             this.keepassFailed = !password;
         },
         regenerate: function () {
             this.keepassFailed = false;
+            this.keepassDisabled = false;
             try {
                 if (this.isSiteProfile) this.password = generatePassword(parsePasswordRules(this.siteRule.text));
                 else if (this.isManual) this.password = manualPassword(this.manual);

@@ -1526,6 +1526,10 @@
     "message": "Edit in KeePass",
     "description": "KeePassFerry"
   },
+  "ferry_generator_keepass_disabled": {
+    "message": "KeePass has disabled your own profiles. Enable them in the KeePass password generator using the button with the shield.",
+    "description": "KeePassFerry"
+  },
   "ferry_generator_keepass_failed": {
     "message": "KeePass could not generate a password with this profile. Please check the profile in KeePass.",
     "description": "KeePassFerry"

@@ -561,13 +561,26 @@ namespace KeePassFerry
             return names;
         }
 
-        /// <summary>Passwort nach einem eigenen Profil; null, wenn es das Profil nicht gibt oder keines entsteht</summary>
+        /// <summary>False, wenn KeePass die eigenen Profile deaktiviert hat; sie werden dann nur angezeigt</summary>
+        [JsonRpcMethod]
+        public bool AreGeneratorProfilesEnabled()
+        {
+            bool enabled = false;
+            _host.MainWindow.Invoke((System.Windows.Forms.MethodInvoker)delegate { enabled = GeneratorProfiles.Enabled(); });
+            return enabled;
+        }
+
+        /// <summary>
+        /// Passwort nach einem eigenen Profil; null, wenn es das Profil nicht gibt, KeePass die Profile deaktiviert hat oder
+        /// keines entsteht
+        /// </summary>
         [JsonRpcMethod]
         public string GenerateFromProfile(string profileName)
         {
             string password = null;
             _host.MainWindow.Invoke((System.Windows.Forms.MethodInvoker)delegate
             {
+                if (!GeneratorProfiles.Enabled()) return;
                 password = GeneratorProfiles.Generate(GeneratorProfiles.Find(GeneratorProfiles.Own(), profileName), _host.PwGeneratorPool);
             });
             return password;

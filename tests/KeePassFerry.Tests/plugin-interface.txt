@@ -17,6 +17,7 @@ call AddLogin -> Entry
 call AddLogin[0] Entry
 call AddLogin[1] String
 call AddLogin[2] String
+call AreGeneratorProfilesEnabled -> Boolean
 call ChangeDatabase -> Void
 call ChangeDatabase[0] String
 call ChangeDatabase[1] Boolean

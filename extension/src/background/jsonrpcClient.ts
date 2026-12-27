@@ -366,6 +366,14 @@ export class jsonrpcClient {
     }
 
     // Passwortgenerator in KeePass öffnen (KeePass kommt nach vorne)
+    // false, wenn KeePass die eigenen Profile deaktiviert hat
+    async generatorProfilesEnabled(): Promise<boolean> {
+        const sessionManager = this.pluginClient.getPrimarySessionManager();
+        if (!sessionManager) return null;
+        const responses = await this.pluginClient.request([sessionManager], "AreGeneratorProfilesEnabled", []);
+        return responses?.[0]?.resultWrapper?.result ?? null;
+    }
+
     async openPasswordGenerator(name: string): Promise<boolean> {
         const sessionManager = this.pluginClient.getPrimarySessionManager();
         if (!sessionManager) return false;

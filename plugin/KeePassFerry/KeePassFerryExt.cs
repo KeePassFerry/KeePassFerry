@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
@@ -445,11 +446,23 @@ Technical detail: " + ex.Message);
             }
             using (_generatorForm = new KeePass.Forms.PwGeneratorForm())
             {
-                _generatorForm.InitEx(GeneratorProfiles.Find(GeneratorProfiles.Own(), profileName), false, true);
-                _generatorForm.Shown += delegate { Native.EnsureForegroundWindow(_generatorForm.Handle); };
+                _generatorForm.InitEx(null, false, true);
+                _generatorForm.Shown += delegate
+                {
+                    SelectGeneratorProfile(_generatorForm, profileName);
+                    Native.EnsureForegroundWindow(_generatorForm.Handle);
+                };
                 try { _generatorForm.ShowDialog(); }
                 finally { _generatorForm = null; }
             }
+        }
+
+        // Profil in der Auswahlliste des Fensters wählen, damit es sich unter seinem Namen speichern lässt
+        private static void SelectGeneratorProfile(System.Windows.Forms.Form form, string profileName)
+        {
+            var list = form.Controls.Find("m_cmbProfiles", true).FirstOrDefault() as System.Windows.Forms.ComboBox;
+            int index = list == null || string.IsNullOrEmpty(profileName) ? -1 : list.FindStringExact(profileName);
+            if (index >= 0) list.SelectedIndex = index;
         }
 
         private string[] getStandardIconsBase64(ImageList il)

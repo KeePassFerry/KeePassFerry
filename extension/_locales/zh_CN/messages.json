@@ -1526,6 +1526,10 @@
     "message": "在 KeePass 中编辑",
     "description": "KeePassFerry"
   },
+  "ferry_generator_keepass_disabled": {
+    "message": "KeePass 已禁用你的自定义配置。请在 KeePass 密码生成器中点击带盾牌图标的按钮启用。",
+    "description": "KeePassFerry"
+  },
   "ferry_generator_keepass_failed": {
     "message": "KeePass 无法使用此配置生成密码，请在 KeePass 中检查该配置。",
     "description": "KeePassFerry"

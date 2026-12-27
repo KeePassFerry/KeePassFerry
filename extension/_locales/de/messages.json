@@ -1526,6 +1526,10 @@
         "message": "In KeePass bearbeiten",
         "description": "KeePassFerry"
     },
+    "ferry_generator_keepass_disabled": {
+        "message": "KeePass hat die eigenen Profile deaktiviert. Gib sie im Passwortgenerator von KeePass über die Schaltfläche mit dem Schild frei.",
+        "description": "KeePassFerry"
+    },
     "ferry_generator_keepass_failed": {
         "message": "KeePass konnte mit diesem Profil kein Passwort erzeugen. Prüfe das Profil in KeePass.",
         "description": "KeePassFerry"
