@@ -507,7 +507,9 @@ export class OtpFields {
             });
     }
 
-    // Nach dem Entsperren erneut nach einem OTP-Feld fragen (vorherige Anfrage lief bei gesperrter DB ins Leere)
+    // Symbol zeigt gerade "gesperrt"
+    private iconLocked = false;
+
     // Datenbank gesperrt: Zeitkreis anhalten, Symbol bleibt (Klick entsperrt und trägt den aktuellen Code ein).
     // Der Code im Feld bleibt stehen, damit eine laufende Eingabe nicht verloren geht.
     public onLocked() {
@@ -522,18 +524,24 @@ export class OtpFields {
         }
         const el = this.iconField;
         if (!el?.isConnected) return;
+        this.iconLocked = true;
         this.icons.setLabel(el, $STR("ferry_otp_icon_locked"));
         FerryFieldIcon.lockedIcon().then(image => {
-            if (this.iconField === el && this.countdownTimer === null) this.icons.setImage(el, image, FerryFieldIcon.LOCKED_ICON_WIDTH);
+            if (this.iconField === el && this.iconLocked) this.icons.setImage(el, image, FerryFieldIcon.LOCKED_ICON_WIDTH);
         });
     }
 
+    // Nach dem Entsperren erneut nach einem OTP-Feld fragen (vorherige Anfrage lief bei gesperrter DB ins Leere)
     public rescan() {
         this.requestedFor = null;
+        const clicked = this.forceNextFill && this.iconField?.isConnected ? (this.iconTarget ?? [this.iconField]) : null;
+        // Gesperrt-Symbol weg wie an den Anmeldefeldern; das normale kommt mit dem Code wieder. Ohne Code in KeePass
+        // (z. B. beim Einrichten) bleibt das Feld ohne Symbol
+        if (this.iconLocked) this.removeIcon();
         // Klick aufs Symbol bei gesperrter DB: nach dem Entsperren den Code für dieses Feld holen,
         // auch wenn dort noch ein alter Code steht (normale Suche nimmt nur leere Felder)
-        if (this.forceNextFill && this.iconField?.isConnected) {
-            this.target = this.iconTarget ?? [this.iconField];
+        if (clicked) {
+            this.target = clicked;
             Port.postMessage({ action: Action.RequestOtp, url: window.location.href, userInitiated: true } as AddonMessage);
             return;
         }
@@ -625,6 +633,13 @@ export class OtpFields {
     private iconField: HTMLInputElement = null;
     private iconTarget: HTMLInputElement[] = null;
     private icons = new FloatingFieldIcons();
+
+    private removeIcon() {
+        if (this.iconField) this.icons.remove(this.iconField);
+        this.iconField = null;
+        this.iconTarget = null;
+        this.iconLocked = false;
+    }
 
     private showIcon(target: HTMLInputElement[]) {
         if (configManager.current.ferryShowFieldIcons === false) return;
@@ -723,6 +738,7 @@ export class OtpFields {
         this.setupReported.clear();
         clearInterval(this.countdownTimer);
         this.icons.clear();
+        this.iconLocked = false;
         this.iconField = null;
         this.iconTarget = null;
         this.observer?.disconnect();
