@@ -141,6 +141,8 @@ namespace KeePassFerry
             if (EntryTransfer.WouldReplace(target, kind) && !Ask(kind == EntrySecret.Passkey
                     ? FerryText.T("This entry already contains a passkey. Do you want to replace it?")
                     : FerryText.T("This entry already contains a one-time code key. Do you want to replace it?"))) return;
+            // Während der Frage kann sich KeePass gesperrt haben
+            if (!db.IsOpen || SourceEntry(kind) != source) return;
 
             EntryTransfer.Write(source, target, db, kind);
             if (!from.Cut)
@@ -163,6 +165,7 @@ namespace KeePassFerry
             if (!Ask(kind == EntrySecret.Passkey
                     ? FerryText.T("Do you want to remove the passkey from \"{0}\"?", Title(entry))
                     : FerryText.T("Do you want to remove the one-time code key from \"{0}\"?", Title(entry)))) return;
+            if (!db.IsOpen) return;
             EntryTransfer.Remove(entry, db, kind);
             Save(db);
         }
