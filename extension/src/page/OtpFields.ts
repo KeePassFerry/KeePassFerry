@@ -426,6 +426,8 @@ export class OtpFields {
         // Nach dem Entsperren auch ein ausgefülltes Codefeld: Symbol wie an den Anmeldefeldern wieder zeigen
         const target = findOtpTarget() ?? (this.includeFilled ? findOtpTarget(true) : null);
         this.includeFilled = false;
+        // Codefeld wieder ausgeblendet (z. B. "Abbrechen"): beim nächsten Einblenden gilt es als neues Codefeld
+        if (this.requestedFor && !isVisible(this.requestedFor)) this.requestedFor = null;
         // Neues Codefeld: Einrichtung ohne Wartezeit suchen, denn die Code-Anfrage unten wartet auf das Ergebnis
         const newTarget = !!target && this.requestedFor !== target[0];
         const setupReported = timeWork("zwei-faktor einrichtung", () => this.scanSetup(newTarget));
@@ -579,7 +581,7 @@ export class OtpFields {
     private lastFilled: { code: string; endsAt: number; period: number } = null;
 
     private hasOwnCode(target: HTMLInputElement[]): boolean {
-        return !!this.lastFilled && target.map(el => el.value).join("") === this.lastFilled.code;
+        return !!this.lastFilled && target.map(el => el.value).join("").replace(/[\s-]/g, "") === this.lastFilled.code;
     }
 
     // Nichts von selbst eintragen, nur das Symbol (Klick trägt ein): derselbe Code stand hier schon, fremde Einbettung oder
@@ -589,6 +591,8 @@ export class OtpFields {
         this.iconClicked = false;
         this.renewOwnCode = false;
         this.choices = 0;
+        clearInterval(this.countdownTimer);
+        this.countdownTimer = null;
         if (this.iconField?.isConnected) {
             this.icons.setImage(this.iconField, FerryFieldIcon.FERRY_ICON_32, 16);
             this.icons.setLabel(this.iconField, $STR("ferry_otp_icon_label"));
@@ -753,23 +757,26 @@ export class OtpFields {
         clearInterval(this.countdownTimer);
         if (!(remaining > 0) || !(period > 0)) return;
         const el = this.iconField;
-        const currentValue = () => target.map(f => f.value).join("");
+        // Manche Seiten gliedern den Code ("123 456")
+        const stillThere = () => target.map(f => f.value).join("").replace(/[\s-]/g, "") === code;
         const endsAt = Date.now() + remaining * 1000;
         const tick = () => {
             if (!el?.isConnected || this.iconField !== el) {
                 clearInterval(this.countdownTimer);
                 return;
             }
+            // Feld geleert oder geändert: der Zeitkreis gehört zu keinem Code mehr, normales Symbol
+            if (!stillThere()) {
+                clearInterval(this.countdownTimer);
+                this.icons.setImage(el, FerryFieldIcon.FERRY_ICON_32, 16);
+                this.icons.setLabel(el, $STR("ferry_otp_icon_label"));
+                return;
+            }
             const left = Math.max(0, (endsAt - Date.now()) / 1000);
             if (left <= 0) {
                 clearInterval(this.countdownTimer);
-                if (currentValue() === code) {
-                    this.renewOwnCode = true;
-                    Port.postMessage({ action: Action.RequestOtp, url: window.location.href } as AddonMessage);
-                } else {
-                    this.icons.setImage(el, FerryFieldIcon.FERRY_ICON_32, 16);
-                    this.icons.setLabel(el, $STR("ferry_otp_icon_label"));
-                }
+                this.renewOwnCode = true;
+                Port.postMessage({ action: Action.RequestOtp, url: window.location.href } as AddonMessage);
                 return;
             }
             this.drawCountdown(el, left / period, left);

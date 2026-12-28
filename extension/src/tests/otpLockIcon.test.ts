@@ -11,7 +11,7 @@ const LOCK = "data:image/png;base64,TE9DSw==";
 vi.mock("../common/port", () => ({ Port: { postMessage: (m: any) => posted.push(m) } }));
 vi.mock("../common/ConfigManager", () => ({ configManager: { current: {} } }));
 vi.mock("../page/ferryDiagPage", () => ({ pageDiag: () => undefined }));
-vi.mock("../page/visibility", () => ({ isVisible: () => true, isOffPage: () => false }));
+vi.mock("../page/visibility", () => ({ isVisible: (el: HTMLElement) => !el.closest("[hidden]"), isOffPage: () => false }));
 
 import { OtpFields } from "../page/OtpFields";
 import { FerryFieldIcon } from "../page/ferryFieldIcon";
@@ -195,6 +195,41 @@ describe("Schloss am Codefeld", () => {
         expect(requests()).toHaveLength(2);
         otp.fill("222222", 30, 30);
         expect(field.value).toBe("222222");
+    });
+
+    it("Feld geleert: Zeitkreis verschwindet, normales Symbol, nichts von selbst", async () => {
+        otp.scanSoon();
+        await vi.advanceTimersByTimeAsync(400);
+        otp.fill("111111", 20, 30);
+        field.value = "111 111";
+        await vi.advanceTimersByTimeAsync(1100);
+        expect(icon().button.getAttribute("aria-label")).toBe("ferry_otp_icon_remaining");
+        field.value = "";
+        await vi.advanceTimersByTimeAsync(1100);
+        expect(icon().button.getAttribute("aria-label")).toBe("ferry_otp_icon_label");
+        await vi.advanceTimersByTimeAsync(30000);
+        expect(requests()).toHaveLength(1);
+        expect(field.value).toBe("");
+    });
+
+    it("abgebrochen und wieder aufgeklappt: gilt als neues Codefeld", async () => {
+        otp.scanSoon();
+        await vi.advanceTimersByTimeAsync(400);
+        otp.fill("111111", 20, 30);
+        const form = document.querySelector("form");
+        form.hidden = true;
+        field.value = "";
+        otp.scanSoon();
+        await vi.advanceTimersByTimeAsync(400);
+        form.hidden = false;
+        otp.scanSoon();
+        await vi.advanceTimersByTimeAsync(400);
+        expect(requests()).toHaveLength(2);
+        // Derselbe Code gilt noch: Hintergrund schickt nur das Symbol
+        otp.showIconOnly();
+        await vi.advanceTimersByTimeAsync(1100);
+        expect(icon().button.getAttribute("aria-label")).toBe("ferry_otp_icon_label");
+        expect(field.value).toBe("");
     });
 
     it("Schloss-Bild kommt erst nach dem Entsperren an: Symbol bleibt normal", async () => {
