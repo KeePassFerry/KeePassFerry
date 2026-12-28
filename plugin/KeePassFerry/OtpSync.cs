@@ -242,6 +242,15 @@ namespace KeePassFerry
             return sb.ToString();
         }
 
+        /// <summary>Schlüssel als otpauth-URI: aus "otp" wie gespeichert, sonst aus TimeOtp-*; null ohne lesbaren Schlüssel</summary>
+        internal static string UriOf(ProtectedStringDictionary strings)
+        {
+            string uri = strings.ReadSafe(Totp.OtpField).Trim();
+            if (FromUri(uri) != null) return uri;
+            OtpParams native = FromNative(strings);
+            return native == null ? null : BuildUri(native, strings.ReadSafe(PwDefs.TitleField), strings.ReadSafe(PwDefs.UserNameField));
+        }
+
         // ---------- Abgleich ----------
 
         // Merker am Eintrag (CustomData, wandert mit Datei, Chronik und Synchronisieren; KeePassXC, KeePassDX,

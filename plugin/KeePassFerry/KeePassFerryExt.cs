@@ -186,6 +186,11 @@ Technical detail: " + ex.Message);
 
                 _host.MainWindow.DocumentManager.ActiveDocumentSelected += OnKPDBSelected;
 
+                _otpClipboard = new OtpClipboard(_host);
+                _entryMenu = new EntryMenu(_host, _otpClipboard);
+                _otpColumn = new OtpColumn(_host, _otpClipboard);
+                _host.ColumnProviderPool.Add(_otpColumn);
+
                 GwmWindowAddedHandler = GlobalWindowManager_WindowAdded;
                 GlobalWindowManager.WindowAdded += GwmWindowAddedHandler;
             }
@@ -532,6 +537,11 @@ Technical detail: " + ex.Message);
             }
         }
 
+        // Untermenü am Eintrag und Spalte mit dem Einmalcode
+        private EntryMenu _entryMenu;
+        private OtpClipboard _otpClipboard;
+        private OtpColumn _otpColumn;
+
         public override ToolStripMenuItem GetMenuItem(PluginMenuType t)
         {
             // Provide a menu item for the main location(s)
@@ -542,6 +552,7 @@ Technical detail: " + ex.Message);
                 tsmi.Click += OnToolsOptions;
                 return tsmi;
             }
+            if (t == PluginMenuType.Entry && _entryMenu != null) return _entryMenu.Create();
 
             return null;
         }
@@ -585,6 +596,12 @@ Technical detail: " + ex.Message);
             if (_restartTimer != null) _restartTimer.Dispose();
             if (Hibp != null) Hibp.Dispose();
             FerryTempFiles.CleanUp();
+            if (_otpColumn != null)
+            {
+                _host.ColumnProviderPool.Remove(_otpColumn);
+                _otpColumn.Dispose();
+                _otpClipboard.Dispose();
+            }
             UnlockStatus.Disconnect();
             if (_RPCServer != null)
                 _RPCServer.Stop();

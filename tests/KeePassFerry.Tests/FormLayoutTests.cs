@@ -118,6 +118,11 @@ namespace KeePassFerry.Tests
                 f.Controls.OfType<TabControl>().Single().SelectedIndex = tab;
                 return f;
             };
+            var passkey = new PwEntry(true, true);
+            foreach (var field in new[] { new[] { PwDefs.TitleField, "GitHub" }, new[] { PwDefs.UserNameField, "alice@example.com" },
+                new[] { "KPEX_PASSKEY_RELYING_PARTY", "github.com" }, new[] { "KPEX_PASSKEY_USERNAME", "alice@example.com" },
+                new[] { "KPEX_PASSKEY_CREDENTIAL_ID", "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA" }, new[] { "KPEX_PASSKEY_USER_HANDLE", "c3BpZWx3aWVzZS1hbGljZS1rb250by1rZW5udW5nLW1pdC1sYWVuZ2VyZW0tdGV4dC1kZXItdW1icmljaHQ" } })
+                passkey.Strings.Set(field[0], new ProtectedString(false, field[1]));
             var list = new Dictionary<string, Func<Form>>
             {
                 { "koppeln", () => new FerryPairingForm("Microsoft Edge auf NOTEBOOK-2024", "123456", null) },
@@ -134,6 +139,8 @@ namespace KeePassFerry.Tests
                 { "optionen-allgemein", () => options(0) },
                 { "optionen-adressen", () => options(1) },
                 { "optionen-updates", () => options(2) },
+                { "passkey-details", () => new FerryPasskeyForm(passkey) },
+                { "qr-code", () => new FerryQrForm(passkey, QrCode.Encode("otpauth://totp/GitHub:alice?secret=JBSWY3DPEHPK3PXP&issuer=GitHub")) },
                 { "umbenennen", () => (Form)Activator.CreateInstance(typeof(OptionsForm).GetNestedType("RenameForm", Any), Any, null, new object[] { "Edge" }, null) },
             };
             return list;

@@ -177,6 +177,18 @@
     <Compile Include="FerryService.Passkeys.cs" />
     <Compile Include="PasskeyCrypto.cs" />
     <Compile Include="OtpSync.cs" />
+    <Compile Include="EntryTransfer.cs" />
+    <Compile Include="EntryMenu.cs" />
+    <Compile Include="OtpClipboard.cs" />
+    <Compile Include="OtpColumn.cs" />
+    <Compile Include="PasskeyAlgorithm.cs" />
+    <Compile Include="QrCode.cs" />
+    <Compile Include="Forms\FerryPasskeyForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\FerryQrForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Totp.cs" />
     <Compile Include="References.cs" />
     <Compile Include="FerryText.cs" />
