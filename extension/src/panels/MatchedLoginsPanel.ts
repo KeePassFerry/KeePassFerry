@@ -23,7 +23,9 @@ export class MatchedLoginsPanel {
         private closePanel: () => void,
         private parentFrameId: number,
         // Liste hängt an einem Feld (sonst mittig per Tastenkürzel: nichts zum Eintragen, ein Klick kopiert)
-        private hasTarget = false
+        private hasTarget = false,
+        // Liste am Codefeld: ein Klick trägt den Einmalcode dieses Eintrags ein
+        private otpChoice = false
     ) {}
 
     public createNearNode(node: HTMLElement, entries: Entry[]) {
@@ -54,8 +56,8 @@ export class MatchedLoginsPanel {
             const loginItem = document.createElement("li");
             loginItem.className = "ferry-login";
             loginItem.dataset.filename = entry.database.fileName;
-            loginItem.dataset.formIndex = entry.formIndex.toString();
-            loginItem.dataset.entryIndex = entry.entryIndex.toString();
+            loginItem.dataset.formIndex = String(entry.formIndex);
+            loginItem.dataset.entryIndex = String(entry.entryIndex);
             loginItem.dataset.uuid = entry.uuid;
             loginItem.title = $STRF("matchedLogin_tip", [
                 entry.title,
@@ -95,9 +97,11 @@ export class MatchedLoginsPanel {
                 .join("\n");
             row.append(icon, text);
             // Ein Aktionsknopf statt einer Knopfreihe: einzelne Werte in dieses Feld eintragen oder kopieren, bearbeiten
-            const more = this.quickButton(ICON_MORE, $STR("ferry_panel_more"), () => this.showActions(entry, usernameDisplayValue));
-            more.classList.add("ferry-login-more");
-            row.append(more);
+            if (!this.otpChoice) {
+                const more = this.quickButton(ICON_MORE, $STR("ferry_panel_more"), () => this.showActions(entry, usernameDisplayValue));
+                more.classList.add("ferry-login-more");
+                row.append(more);
+            }
             loginItem.appendChild(row);
 
             loginItem.addEventListener("keydown", e => this.keyboardNavHandler(e), false);
@@ -114,6 +118,15 @@ export class MatchedLoginsPanel {
             loginItem.addEventListener(
                 "ferryCommand",
                 event => {
+                    if (this.otpChoice) {
+                        this.myPort.postMessage({
+                            action: Action.FillPanelTarget,
+                            frameId: this.parentFrameId,
+                            otpPick: true,
+                            otpFor: { uuid: entry.uuid, dbFileName: entry.database.fileName }
+                        } as AddonMessage);
+                        return;
+                    }
                     this.myPort.postMessage({
                         action: Action.ManualFill,
                         selectedEntryIndex: (event.currentTarget as any).dataset.entryIndex,

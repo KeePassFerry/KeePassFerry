@@ -646,12 +646,13 @@ class Ferry {
 
     // Sucht den passenden Eintrag mit TOTP für eine Seite und liefert den aktuellen Code.
     // Ist der zuletzt im Tab ausgefüllte Eintrag bekannt (gleiche Domain, < 15 min), zählt nur dieser.
-    // Sonst nur, wenn genau ein passender Eintrag der Seite ein TOTP hat (mehrere Konten = nicht eindeutig).
+    // Sonst nur, wenn genau ein passender Eintrag der Seite ein TOTP hat. Nicht eindeutig (mehrere Konten, oder der zuletzt
+    // ausgefüllte Eintrag hat keines, andere schon): choices zur Auswahl in der Liste am Codefeld statt eines Codes.
     // insecurePage: Seite über http, Eintrag aber nur für https gespeichert (wie beim Passwort, insecurePage.ts)
     async findTotpCode(
         tabId: number,
         url: string
-    ): Promise<{ code: string; remainingSeconds: number; period: number; insecurePage: boolean }> {
+    ): Promise<{ code?: string; remainingSeconds?: number; period?: number; insecurePage?: boolean; choices?: Entry[] }> {
         const domain = FerryURL.fromString(url)?.domainOrIPAddress;
         if (!domain) return null;
 
@@ -664,6 +665,22 @@ class Ferry {
                 diag("hintergrund", "otp abfrage fehlgeschlagen", { uuid: candidate.uuid, db: candidate.dbFileName, fehler: String(e) });
                 return null;
             }
+        };
+
+        const findCandidates = async () => {
+            const found = (await this.rpc.findLogins(url, null, null, null, null, null, true)) ?? [];
+            const withTotp: { entry: Entry; result: typeof result }[] = [];
+            for (const entry of found.filter(e => e.hasOtp).slice(0, 20)) {
+                const r = await getTotp({ uuid: entry.uuid, dbFileName: entry.database.fileName });
+                if (r) withTotp.push({ entry, result: r });
+            }
+            diag("hintergrund", "otp kandidaten", {
+                domain,
+                zuletztBenutzt: null,
+                seitenTreffer: found.length,
+                mitOtp: withTotp.map(w => w.entry.uuid)
+            });
+            return withTotp;
         };
 
         let chosen: { uuid: string; dbFileName: string } = null;
@@ -683,25 +700,18 @@ class Ferry {
                 zuletztBenutzt: { uuid: last.uuid, alterSek: Math.round((Date.now() - last.at) / 1000) },
                 hatOtp: !!result
             });
-        } else {
-            const found = await this.rpc.findLogins(url, null, null, null, null, null);
-            const withTotp: { candidate: { uuid: string; dbFileName: string }; result: typeof result; urls: string[] }[] = [];
-            for (const entry of (found ?? []).slice(0, 10)) {
-                const candidate = { uuid: entry.uuid, dbFileName: entry.database.fileName };
-                const r = await getTotp(candidate);
-                if (r) withTotp.push({ candidate, result: r, urls: entry.URLs });
-                if (withTotp.length > 1) break;
+            if (!result) {
+                const others = await findCandidates();
+                return others.length > 0 ? { choices: others.map(o => o.entry) } : null;
             }
-            diag("hintergrund", "otp kandidaten", {
-                domain,
-                zuletztBenutzt: null,
-                seitenTreffer: (found ?? []).length,
-                mitOtp: withTotp.map(w => w.candidate.uuid)
-            });
+        } else {
+            const withTotp = await findCandidates();
+            if (withTotp.length > 1) return { choices: withTotp.map(w => w.entry) };
             if (withTotp.length === 1) {
-                chosen = withTotp[0].candidate;
+                const entry = withTotp[0].entry;
+                chosen = { uuid: entry.uuid, dbFileName: entry.database.fileName };
                 result = withTotp[0].result;
-                insecurePage = httpsEntryOnHttpPage(url, withTotp[0].urls);
+                insecurePage = httpsEntryOnHttpPage(url, entry.URLs);
             }
         }
         if (!result) return null;
@@ -985,6 +995,7 @@ class Ferry {
             ts.frames.forEach(frame => {
                 frame.entries = [];
                 frame.urlEntries = [];
+                frame.otpEntries = [];
             });
             ts.framePorts.forEach(port => {
                 try {

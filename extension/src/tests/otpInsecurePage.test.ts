@@ -15,7 +15,7 @@ describe("Einmalcode auf unverschlüsselten Seiten", () => {
     let port: any;
     let f: any;
     let byId: any[];
-    const entry = (...URLs: string[]) => ({ uuid: "u1", database: { fileName: "a.kdbx" }, URLs });
+    const entry = (...URLs: string[]) => ({ uuid: "u1", hasOtp: true, database: { fileName: "a.kdbx" }, URLs });
     const answer = () => port.postMessage.mock.calls.at(-1)?.[0];
 
     const setup = (pageUrl: string, entries: any[], lastDomain?: string) => {

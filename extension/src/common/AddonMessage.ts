@@ -74,6 +74,13 @@ export interface AddonMessage {
     otpPeriod?: number;
     // FillOtp ohne Code: derselbe Code wurde hier schon von selbst eingetragen, nur das Symbol am Feld zeigen
     otpIconOnly?: boolean;
+    // FillOtp ohne Code: nicht eindeutig, welcher Eintrag; Symbol mit Anzahl, nach einem Klick (open) gleich die Liste.
+    // texts und related bestimmen die Größe der Liste
+    otpChoices?: { count: number; texts: string[]; related: number; open: boolean };
+    // FillOtp: in der Liste ausgewählt, auch über einen vorhandenen Code eintragen
+    otpPicked?: boolean;
+    // FillPanelTarget: Eintrag (otpFor) in der Liste am Codefeld ausgewählt
+    otpPick?: boolean;
     preferredUuid?: string;
     previousUsernameUnknown?: boolean;
     // Liste am Feld: neue Höhe (0 = ursprüngliche) bzw. Einmalcode dieses Eintrags statt fillValue eintragen

@@ -200,6 +200,7 @@ export class FormFilling {
         this.closeMatchedLoginsPanel();
         const options = panel ? { ...PanelStubOptions.MatchedLogins, width: panel.width, height: panel.height } : PanelStubOptions.MatchedLogins;
         const stub = new PanelStub(options, null, specificFrameId);
+        if (panel?.otp) stub.extraQuery += "&otp=1";
         const frame = panel?.field ? findEmbeddingFrame(panel) : null;
         if (frame) stub.anchor = () => fieldRectInPage(frame, panel.field);
         this.matchedLoginsPanelStub = stub;
@@ -222,11 +223,14 @@ export class FormFilling {
     }
 
     // iframe: Liste von der obersten Seite zeichnen lassen, am übergebenen Feld
-    private requestPanelFromTopPage(target: Element) {
-        const size = PanelStub.matchedLoginsSize(this.matchedEntryCount(), this.matchedEntryTexts(), this.matchedRelatedCount());
+    private requestPanelFromTopPage(target: Element, otpChoices: AddonMessage["otpChoices"] = null) {
+        const size = otpChoices
+            ? PanelStub.matchedLoginsSize(otpChoices.count, otpChoices.texts, otpChoices.related)
+            : PanelStub.matchedLoginsSize(this.matchedEntryCount(), this.matchedEntryTexts(), this.matchedRelatedCount());
         const panel: EmbeddedPanel = {
             width: size.width,
             height: size.height,
+            otp: !!otpChoices,
             frameWidth: window.innerWidth,
             frameHeight: window.innerHeight
         };
@@ -237,9 +241,10 @@ export class FormFilling {
         this.myPort.postMessage({ action: Action.ShowMatchedLoginsPanel, embeddedPanel: panel } as AddonMessage);
     }
 
-    public createMatchedLoginsPanelNearNode(target: HTMLElement) {
+    // otpChoices: Liste am Codefeld, nur mit den Einträgen, die einen Einmalcode haben
+    public createMatchedLoginsPanelNearNode(target: HTMLElement, otpChoices: AddonMessage["otpChoices"] = null) {
         if (this.parentFrameId !== 0) {
-            this.requestPanelFromTopPage(target);
+            this.requestPanelFromTopPage(target, otpChoices);
             return;
         }
         this.closeMatchedLoginsPanel();
@@ -247,10 +252,11 @@ export class FormFilling {
             PanelStubOptions.MatchedLogins,
             target,
             this.parentFrameId,
-            this.matchedEntryCount(),
-            this.matchedEntryTexts(),
-            this.matchedRelatedCount()
+            otpChoices ? otpChoices.count : this.matchedEntryCount(),
+            otpChoices ? otpChoices.texts : this.matchedEntryTexts(),
+            otpChoices ? otpChoices.related : this.matchedRelatedCount()
         );
+        if (otpChoices) this.matchedLoginsPanelStub.extraQuery += "&otp=1";
         this.matchedLoginsPanelStub.onOutsideClick = () => this.closeMatchedLoginsPanel();
         FerryLog.debug("Creating panel...");
         this.matchedLoginsPanelStub.createPanel();

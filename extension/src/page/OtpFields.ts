@@ -355,7 +355,14 @@ export function setValue(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelect
 
 export class OtpFields {
     // onCodeRequested: z. B. um bei gesperrter DB auf das Entsperren zu warten; isLocked: Datenbank gesperrt
-    constructor(private onCodeRequested: () => void = () => undefined, private isLocked: () => boolean = () => false) {}
+    // isListOpen: Liste am Feld offen, dann kein Tooltip am Symbol
+    constructor(
+        private onCodeRequested: () => void = () => undefined,
+        private isLocked: () => boolean = () => false,
+        isListOpen: () => boolean = () => false
+    ) {
+        this.icons.tipsBlocked = isListOpen;
+    }
 
     private target: HTMLInputElement[] = null;
     private requestedFor: HTMLInputElement = null;
@@ -533,6 +540,7 @@ export class OtpFields {
         const el = this.iconField;
         if (!el?.isConnected) return;
         this.iconLocked = true;
+        this.choices = 0;
         this.icons.setLabel(el, $STR("ferry_otp_icon_locked"));
         FerryFieldIcon.lockedIcon().then(image => {
             if (this.iconField === el && this.iconLocked) this.icons.setImage(el, image, FerryFieldIcon.LOCKED_ICON_WIDTH);
@@ -560,6 +568,7 @@ export class OtpFields {
     // unverschlüsselte Seite. Ein abgelaufener Zeitkreis wird wieder zum normalen Symbol
     public showIconOnly() {
         this.forceNextFill = false;
+        this.choices = 0;
         if (this.iconField?.isConnected) {
             this.icons.setImage(this.iconField, FerryFieldIcon.FERRY_ICON_32, 16);
             this.icons.setLabel(this.iconField, $STR("ferry_otp_icon_label"));
@@ -572,6 +581,36 @@ export class OtpFields {
         } catch (e) {
             console.debug("KeePassFerry: OTP icon failed", e);
         }
+    }
+
+    // Anzahl der Einträge am Symbol, solange keiner ausgewählt ist
+    private choices = 0;
+
+    // Mehrere Einträge mit Einmalcode: Symbol mit Anzahl, ein Klick öffnet die Liste. Gibt das Feld mit dem Symbol zurück
+    public showChoices(count: number): HTMLInputElement {
+        clearInterval(this.countdownTimer);
+        this.countdownTimer = null;
+        this.showIconOnly();
+        const el = this.iconField;
+        if (!el?.isConnected) return null;
+        this.icons.hideTip();
+        this.icons.setLabel(el, $STR("ferry_otp_icon_choices"));
+        this.choices = count;
+        if (count > 1) {
+            FerryFieldIcon.labelledIcon(count > 9 ? "9+" : String(count)).then(({ image, width }) => {
+                if (this.iconField === el && this.choices === count) this.icons.setImage(el, image, width);
+            });
+        }
+        return el;
+    }
+
+    // In der Liste ausgewählt: in das Feld mit dem Symbol eintragen, auch wenn dort schon ein Code steht
+    public fillPicked(code: string, remaining?: number, period?: number) {
+        this.target = this.iconField?.isConnected ? (this.iconTarget ?? [this.iconField]) : findOtpTarget(true);
+        if (!this.target) return;
+        this.requestedFor = this.target[0];
+        this.forceNextFill = true;
+        this.fill(code, remaining, period);
     }
 
     // Für das Popup: hat die Seite ein Codefeld (auch schon ausgefülltes)?
@@ -609,6 +648,7 @@ export class OtpFields {
         }
         // Symbol und Zeitkreis sind Zusatz: ein Fehler dort darf das Eintragen nicht verhindern
         try {
+            if (this.choices > 0) this.showIconOnly();
             this.showIcon(target);
             if (filled) this.startCountdown(target, code, remaining, period);
         } catch (e) {
@@ -648,6 +688,7 @@ export class OtpFields {
         this.iconField = null;
         this.iconTarget = null;
         this.iconLocked = false;
+        this.choices = 0;
     }
 
     private showIcon(target: HTMLInputElement[]) {
@@ -748,6 +789,7 @@ export class OtpFields {
         clearInterval(this.countdownTimer);
         this.icons.clear();
         this.iconLocked = false;
+        this.choices = 0;
         this.iconField = null;
         this.iconTarget = null;
         this.observer?.disconnect();

@@ -61,7 +61,8 @@ let inputsObserver: MutationObserver;
 let onOtpCodeRequested: () => void = null;
 const otpFields = new OtpFields(
     () => onOtpCodeRequested?.(),
-    () => !!store?.state.connected && store.state.KeePassDatabases.length === 0
+    () => !!store?.state.connected && store.state.KeePassDatabases.length === 0,
+    () => !!formFilling?.matchedLoginsPanelStub
 );
 // Passkeys: Brücke zur Seitenwelt sofort starten, damit WebAuthn-Aufrufe der Seite früh bedient werden
 const passkeyBridge = new PasskeyBridge();
@@ -427,9 +428,13 @@ if (document.body) {
             }
 
             if (m.action == Action.FillOtp && m.otpCode) {
-                otpFields.fill(m.otpCode, m.otpRemaining, m.otpPeriod);
+                if (m.otpPicked) otpFields.fillPicked(m.otpCode, m.otpRemaining, m.otpPeriod);
+                else otpFields.fill(m.otpCode, m.otpRemaining, m.otpPeriod);
             } else if (m.action == Action.FillOtp && m.otpIconOnly) {
                 otpFields.showIconOnly();
+            } else if (m.action == Action.FillOtp && m.otpChoices) {
+                const field = otpFields.showChoices(m.otpChoices.count);
+                if (field && m.otpChoices.open) formFilling.createMatchedLoginsPanelNearNode(field, m.otpChoices);
             }
 
             // Popup: welche Felder hat dieser Frame, und einzelnes Feld füllen

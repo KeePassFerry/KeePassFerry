@@ -1123,6 +1123,14 @@
     "message": "Code valid for $1 more seconds – click to fill in a new code",
     "description": "KeePassFerry"
   },
+  "ferry_otp_icon_choices": {
+    "message": "KeePassFerry: choose an entry for the one-time code",
+    "description": "KeePassFerry"
+  },
+  "ferry_otp_choose": {
+    "message": "One-time code: choose an entry",
+    "description": "KeePassFerry"
+  },
   "ferry_otp_icon_locked": {
     "message": "KeePass is locked – click to unlock and fill in the current code",
     "description": "KeePassFerry"

@@ -1123,6 +1123,14 @@
     "message": "验证码剩余有效时间 $1 秒 – 点击以填入新的验证码",
     "description": "KeePassFerry"
   },
+  "ferry_otp_icon_choices": {
+    "message": "KeePassFerry：为一次性验证码选择条目",
+    "description": "KeePassFerry"
+  },
+  "ferry_otp_choose": {
+    "message": "一次性验证码：选择条目",
+    "description": "KeePassFerry"
+  },
   "ferry_otp_icon_locked": {
     "message": "KeePass 已锁定 – 点击以解锁并填入当前验证码",
     "description": "KeePassFerry"

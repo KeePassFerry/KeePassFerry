@@ -38,12 +38,12 @@ async function start() {
 
     switch (params["panel"]) {
         case "matchedLoginsLegacy":
-            matchedLoginsPanel = new MatchedLoginsPanel(Port.raw, closePanel, parentFrameId, params["target"] === "1");
+            matchedLoginsPanel = new MatchedLoginsPanel(Port.raw, closePanel, parentFrameId, params["target"] === "1", params["otp"] === "1");
             store = new NonReactiveStore((mutationPayload: Mutation, _excludedPort) => {
                 FerryLog.debug("New legacy panel mutation being distributed.");
                 Port.postMessage({ mutation: mutationPayload } as AddonMessage);
             });
-            document.getElementById("headerText").textContent = $STR("matched_logins_label");
+            document.getElementById("headerText").textContent = $STR(params["otp"] === "1" ? "ferry_otp_choose" : "matched_logins_label");
             Port.raw.onMessage.addListener(function (m: AddonMessage) {
                 FerryLog.debug("In iframe script, received message from background script");
 
@@ -59,7 +59,7 @@ async function start() {
 
                 const mainPanel = matchedLoginsPanel.createNearNode(
                     document.getElementById("header"),
-                    frameState.entries
+                    params["otp"] === "1" ? frameState.otpEntries : frameState.entries
                 );
 
                 // Fremd eingebettete Anmeldung: Hinweis über der Liste

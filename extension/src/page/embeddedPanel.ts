@@ -7,6 +7,8 @@ export interface EmbeddedPanel {
     height: number;
     // Rahmen des Felds und Fenstergröße des Frames; fehlt in verschachtelten iframes (Liste dann mittig)
     field?: { left: number; top: number; width: number; height: number };
+    // Liste am Codefeld (nur Einträge mit Einmalcode)
+    otp?: boolean;
     frameWidth: number;
     frameHeight: number;
 }

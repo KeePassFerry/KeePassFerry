@@ -1,6 +1,7 @@
 import { preparePasskey, finishPasskey, cancelPasskey, signalPasskey, finishSignal } from "./passkeys";
 import { diag } from "./ferryDiag";
 import { handleOtpSetupCandidate, dismissOtpSetup, isOtpSetupPending } from "./otpSetup";
+import { fillChosenOtp, offerOtpChoices } from "./otpChoice";
 import { isRepeatedAutoFill, rememberAutoFill } from "./otpRepeat";
 import { sameSite } from "../common/relatedDomains";
 import { submittedCredentials, usernameMatches } from "../common/submittedLogin";
@@ -606,7 +607,11 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
                 return;
             }
             const totp = await ferry.findTotpCode(this.sender.tab.id, frameUrl);
-            diag("hintergrund", "otp angefragt", { code: totp ? "gefunden" : "keiner", rest: totp?.remainingSeconds });
+            diag("hintergrund", "otp angefragt", { code: totp?.code ? "gefunden" : "keiner", rest: totp?.remainingSeconds });
+            if (totp?.choices) {
+                offerOtpChoices(this, totp.choices, !!msg.userInitiated);
+                return;
+            }
             if (totp) {
                 const domain = FerryURL.fromString(frameUrl)?.domainOrIPAddress;
                 // Eintrag nur für https, Seite über http: Code nur auf Klick
@@ -764,6 +769,12 @@ export async function iframeMessageHandler(this: chrome.runtime.Port, msg: Addon
     if (msg.action == Action.ResizePanel) {
         // Die Liste zu einem iframe zeichnet die oberste Seite (embeddedPanel.ts)
         ferry.tabStates.get(tabId)?.framePorts.get(0)?.postMessage(msg);
+    }
+
+    // Liste am Codefeld: Eintrag ausgewählt
+    if (msg.action == Action.FillPanelTarget && msg.otpPick) {
+        await fillChosenOtp(tabId, msg.frameId || 0, msg.otpFor);
+        return;
     }
 
     // Liste am Feld: einzelnen Wert in genau dieses Feld eintragen (Einmalcode erst jetzt aus KeePass)

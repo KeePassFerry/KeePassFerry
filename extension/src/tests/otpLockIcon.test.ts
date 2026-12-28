@@ -100,6 +100,35 @@ describe("Schloss am Codefeld", () => {
         expect(icon().img.src).toBe(LOCK);
     });
 
+    it("mehrere Einträge: Symbol mit Anzahl; Auswahl überschreibt einen vorhandenen Code, danach normales Symbol", async () => {
+        const COUNT = "data:image/png;base64,WldFSQ==";
+        vi.spyOn(FerryFieldIcon, "labelledIcon").mockResolvedValue({ image: COUNT, width: 29 });
+        expect(otp.showChoices(2)).toBe(field);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(FerryFieldIcon.labelledIcon).toHaveBeenCalledWith("2");
+        expect(icon().img.src).toBe(COUNT);
+        expect(icon().button.getAttribute("aria-label")).toBe("ferry_otp_icon_choices");
+        icon().button.click();
+        expect(requests().at(-1).userInitiated).toBe(true);
+        field.value = "111111";
+        otp.fillPicked("222222");
+        expect(field.value).toBe("222222");
+        expect(icon().img.src).not.toBe(COUNT);
+        expect(icon().button.getAttribute("aria-label")).toBe("ferry_otp_icon_label");
+    });
+
+    it("nach einem Klick auf das Schloss mehrere Einträge: Anzahl statt Schloss", async () => {
+        const COUNT = "data:image/png;base64,WldFSQ==";
+        vi.spyOn(FerryFieldIcon, "labelledIcon").mockResolvedValue({ image: COUNT, width: 29 });
+        otp.onLocked();
+        await vi.advanceTimersByTimeAsync(0);
+        icon().button.click();
+        otp.rescan();
+        otp.showChoices(2);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(icon().img.src).toBe(COUNT);
+    });
+
     it("Schloss-Bild kommt erst nach dem Entsperren an: Symbol bleibt normal", async () => {
         otp.onLocked();
         otp.rescan();

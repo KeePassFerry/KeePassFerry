@@ -246,34 +246,43 @@ export class FerryFieldIcon {
     // Schlüssel-Icon plus grüne Plakette mit der Anzahl passender Einträge daneben.
     // Gezeichnet in doppelter Auflösung (Höhe 32 px), angezeigt mit 16 px Höhe.
     private getLabelledIcon(text: string) {
-        const pillWidth = text.length > 1 ? 30 : 24;
-        const canvas = document.createElement("canvas");
-        canvas.height = 32;
-        canvas.width = 32 + 2 + pillWidth;
-        const img = document.createElement("img");
-        img.addEventListener("load", () => {
-            const context = canvas.getContext("2d");
-            context.drawImage(img, 0, 0, 32, 32);
-            const x = 34;
-            const r = 12;
-            context.beginPath();
-            context.moveTo(x + r, 4);
-            context.arcTo(x + pillWidth, 4, x + pillWidth, 28, r);
-            context.arcTo(x + pillWidth, 28, x, 28, r);
-            context.arcTo(x, 28, x, 4, r);
-            context.arcTo(x, 4, x + pillWidth, 4, r);
-            context.closePath();
-            context.fillStyle = "#16a34a";
-            context.fill();
-            context.fillStyle = "#ffffff";
-            context.font = "bold 19px Arial, sans-serif";
-            context.textAlign = "center";
-            context.textBaseline = "middle";
-            context.fillText(text, x + pillWidth / 2, 17);
-            this.iconWidth = canvas.width / 2;
-            this.afterImageLoaded(canvas.toDataURL());
+        FerryFieldIcon.labelledIcon(text).then(({ image, width }) => {
+            this.iconWidth = width;
+            this.afterImageLoaded(image);
         });
-        img.src = FerryFieldIcon.FERRY_ICON_32;
+    }
+
+    // Symbol mit grüner Plakette (Anzahl der Einträge), auch für Codefelder
+    public static labelledIcon(text: string): Promise<{ image: string; width: number }> {
+        return new Promise(resolve => {
+            const pillWidth = text.length > 1 ? 30 : 24;
+            const canvas = document.createElement("canvas");
+            canvas.height = 32;
+            canvas.width = 32 + 2 + pillWidth;
+            const img = document.createElement("img");
+            img.addEventListener("load", () => {
+                const context = canvas.getContext("2d");
+                context.drawImage(img, 0, 0, 32, 32);
+                const x = 34;
+                const r = 12;
+                context.beginPath();
+                context.moveTo(x + r, 4);
+                context.arcTo(x + pillWidth, 4, x + pillWidth, 28, r);
+                context.arcTo(x + pillWidth, 28, x, 28, r);
+                context.arcTo(x, 28, x, 4, r);
+                context.arcTo(x, 4, x + pillWidth, 4, r);
+                context.closePath();
+                context.fillStyle = "#16a34a";
+                context.fill();
+                context.fillStyle = "#ffffff";
+                context.font = "bold 19px Arial, sans-serif";
+                context.textAlign = "center";
+                context.textBaseline = "middle";
+                context.fillText(text, x + pillWidth / 2, 17);
+                resolve({ image: canvas.toDataURL(), width: canvas.width / 2 });
+            });
+            img.src = FerryFieldIcon.FERRY_ICON_32;
+        });
     }
 
     // KeePassFerry-Feld-Icon 32 px (branding/keepassferry-field.svg → branding/png/field-32.png)

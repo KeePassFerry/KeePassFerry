@@ -1123,6 +1123,14 @@
         "message": "Code noch $1 s gültig – klicken, um einen neuen Code einzutragen",
         "description": "KeePassFerry"
     },
+    "ferry_otp_icon_choices": {
+        "message": "KeePassFerry: Eintrag für den Einmalcode auswählen",
+        "description": "KeePassFerry"
+    },
+    "ferry_otp_choose": {
+        "message": "Einmalcode: Eintrag auswählen",
+        "description": "KeePassFerry"
+    },
     "ferry_otp_icon_locked": {
         "message": "KeePass ist gesperrt – klicken, um zu entsperren und den aktuellen Code einzutragen",
         "description": "KeePassFerry"
