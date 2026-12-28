@@ -71,6 +71,35 @@ describe("Schloss am Codefeld", () => {
         expect(icon().button.getAttribute("aria-label")).toBe("ferry_otp_icon_label");
     });
 
+    it("erscheint auch an einem Codefeld, das erst später auf die Seite kommt", async () => {
+        document.body.innerHTML = "";
+        let locked = true;
+        const waiting = vi.fn();
+        otp = new OtpFields(waiting, () => locked);
+        otp.scanSoon();
+        await vi.advanceTimersByTimeAsync(400);
+        document.body.innerHTML = "<form><input name=\"code\" autocomplete=\"one-time-code\"></form>";
+        field = document.querySelector("input");
+        otp.scanSoon();
+        await vi.advanceTimersByTimeAsync(400);
+        expect(icon().img.src).toBe(LOCK);
+        expect(waiting).toHaveBeenCalled();
+        locked = false;
+        otp.rescan();
+        await vi.advanceTimersByTimeAsync(400);
+        expect(icon()).toBeUndefined();
+    });
+
+    it("verschwindet, wenn KeePass beendet wird, und kommt beim nächsten Sperren wieder", async () => {
+        otp.onLocked();
+        await vi.advanceTimersByTimeAsync(0);
+        otp.removeIcon();
+        expect(icon()).toBeUndefined();
+        otp.onLocked();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(icon().img.src).toBe(LOCK);
+    });
+
     it("Schloss-Bild kommt erst nach dem Entsperren an: Symbol bleibt normal", async () => {
         otp.onLocked();
         otp.rescan();

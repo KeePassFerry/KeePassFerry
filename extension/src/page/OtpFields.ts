@@ -354,8 +354,8 @@ export function setValue(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelect
 }
 
 export class OtpFields {
-    // onCodeRequested: z. B. um bei gesperrter DB auf das Entsperren zu warten
-    constructor(private onCodeRequested: () => void = () => undefined) {}
+    // onCodeRequested: z. B. um bei gesperrter DB auf das Entsperren zu warten; isLocked: Datenbank gesperrt
+    constructor(private onCodeRequested: () => void = () => undefined, private isLocked: () => boolean = () => false) {}
 
     private target: HTMLInputElement[] = null;
     private requestedFor: HTMLInputElement = null;
@@ -425,12 +425,20 @@ export class OtpFields {
         if (this.requestedFor === target[0] && document.contains(target[0])) return;
         this.target = target;
         this.requestedFor = target[0];
+        // Gesperrt: auch ein erst später erschienenes Codefeld bekommt gleich das Gesperrt-Symbol, wie die Anmeldefelder
+        if (this.isLocked()) {
+            this.showIcon(target);
+            this.onLocked();
+        }
         // Einstellung "Einmalcodes automatisch eintragen" aus, oder der Code kommt laut Seite per SMS/E-Mail:
         // nur das Symbol zeigen, ein Klick holt den App-Code
         const channel = pageCodeChannel();
         pageDiag("codefeld herkunft", { herkunft: channel });
         if (configManager.current.ferryAutoFillOtp === false || channel === "other") {
-            setupReported.finally(() => this.showIcon(target));
+            setupReported.finally(() => {
+                this.showIcon(target);
+                this.onCodeRequested();
+            });
             return;
         }
         // Erst nach der Einrichtungsmeldung (QR-Auslesen ist asynchron) nach einem Code fragen,
@@ -634,7 +642,8 @@ export class OtpFields {
     private iconTarget: HTMLInputElement[] = null;
     private icons = new FloatingFieldIcons();
 
-    private removeIcon() {
+    // Symbol vom Codefeld nehmen, z. B. wenn KeePass beendet wurde
+    public removeIcon() {
         if (this.iconField) this.icons.remove(this.iconField);
         this.iconField = null;
         this.iconTarget = null;

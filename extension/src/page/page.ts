@@ -59,7 +59,10 @@ let store: NonReactiveStore;
 let inputsObserver: MutationObserver;
 // Wird unten gesetzt, sobald die Seite verbunden ist (Warten auf Entsperren bei gesperrter DB)
 let onOtpCodeRequested: () => void = null;
-const otpFields = new OtpFields(() => onOtpCodeRequested?.());
+const otpFields = new OtpFields(
+    () => onOtpCodeRequested?.(),
+    () => !!store?.state.connected && store.state.KeePassDatabases.length === 0
+);
 // Passkeys: Brücke zur Seitenwelt sofort starten, damit WebAuthn-Aufrufe der Seite früh bedient werden
 const passkeyBridge = new PasskeyBridge();
 passkeyBridge.start();
@@ -283,10 +286,12 @@ if (document.body) {
                 // KeePass beendet: Das Signal zum Zurücksetzen geht nur an den Vordergrund-Tab, die Verbindung erreicht jeden Tab
                 if (m.mutation.type === "updateConnected" && !m.mutation.payload) {
                     formFilling.removeFieldIconFromAllFields();
+                    otpFields.removeIcon();
                 }
                 // Gesperrt oder keine Datenbank geladen: Feldsymbole sofort dem Zustand anpassen
                 if (m.mutation.type === "updateNoDatabaseLoaded" && store.state.connected && store.state.KeePassDatabases.length === 0) {
                     formFilling.lockFieldIcons(startUnlockWaitIfLocked);
+                    otpFields.onLocked();
                 }
                 return;
             }
@@ -320,6 +325,7 @@ if (document.body) {
                 } else if (!store.state.connected) {
                     // KeePass läuft nicht: Hier gibt es nichts zu entsperren (Symbol in der Leiste zeigt "OFF")
                     formFilling.removeFieldIconFromAllFields();
+                    otpFields.removeIcon();
                 } else {
                     // Gesperrt: Symbole bleiben (Zustand "gesperrt"), Klick entsperrt per Windows Hello
                     formFilling.lockFieldIcons(startUnlockWaitIfLocked);
