@@ -423,7 +423,9 @@ export class OtpFields {
     };
 
     private scan() {
-        const target = findOtpTarget();
+        // Nach dem Entsperren auch ein ausgefülltes Codefeld: Symbol wie an den Anmeldefeldern wieder zeigen
+        const target = findOtpTarget() ?? (this.includeFilled ? findOtpTarget(true) : null);
+        this.includeFilled = false;
         // Neues Codefeld: Einrichtung ohne Wartezeit suchen, denn die Code-Anfrage unten wartet auf das Ergebnis
         const newTarget = !!target && this.requestedFor !== target[0];
         const setupReported = timeWork("zwei-faktor einrichtung", () => this.scanSetup(newTarget));
@@ -441,7 +443,9 @@ export class OtpFields {
         // nur das Symbol zeigen, ein Klick holt den App-Code
         const channel = pageCodeChannel();
         pageDiag("codefeld herkunft", { herkunft: channel });
-        if (configManager.current.ferryAutoFillOtp === false || channel === "other") {
+        // Steht noch der von KeePassFerry eingetragene Code im Feld, wird er durch den aktuellen ersetzt
+        this.renewOwnCode = this.hasOwnCode(target);
+        if (!this.renewOwnCode && (configManager.current.ferryAutoFillOtp === false || channel === "other")) {
             setupReported.finally(() => {
                 this.showIcon(target);
                 this.onCodeRequested();
@@ -550,7 +554,7 @@ export class OtpFields {
     // Nach dem Entsperren erneut nach einem OTP-Feld fragen (vorherige Anfrage lief bei gesperrter DB ins Leere)
     public rescan() {
         this.requestedFor = null;
-        const clicked = this.forceNextFill && this.iconField?.isConnected ? (this.iconTarget ?? [this.iconField]) : null;
+        const clicked = this.iconClicked && this.iconField?.isConnected ? (this.iconTarget ?? [this.iconField]) : null;
         // Gesperrt-Symbol weg wie an den Anmeldefeldern; das normale kommt mit dem Code wieder. Ohne Code in KeePass
         // (z. B. beim Einrichten) bleibt das Feld ohne Symbol
         if (this.iconLocked) this.removeIcon();
@@ -561,13 +565,29 @@ export class OtpFields {
             Port.postMessage({ action: Action.RequestOtp, url: window.location.href, userInitiated: true } as AddonMessage);
             return;
         }
+        this.includeFilled = true;
         this.scanSoon();
+    }
+
+    // Nächste Suche nimmt auch ausgefüllte Codefelder
+    private includeFilled = false;
+    // Symbol angeklickt, Code noch nicht da
+    private iconClicked = false;
+    // Der nächste Code ersetzt den eigenen, solange dieser unverändert im Feld steht
+    private renewOwnCode = false;
+    // Zuletzt eingetragener Code und wie lange er gilt
+    private lastFilled: { code: string; endsAt: number; period: number } = null;
+
+    private hasOwnCode(target: HTMLInputElement[]): boolean {
+        return !!this.lastFilled && target.map(el => el.value).join("") === this.lastFilled.code;
     }
 
     // Nichts von selbst eintragen, nur das Symbol (Klick trägt ein): derselbe Code stand hier schon, fremde Einbettung oder
     // unverschlüsselte Seite. Ein abgelaufener Zeitkreis wird wieder zum normalen Symbol
     public showIconOnly() {
         this.forceNextFill = false;
+        this.iconClicked = false;
+        this.renewOwnCode = false;
         this.choices = 0;
         if (this.iconField?.isConnected) {
             this.icons.setImage(this.iconField, FerryFieldIcon.FERRY_ICON_32, 16);
@@ -578,6 +598,10 @@ export class OtpFields {
         this.target = target;
         try {
             this.showIcon(target);
+            // Der eingetragene Code gilt noch: Zeitkreis weiterführen
+            if (this.hasOwnCode(target)) {
+                this.startCountdown(target, this.lastFilled.code, (this.lastFilled.endsAt - Date.now()) / 1000, this.lastFilled.period);
+            }
         } catch (e) {
             console.debug("KeePassFerry: OTP icon failed", e);
         }
@@ -588,9 +612,9 @@ export class OtpFields {
 
     // Mehrere Einträge mit Einmalcode: Symbol mit Anzahl, ein Klick öffnet die Liste. Gibt das Feld mit dem Symbol zurück
     public showChoices(count: number): HTMLInputElement {
+        this.showIconOnly();
         clearInterval(this.countdownTimer);
         this.countdownTimer = null;
-        this.showIconOnly();
         const el = this.iconField;
         if (!el?.isConnected) return null;
         this.icons.hideTip();
@@ -630,8 +654,11 @@ export class OtpFields {
     public fill(code: string, remaining?: number, period?: number) {
         if (!this.target || !document.contains(this.target[0])) this.target = findOtpTarget();
         const target = this.target;
-        const force = this.forceNextFill;
+        const renew = this.renewOwnCode && !!target && this.hasOwnCode(target);
+        const force = this.forceNextFill || renew;
         this.forceNextFill = false;
+        this.iconClicked = false;
+        this.renewOwnCode = false;
         pageDiag("otp eintragen", {
             feld: target ? describeInput(target[0]) : null,
             gruppe: target?.length ?? 0,
@@ -641,11 +668,13 @@ export class OtpFields {
         // Einzelziffernfelder: je Feld eine Ziffer, nur wenn die Länge passt
         if (target.length > 1 && code.length !== target.length) return;
         const filled = target.every(el => !el.value) || force;
-        if (filled) {
+        // Derselbe Code steht schon da: nicht noch einmal eintragen, nur Symbol und Zeitkreis
+        if (filled && !(renew && this.lastFilled.code === code)) {
             if (target.length === 1) setValue(target[0], code, "code");
             else target.forEach((el, i) => setValue(el, code[i], "code"));
             this.autoFilled = force ? null : { target, code };
         }
+        if (filled) this.lastFilled = { code, endsAt: Date.now() + (remaining ?? 0) * 1000, period };
         // Symbol und Zeitkreis sind Zusatz: ein Fehler dort darf das Eintragen nicht verhindern
         try {
             if (this.choices > 0) this.showIconOnly();
@@ -708,6 +737,7 @@ export class OtpFields {
             outside,
             onClick: () => {
                 this.forceNextFill = true;
+                this.iconClicked = true;
                 Port.postMessage({ action: Action.RequestOtp, url: window.location.href, userInitiated: true } as AddonMessage);
                 this.onCodeRequested();
             }
@@ -734,7 +764,7 @@ export class OtpFields {
             if (left <= 0) {
                 clearInterval(this.countdownTimer);
                 if (currentValue() === code) {
-                    this.forceNextFill = true;
+                    this.renewOwnCode = true;
                     Port.postMessage({ action: Action.RequestOtp, url: window.location.href } as AddonMessage);
                 } else {
                     this.icons.setImage(el, FerryFieldIcon.FERRY_ICON_32, 16);
@@ -785,6 +815,10 @@ export class OtpFields {
         this.target = null;
         this.requestedFor = null;
         this.autoFilled = null;
+        this.lastFilled = null;
+        this.includeFilled = false;
+        this.iconClicked = false;
+        this.renewOwnCode = false;
         this.setupReported.clear();
         clearInterval(this.countdownTimer);
         this.icons.clear();

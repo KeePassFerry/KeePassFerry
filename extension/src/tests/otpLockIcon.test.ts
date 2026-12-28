@@ -129,6 +129,74 @@ describe("Schloss am Codefeld", () => {
         expect(icon().img.src).toBe(COUNT);
     });
 
+    // Eingetragener Code, danach gesperrt und an anderer Stelle (Erweiterungssymbol, Anmeldefeld, KeePass) entsperrt
+    const unlockElsewhere = async () => {
+        otp.onLocked();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(icon().img.src).toBe(LOCK);
+        otp.rescan();
+        await vi.advanceTimersByTimeAsync(400);
+    };
+
+    it("anderswo entsperrt, eigener Code im Feld: neuer Code und normales Symbol", async () => {
+        otp.scanSoon();
+        await vi.advanceTimersByTimeAsync(400);
+        otp.fill("111111", 20, 30);
+        await unlockElsewhere();
+        expect(requests()).toHaveLength(2);
+        // Kein Klick: Schutz für unverschlüsselte und eingebettete Seiten bleibt
+        expect(requests()[1].userInitiated).toBeUndefined();
+        otp.fill("222222", 30, 30);
+        expect(field.value).toBe("222222");
+        expect(icon().button.getAttribute("aria-label")).toBe("ferry_otp_icon_remaining");
+    });
+
+    it("anderswo entsperrt, derselbe Code gilt noch: nicht erneut eingetragen, Symbol mit Zeitkreis wieder da", async () => {
+        otp.scanSoon();
+        await vi.advanceTimersByTimeAsync(400);
+        otp.fill("111111", 20, 30);
+        const input = vi.fn();
+        field.addEventListener("input", input);
+        await unlockElsewhere();
+        otp.showIconOnly();
+        expect(icon().button.getAttribute("aria-label")).toBe("ferry_otp_icon_remaining");
+        await unlockElsewhere();
+        otp.fill("111111", 18, 30);
+        expect(icon().button.getAttribute("aria-label")).toBe("ferry_otp_icon_remaining");
+        expect(input).not.toHaveBeenCalled();
+    });
+
+    it("anderswo entsperrt, selbst getippter Inhalt: bleibt stehen, Symbol wieder da", async () => {
+        otp.scanSoon();
+        await vi.advanceTimersByTimeAsync(400);
+        otp.fill("111111", 20, 30);
+        field.value = "98";
+        await unlockElsewhere();
+        otp.fill("222222", 30, 30);
+        expect(field.value).toBe("98");
+        expect(icon().button.getAttribute("aria-label")).toBe("ferry_otp_icon_label");
+    });
+
+    it("nach der Anfrage weitergetippt: neuer Code überschreibt nichts", async () => {
+        otp.scanSoon();
+        await vi.advanceTimersByTimeAsync(400);
+        otp.fill("111111", 20, 30);
+        await unlockElsewhere();
+        field.value = "3";
+        otp.fill("222222", 30, 30);
+        expect(field.value).toBe("3");
+    });
+
+    it("abgelaufener eigener Code wird weiterhin von selbst erneuert", async () => {
+        otp.scanSoon();
+        await vi.advanceTimersByTimeAsync(400);
+        otp.fill("111111", 5, 30);
+        await vi.advanceTimersByTimeAsync(6000);
+        expect(requests()).toHaveLength(2);
+        otp.fill("222222", 30, 30);
+        expect(field.value).toBe("222222");
+    });
+
     it("Schloss-Bild kommt erst nach dem Entsperren an: Symbol bleibt normal", async () => {
         otp.onLocked();
         otp.rescan();
