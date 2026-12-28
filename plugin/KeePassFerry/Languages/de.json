@@ -191,8 +191,6 @@
   "This database is read-only.": "Diese Datenbank ist schreibgeschützt.",
   "This key is too long for a QR code.": "Dieser Schlüssel ist zu lang für einen QR-Code.",
   "Passkey details": "Passkey-Details",
-  "Website:": "Website:",
-  "User name:": "Benutzername:",
   "Algorithm:": "Verfahren:",
   "Unknown": "Unbekannt",
   "Passkey ID:": "Passkey-Kennung:",

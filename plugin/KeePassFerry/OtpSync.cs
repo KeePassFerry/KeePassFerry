@@ -242,13 +242,19 @@ namespace KeePassFerry
             return sb.ToString();
         }
 
-        /// <summary>Schlüssel als otpauth-URI: aus "otp" wie gespeichert, sonst aus TimeOtp-*; null ohne lesbaren Schlüssel</summary>
-        internal static string UriOf(ProtectedStringDictionary strings)
+        /// <summary>
+        /// Schlüssel als otpauth-URI für ein anderes Gerät; null ohne lesbaren Schlüssel. Referenzen in Titel und Benutzername
+        /// sind aufgelöst, weil die Authenticator-App beide als Kontonamen zeigt.
+        /// Eine gespeicherte URI bleibt, wie sie ist, außer sie enthält selbst eine Referenz.
+        /// </summary>
+        internal static string UriForOtherDevice(PwEntry entry, PwDatabase db)
         {
-            string uri = strings.ReadSafe(Totp.OtpField).Trim();
-            if (FromUri(uri) != null) return uri;
-            OtpParams native = FromNative(strings);
-            return native == null ? null : BuildUri(native, strings.ReadSafe(PwDefs.TitleField), strings.ReadSafe(PwDefs.UserNameField));
+            string uri = entry.Strings.ReadSafe(Totp.OtpField).Trim();
+            OtpParams stored = FromUri(uri);
+            if (stored != null && Uri.UnescapeDataString(uri).IndexOf("{REF:", StringComparison.OrdinalIgnoreCase) < 0) return uri;
+            OtpParams p = stored ?? FromNative(entry.Strings);
+            return p == null ? null : BuildUri(p, References.Resolve(entry, entry.Strings.ReadSafe(PwDefs.TitleField), db),
+                References.Resolve(entry, entry.Strings.ReadSafe(PwDefs.UserNameField), db));
         }
 
         // ---------- Abgleich ----------

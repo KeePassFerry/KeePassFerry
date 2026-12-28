@@ -160,6 +160,38 @@ namespace KeePassFerry.Tests
         }
 
         [TestMethod]
+        public void QrCodeUri_ShowsResolvedReferences()
+        {
+            var db = new PwDatabase();
+            db.New(new KeePassLib.Serialization.IOConnectionInfo { Path = "qr.kdbx" }, new KeePassLib.Keys.CompositeKey());
+            Func<string, string, string, PwEntry> add = (title, user, otp) =>
+            {
+                var e = new PwEntry(true, true);
+                e.Strings.Set(PwDefs.TitleField, new ProtectedString(false, title));
+                e.Strings.Set(PwDefs.UserNameField, new ProtectedString(false, user));
+                if (otp != null) e.Strings.Set("otp", new ProtectedString(true, otp));
+                db.RootGroup.AddEntry(e, true);
+                return e;
+            };
+            PwEntry original = add("Original", "alice@example.com", null);
+            string reference = "{REF:U@I:" + original.Uuid.ToHexString() + "}";
+
+            // Nur die KeePass-Felder
+            PwEntry native = add("Kopie", reference, null);
+            native.Strings.Set("TimeOtp-Secret-Base32", new ProtectedString(true, "JBSWY3DPEHPK3PXP"));
+            StringAssert.Contains(OtpSync.UriForOtherDevice(native, db), "otpauth://totp/Kopie%3Aalice%40example.com?secret=JBSWY3DPEHPK3PXP&");
+
+            // Referenz in der gespeicherten URI: ersetzt, Schlüssel und Einstellungen bleiben
+            PwEntry stored = add("Kopie", reference, "otpauth://totp/" + System.Uri.EscapeDataString("Kopie:" + reference) + "?secret=JBSWY3DPEHPK3PXP&issuer=Kopie&period=60&digits=8&algorithm=SHA256");
+            Assert.AreEqual("otpauth://totp/Kopie%3Aalice%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=Kopie&period=60&digits=8&algorithm=SHA256", OtpSync.UriForOtherDevice(stored, db));
+
+            // Sonst unverändert; ohne Schlüssel nichts
+            const string own = "otpauth://totp/ACME:bob?secret=JBSWY3DPEHPK3PXP&issuer=ACME&image=x";
+            Assert.AreEqual(own, OtpSync.UriForOtherDevice(add("Kopie", reference, own), db));
+            Assert.IsNull(OtpSync.UriForOtherDevice(original, db));
+        }
+
+        [TestMethod]
         public void OtpColumn_GroupsDigits()
         {
             Assert.AreEqual("123 456", OtpColumn.Grouped("123456"));

@@ -191,8 +191,6 @@
   "This database is read-only.": "此数据库为只读。",
   "This key is too long for a QR code.": "此密钥过长，无法生成二维码。",
   "Passkey details": "通行密钥详细信息",
-  "Website:": "网站：",
-  "User name:": "用户名：",
   "Algorithm:": "算法：",
   "Unknown": "未知",
   "Passkey ID:": "通行密钥 ID：",

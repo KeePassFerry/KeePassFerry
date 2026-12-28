@@ -183,6 +183,7 @@
     <Compile Include="OtpColumn.cs" />
     <Compile Include="PasskeyAlgorithm.cs" />
     <Compile Include="QrCode.cs" />
+    <Compile Include="Forms\FerryDialogStyle.cs" />
     <Compile Include="Forms\FerryPasskeyForm.cs">
       <SubType>Form</SubType>
     </Compile>

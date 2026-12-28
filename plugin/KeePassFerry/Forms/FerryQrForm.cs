@@ -12,12 +12,14 @@ namespace KeePassFerry.Forms
     /// </summary>
     internal sealed class FerryQrForm : Form, IGwmWindow
     {
-        private const int Side = 20;
+        private const int Side = FerryDialogStyle.Side;
         private const int TextWidth = 340;
+        private const int FormWidth = TextWidth + 2 * Side;
         private const int Quiet = 4; // vorgeschriebener heller Rand in Modulen
         private const int OpenSeconds = 60;
 
         private readonly QrCode _qr;
+        private readonly Font _titleFont;
         private readonly Panel _picture;
         private readonly Label _countdown;
         private readonly Timer _timer = new Timer { Interval = 1000 };
@@ -28,7 +30,7 @@ namespace KeePassFerry.Forms
             get { return true; }
         }
 
-        internal FerryQrForm(PwEntry entry, QrCode qr)
+        internal FerryQrForm(PwEntry entry, PwDatabase db, QrCode qr)
         {
             _qr = qr;
             Text = FerryText.T("QR code for one-time codes");
@@ -40,35 +42,30 @@ namespace KeePassFerry.Forms
             AutoScaleMode = AutoScaleMode.None;
             Font = new Font("Segoe UI", 9.75F);
 
-            string user = entry.Strings.ReadSafe(PwDefs.UserNameField).Trim();
-            string title = entry.Strings.ReadSafe(PwDefs.TitleField).Trim();
-            int y = 18;
-            Label name = AddLabel(title.Length == 0 || title == user ? user : user.Length == 0 ? title : title + "\n" + user, ref y);
-            name.UseMnemonic = false;
+            BackColor = SystemColors.Window;
+            _titleFont = new Font("Segoe UI Semibold", 13F);
+
+            string user = DisplayText(entry, PwDefs.UserNameField, db);
+            string title = DisplayText(entry, PwDefs.TitleField, db);
+            int y = 12 + FerryDialogStyle.AddHeader(this, _titleFont, title.Length > 0 ? title : user, title.Length > 0 && user != title ? user : "", FormWidth);
             AddLabel(FerryText.T("Scan the QR code with the authenticator app on your other device."), ref y);
             _picture = new Panel { Location = new Point(Side, y), Size = new Size(TextWidth, TextWidth), BackColor = Color.White };
             _picture.Paint += DrawQrCode;
             Controls.Add(_picture);
-            y = _picture.Bottom + 12;
+            y = _picture.Bottom + 10;
             AddLabel(FerryText.T("Anyone who scans this QR code can permanently generate codes for this account."), ref y);
-            _countdown = AddLabel(CountdownText(OpenSeconds), ref y);
-            _countdown.ForeColor = SystemColors.GrayText;
-
-            string closeText = FerryText.T("Close");
-            int closeWidth = Math.Max(100, FormScaling.TextWidth(closeText, Font) + 24);
-            var close = new Button
-            {
-                Text = closeText,
-                DialogResult = DialogResult.Cancel,
-                Size = new Size(closeWidth, 32),
-                Location = new Point(Side + TextWidth - closeWidth, y + 4)
-            };
-            Controls.Add(close);
-            ClientSize = new Size(TextWidth + 2 * Side, close.Bottom + 18);
-            AcceptButton = CancelButton = close;
-            ActiveControl = close;
+            _countdown = new Label { Text = CountdownText(OpenSeconds), ForeColor = SystemColors.GrayText };
+            FerryDialogStyle.AddFooter(this, y + 4, FormWidth, _countdown);
             FormScaling.Apply(this);
             _timer.Tick += delegate { CountDown(); };
+        }
+
+        // Referenzen ({REF:…}) aufgelöst, mit dem Titel des Eintrags, aus dem der Wert stammt
+        private static string DisplayText(PwEntry entry, string field, PwDatabase db)
+        {
+            string value = (References.Resolve(entry, entry.Strings.ReadSafe(field), db) ?? "").Trim();
+            string source = FerryService.ReferenceSourceTitle(entry, field, db);
+            return source == null || value.Length == 0 ? value : FerryText.T("{0} (from \"{1}\")", value, source);
         }
 
         private Label AddLabel(string text, ref int y)
@@ -127,6 +124,7 @@ namespace KeePassFerry.Forms
         {
             if (disposing) _timer.Dispose();
             base.Dispose(disposing);
+            if (disposing) _titleFont.Dispose();
         }
     }
 }

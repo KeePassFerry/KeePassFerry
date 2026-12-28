@@ -215,14 +215,14 @@ namespace KeePassFerry
             PwDatabase db;
             PwEntry entry = Selected(out db);
             if (!EntryTransfer.Has(entry, EntrySecret.Otp) || !AppPolicy.Try(AppPolicyId.UnhidePasswords)) return;
-            QrCode qr = QrCode.Encode(OtpSync.UriOf(entry.Strings));
+            QrCode qr = QrCode.Encode(OtpSync.UriForOtherDevice(entry, db));
             if (qr == null)
             {
                 MessageBox.Show(_host.MainWindow, FerryText.T("This key is too long for a QR code."), "KeePassFerry",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
-            UIUtil.ShowDialogAndDestroy(new FerryQrForm(entry, qr));
+            UIUtil.ShowDialogAndDestroy(new FerryQrForm(entry, db, qr));
         }
     }
 }

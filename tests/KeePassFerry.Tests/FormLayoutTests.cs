@@ -123,6 +123,11 @@ namespace KeePassFerry.Tests
                 new[] { "KPEX_PASSKEY_RELYING_PARTY", "github.com" }, new[] { "KPEX_PASSKEY_USERNAME", "alice@example.com" },
                 new[] { "KPEX_PASSKEY_CREDENTIAL_ID", "q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA" }, new[] { "KPEX_PASSKEY_USER_HANDLE", "c3BpZWx3aWVzZS1hbGljZS1rb250by1rZW5udW5nLW1pdC1sYWVuZ2VyZW0tdGV4dC1kZXItdW1icmljaHQ" } })
                 passkey.Strings.Set(field[0], new ProtectedString(false, field[1]));
+            host.Database.RootGroup.AddEntry(passkey, true);
+            var reference = new PwEntry(true, true);
+            reference.Strings.Set(PwDefs.TitleField, new ProtectedString(false, "GitHub (Referenz)"));
+            reference.Strings.Set(PwDefs.UserNameField, new ProtectedString(false, "{REF:U@I:" + passkey.Uuid.ToHexString() + "}"));
+            host.Database.RootGroup.AddEntry(reference, true);
             var list = new Dictionary<string, Func<Form>>
             {
                 { "koppeln", () => new FerryPairingForm("Microsoft Edge auf NOTEBOOK-2024", "123456", null) },
@@ -140,7 +145,7 @@ namespace KeePassFerry.Tests
                 { "optionen-adressen", () => options(1) },
                 { "optionen-updates", () => options(2) },
                 { "passkey-details", () => new FerryPasskeyForm(passkey) },
-                { "qr-code", () => new FerryQrForm(passkey, QrCode.Encode("otpauth://totp/GitHub:alice?secret=JBSWY3DPEHPK3PXP&issuer=GitHub")) },
+                { "qr-code", () => new FerryQrForm(reference, host.Database, QrCode.Encode("otpauth://totp/GitHub:alice?secret=JBSWY3DPEHPK3PXP&issuer=GitHub")) },
                 { "umbenennen", () => (Form)Activator.CreateInstance(typeof(OptionsForm).GetNestedType("RenameForm", Any), Any, null, new object[] { "Edge" }, null) },
             };
             return list;
