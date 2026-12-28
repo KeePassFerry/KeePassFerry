@@ -1120,7 +1120,7 @@
     "description": "KeePassFerry"
   },
   "ferry_otp_icon_remaining": {
-    "message": "Code valid for $1 more seconds – click to fill in a new code",
+    "message": "Code valid for $1 more seconds",
     "description": "KeePassFerry"
   },
   "ferry_otp_icon_choices": {

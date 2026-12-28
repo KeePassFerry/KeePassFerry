@@ -1120,7 +1120,7 @@
     "description": "KeePassFerry"
   },
   "ferry_otp_icon_remaining": {
-    "message": "验证码剩余有效时间 $1 秒 – 点击以填入新的验证码",
+    "message": "验证码剩余有效时间 $1 秒",
     "description": "KeePassFerry"
   },
   "ferry_otp_icon_choices": {

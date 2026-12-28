@@ -1120,7 +1120,7 @@
         "description": "KeePassFerry"
     },
     "ferry_otp_icon_remaining": {
-        "message": "Code noch $1 s gültig – klicken, um einen neuen Code einzutragen",
+        "message": "Code noch $1 s gültig",
         "description": "KeePassFerry"
     },
     "ferry_otp_icon_choices": {
