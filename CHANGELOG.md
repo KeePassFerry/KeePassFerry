@@ -2,6 +2,16 @@
 
 English · [Deutsch](#deutsch)
 
+## 1.0.62 – 2026-12-31
+
+- KeePass: entries have a new menu "KeePassFerry" for passkeys and one-time codes. It copies, moves and removes them, also between two open databases and without using the clipboard. It also shows the details of a passkey, copies the current code and shows the key as a QR code for a second device.
+- KeePass: a new column "KeePassFerry OTP" shows the current one-time code in the entry list. It can be switched on under "View → Configure Columns...".
+- One-time codes: if several entries of a website have a code, you now choose the entry at the code field.
+- One-time codes: the icon at the code field now also appears on fields that are added later, and it follows locking and unlocking of KeePass. The countdown disappears once you change or delete the code.
+- Password generator: a switch above the list selects between the profiles of KeePassFerry and your own profiles in KeePass. A button opens the password generator of KeePass to edit them. This needs the plugin of this version. Thanks to @azukhatri for the report. (#88)
+- Saving: "Not now" now discards the offer completely, including the icon and the popup. Without a click, the offer stays in the popup for a while, as before. Thanks to @azukhatri for the suggestion. (#90)
+- Setup: KeePass 2.61.1 or newer is required. The setup now checks this before changing anything, and the extension only offers an update that the installed KeePass can load.
+
 ## 1.0.61 – 2026-12-26
 
 - Password generator: new profile "Words" with random words that are easy to type, for example on a TV or phone. The number of words, the separator, capital letters and a digit can be set. With German as the language the words are German, otherwise English. "Recommended" stays the default.
@@ -983,6 +993,16 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## 1.0.62 – 2026-12-31
+
+- KeePass: Einträge haben ein neues Menü „KeePassFerry“ für Passkeys und Einmalcodes. Damit lassen sie sich kopieren, verschieben und entfernen, auch zwischen zwei geöffneten Datenbanken und ohne Zwischenablage. Außerdem zeigt es die Details eines Passkeys, kopiert den aktuellen Code und zeigt den Schlüssel als QR-Code für ein zweites Gerät.
+- KeePass: Eine neue Spalte „KeePassFerry OTP“ zeigt den aktuellen Einmalcode in der Eintragsliste. Einschalten lässt sie sich unter „Ansicht → Spalten konfigurieren...“.
+- Einmalcodes: Haben mehrere Einträge einer Website einen Code, wählst du den Eintrag jetzt am Codefeld aus.
+- Einmalcodes: Das Symbol am Codefeld erscheint jetzt auch an Feldern, die erst später dazukommen, und richtet sich nach dem Sperren und Entsperren von KeePass. Der Zeitkreis verschwindet, sobald du den Code änderst oder löschst.
+- Passwortgenerator: Ein Umschalter über der Liste wechselt zwischen den Profilen von KeePassFerry und deinen eigenen Profilen in KeePass. Ein Knopf öffnet den Passwortgenerator von KeePass, um sie zu bearbeiten. Dafür ist das Plugin dieser Version nötig. Danke an @azukhatri für die Meldung. (#88)
+- Speichern: „Nicht jetzt“ verwirft das Angebot jetzt ganz, auch am Symbol und im Popup. Ohne Klick bleibt es wie bisher eine Weile im Popup. Danke an @azukhatri für den Vorschlag. (#90)
+- Setup: Benötigt wird KeePass 2.61.1 oder neuer. Das Setup prüft das jetzt, bevor es etwas ändert, und die Erweiterung bietet nur ein Update an, das das installierte KeePass laden kann.
 
 ## 1.0.61 – 2026-12-26
 

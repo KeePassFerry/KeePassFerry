@@ -2175,6 +2175,30 @@
   "ferry_news_1_0_53_3_text": {
     "message": "“推荐”会立即创建安全的密码；在“自定义”中可自行设置长度和字符。生成器不再使用 KeePass 的配置，在 KeePass 锁定时也能使用。"
   },
+  "ferry_news_1_0_62_1_title": {
+    "message": "在 KeePass 中管理通行密钥和一次性验证码"
+  },
+  "ferry_news_1_0_62_1_text": {
+    "message": "KeePass 条目菜单中现在有“KeePassFerry”：可以复制、移动或移除通行密钥和一次性验证码，并将密钥显示为二维码，供第二台设备使用。"
+  },
+  "ferry_news_1_0_62_2_title": {
+    "message": "选择一次性验证码所属的条目"
+  },
+  "ferry_news_1_0_62_2_text": {
+    "message": "如果一个网站有多个条目带有一次性验证码，你现在可以直接在验证码输入框处选择对应的条目。"
+  },
+  "ferry_news_1_0_62_3_title": {
+    "message": "密码生成器中的 KeePass 配置"
+  },
+  "ferry_news_1_0_62_3_text": {
+    "message": "现在可以在配置列表上方切换到你在 KeePass 中的自有配置。"
+  },
+  "ferry_news_1_0_62_4_title": {
+    "message": "“暂不”即完全放弃"
+  },
+  "ferry_news_1_0_62_4_text": {
+    "message": "如果你点击“暂不”拒绝保存，图标和弹出窗口中的提示现在也会一并消失。"
+  },
   "ferry_news_1_0_61_1_title": {
     "message": "由单词组成的密码"
   },

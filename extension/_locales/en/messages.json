@@ -2175,6 +2175,30 @@
   "ferry_news_1_0_53_3_text": {
     "message": "\"Recommended\" creates a secure password right away; under \"Custom\" you set length and characters yourself. The generator no longer uses profiles from KeePass and also works while KeePass is locked."
   },
+  "ferry_news_1_0_62_1_title": {
+    "message": "Manage passkeys and one-time codes in KeePass"
+  },
+  "ferry_news_1_0_62_1_text": {
+    "message": "The menu of an entry in KeePass now has “KeePassFerry”: copy, move or remove passkeys and one-time codes, and show the key as a QR code for a second device."
+  },
+  "ferry_news_1_0_62_2_title": {
+    "message": "Choose the entry for the one-time code"
+  },
+  "ferry_news_1_0_62_2_text": {
+    "message": "If several entries of a website have a one-time code, you now choose the right one directly at the code field."
+  },
+  "ferry_news_1_0_62_3_title": {
+    "message": "Your KeePass profiles in the password generator"
+  },
+  "ferry_news_1_0_62_3_text": {
+    "message": "Above the profile list, you can now switch to your own profiles from KeePass."
+  },
+  "ferry_news_1_0_62_4_title": {
+    "message": "“Not now” is final"
+  },
+  "ferry_news_1_0_62_4_text": {
+    "message": "If you decline saving with “Not now”, the offer now also disappears from the icon and the popup."
+  },
   "ferry_news_1_0_61_1_title": {
     "message": "Passwords made of words"
   },

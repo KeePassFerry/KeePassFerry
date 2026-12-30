@@ -2175,6 +2175,30 @@
     "ferry_news_1_0_53_3_text": {
         "message": "„Empfohlen“ erzeugt sofort ein sicheres Passwort, unter „Manuell“ bestimmst du Länge und Zeichen selbst. Der Generator verwendet keine Profile aus KeePass mehr und funktioniert auch, wenn KeePass gesperrt ist."
     },
+    "ferry_news_1_0_62_1_title": {
+        "message": "Passkeys und Einmalcodes in KeePass verwalten"
+    },
+    "ferry_news_1_0_62_1_text": {
+        "message": "Im Menü eines Eintrags gibt es in KeePass jetzt „KeePassFerry“: Passkeys und Einmalcodes kopieren, verschieben oder entfernen und den Schlüssel als QR-Code für ein zweites Gerät anzeigen."
+    },
+    "ferry_news_1_0_62_2_title": {
+        "message": "Eintrag für den Einmalcode wählen"
+    },
+    "ferry_news_1_0_62_2_text": {
+        "message": "Haben mehrere Einträge einer Website einen Einmalcode, wählst du den passenden jetzt direkt am Codefeld aus."
+    },
+    "ferry_news_1_0_62_3_title": {
+        "message": "Deine KeePass-Profile im Passwortgenerator"
+    },
+    "ferry_news_1_0_62_3_text": {
+        "message": "Über der Profilliste kannst du jetzt zu deinen eigenen Profilen aus KeePass wechseln."
+    },
+    "ferry_news_1_0_62_4_title": {
+        "message": "„Nicht jetzt“ gilt ganz"
+    },
+    "ferry_news_1_0_62_4_text": {
+        "message": "Lehnst du das Speichern mit „Nicht jetzt“ ab, verschwindet das Angebot jetzt auch am Symbol und im Popup."
+    },
     "ferry_news_1_0_61_1_title": {
         "message": "Passwörter aus Wörtern"
     },
