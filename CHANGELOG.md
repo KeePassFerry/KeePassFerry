@@ -2,7 +2,7 @@
 
 English · [Deutsch](#deutsch)
 
-## 1.0.62 – 2026-12-31
+## 1.0.62 – 2026-12-30
 
 - KeePass: entries have a new menu "KeePassFerry" for passkeys and one-time codes. It copies, moves and removes them, also between two open databases and without using the clipboard. It also shows the details of a passkey, copies the current code and shows the key as a QR code for a second device.
 - KeePass: a new column "KeePassFerry OTP" shows the current one-time code in the entry list. It can be switched on under "View → Configure Columns...".
@@ -994,7 +994,7 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 
 # Deutsch
 
-## 1.0.62 – 2026-12-31
+## 1.0.62 – 2026-12-30
 
 - KeePass: Einträge haben ein neues Menü „KeePassFerry“ für Passkeys und Einmalcodes. Damit lassen sie sich kopieren, verschieben und entfernen, auch zwischen zwei geöffneten Datenbanken und ohne Zwischenablage. Außerdem zeigt es die Details eines Passkeys, kopiert den aktuellen Code und zeigt den Schlüssel als QR-Code für ein zweites Gerät.
 - KeePass: Eine neue Spalte „KeePassFerry OTP“ zeigt den aktuellen Einmalcode in der Eintragsliste. Einschalten lässt sie sich unter „Ansicht → Spalten konfigurieren...“.
