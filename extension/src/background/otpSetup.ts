@@ -25,8 +25,8 @@ das KeePass-Plugin.
 */
 
 type Source = "uri" | "qr";
-// none: kein gültiger Schlüssel; stored: schon in einem Eintrag; offered: Hinweis gezeigt
-type SetupOutcome = "none" | "stored" | "offered";
+// none: kein gültiger Schlüssel; stored: schon in einem Eintrag; offered: Hinweis gezeigt; declined: "Nicht jetzt"
+type SetupOutcome = "none" | "stored" | "offered" | "declined";
 
 interface PendingOtpSetup {
     uri: string;
@@ -36,7 +36,6 @@ interface PendingOtpSetup {
     domain: string;
     source: Source;
     at: number;
-    dismissed?: boolean;
     // Seite (Dokument des Hauptframes), auf der der Schlüssel erkannt wurde: Neu laden oder eine andere Seite verwirft
     // den Fund, denn viele Websites (z. B. Amazon) erzeugen dabei einen neuen Schlüssel und der alte gilt nicht mehr
     documentId?: string;
@@ -58,11 +57,21 @@ export interface OtpSetupCandidate {
 }
 
 const pending = new Map<number, PendingOtpSetup>();
+// "Nicht jetzt" je Tab: der Schlüssel selbst ist verworfen, nur sein Fingerabdruck bleibt, damit dieselbe Seite ihn
+// nicht gleich wieder anbietet
+interface DismissedOtpSetup {
+    fingerprint: string;
+    domain: string;
+    at: number;
+    documentId?: string;
+}
+const dismissed = new Map<number, DismissedOtpSetup>();
 // Laufende Auswertung je Tab (z. B. QR-Dekodierung), damit eine gleichzeitige Code-Anfrage darauf warten kann
 const inFlight = new Map<number, Promise<void>>();
 const lastQrScan = new Map<number, number>();
 const MAX_AGE_MS = 30 * 60 * 1000;
 const SESSION_KEY = "ferryOtpPending";
+const DISMISSED_KEY = "ferryOtpDismissed";
 
 // Funde auch über einen Neustart des Hintergrunds hinweg merken (Edge/Chrome beenden ihn bei Leerlauf).
 // chrome.storage.session liegt nur im Arbeitsspeicher, ist für Inhaltsskripte gesperrt und endet mit dem Browser
@@ -73,17 +82,20 @@ function persistPending() {
         const { check, ...rest } = setup;
         data[String(tabId)] = rest;
     }
-    chrome.storage.session?.set({ [SESSION_KEY]: data }).catch(() => undefined);
+    chrome.storage.session?.set({ [SESSION_KEY]: data, [DISMISSED_KEY]: Object.fromEntries(dismissed) }).catch(() => undefined);
     // Offener Fund hebt das Symbol in der Leiste hervor (hasPendingOtpSetup)
     ferry?.configureBrowserActionIcon?.();
 }
 
 const restored: Promise<void> = (async () => {
     try {
-        const r = await chrome.storage.session?.get(SESSION_KEY);
+        const r = await chrome.storage.session?.get([SESSION_KEY, DISMISSED_KEY]);
         const data = (r?.[SESSION_KEY] ?? {}) as Record<string, PendingOtpSetup>;
         for (const [tabId, setup] of Object.entries<PendingOtpSetup>(data)) {
             if (!pending.has(Number(tabId)) && Date.now() - setup.at <= MAX_AGE_MS) pending.set(Number(tabId), setup);
+        }
+        for (const [tabId, entry] of Object.entries((r?.[DISMISSED_KEY] ?? {}) as Record<string, DismissedOtpSetup>)) {
+            if (!dismissed.has(Number(tabId)) && Date.now() - entry.at <= MAX_AGE_MS) dismissed.set(Number(tabId), entry);
         }
     } catch (e) {
         // ohne Wiederherstellung
@@ -226,7 +238,7 @@ export async function isOtpSetupPending(tabId: number, frameUrl: string): Promis
     await restored;
     await inFlight.get(tabId);
     const setup = pending.get(tabId);
-    if (!setup || setup.dismissed || Date.now() - setup.at > MAX_AGE_MS) return false;
+    if (!setup || Date.now() - setup.at > MAX_AGE_MS) return false;
     if (FerryURL.fromString(frameUrl)?.domainOrIPAddress !== setup.domain) return false;
     return !(await settleIfStored(tabId, setup));
 }
@@ -345,6 +357,12 @@ async function evaluateCandidate(
         return "stored";
     }
 
+    // Auf dieser Seite schon abgelehnt; ein anderer Schlüssel oder der Weg über das Kontextmenü wird angeboten
+    const declined = dismissed.get(tabId);
+    if (declined && !candidate.manual && declined.domain === domain && Date.now() - declined.at < MAX_AGE_MS) {
+        if (declined.fingerprint === (await secretFingerprint(uri))) return "declined";
+    }
+
     const existing = pending.get(tabId);
     if (existing && existing.domain === domain && Date.now() - existing.at < MAX_AGE_MS) {
         // Derselbe Schlüssel erneut gemeldet (die Seite sucht nach Klicks noch einmal): Karte nicht wieder zeigen,
@@ -354,6 +372,7 @@ async function evaluateCandidate(
     const documentId: string = (ferry.tabStates.get(tabId)?.framePorts?.get(0)?.sender as any)?.documentId;
     const entry: PendingOtpSetup = { uri, ...info, url: frameUrl, domain, source, at: Date.now(), unchecked: !open, documentId };
     pending.set(tabId, entry);
+    dismissed.delete(tabId);
     persistPending();
     showNotice(tabId, entry);
     return "offered";
@@ -431,6 +450,11 @@ function hideNotice(tabId: number) {
 // QR-Code erneut). Dieselbe Seite (Neustart des Hintergrunds, Port neu verbunden) -> Fund erneut anbieten
 export async function offerPendingOtpSetup(tabId: number, url: string, documentId?: string) {
     await restored;
+    const declined = dismissed.get(tabId);
+    if (declined?.documentId && documentId && declined.documentId !== documentId) {
+        dismissed.delete(tabId);
+        persistPending();
+    }
     const setup = pending.get(tabId);
     if (!setup) return;
     if (setup.documentId && documentId && setup.documentId !== documentId) {
@@ -438,22 +462,32 @@ export async function offerPendingOtpSetup(tabId: number, url: string, documentI
         forgetOtpSetup(tabId);
         return;
     }
-    if (setup.dismissed || Date.now() - setup.at > MAX_AGE_MS) return;
+    if (Date.now() - setup.at > MAX_AGE_MS) return;
     if (FerryURL.fromString(url)?.domainOrIPAddress !== setup.domain) return;
     if (await settleIfStored(tabId, setup)) return;
     showNotice(tabId, setup);
 }
 
+// Fingerabdruck nur des Secrets: QR-Code und Text derselben Seite unterscheiden sich in Aussteller und Konto
+async function secretFingerprint(uri: string): Promise<string> {
+    const secret = (new URL(uri).searchParams.get("secret") ?? "").replace(/[\s=]/g, "").toUpperCase();
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("otp-setup:" + secret));
+    return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+}
+
+// "Nicht jetzt" im Hinweis der Seite: Fund ganz verwerfen, auch Symbol und Angebot im Popup (#90)
 export async function dismissOtpSetup(tabId: number) {
     await restored;
     const setup = pending.get(tabId);
-    if (setup) {
-        setup.dismissed = true;
-        persistPending();
-    }
+    if (!setup) return;
+    const fingerprint = await secretFingerprint(setup.uri);
+    if (pending.get(tabId) !== setup) return;
+    pending.delete(tabId);
+    dismissed.set(tabId, { fingerprint, domain: setup.domain, at: Date.now(), documentId: setup.documentId });
+    persistPending();
 }
 
-// Für das Symbol in der Leiste: im Tab gefundener, noch nicht gespeicherter Schlüssel (auch nach "Später"), solange
+// Für das Symbol in der Leiste: im Tab gefundener, noch nicht gespeicherter Schlüssel, solange
 // der Tab auf derselben Domain ist, wie der Hinweis im Popup
 export function hasPendingOtpSetup(tabId: number): boolean {
     const setup = pending.get(tabId);
@@ -475,12 +509,13 @@ export function otpSetupViewing(tabId: number): boolean {
 }
 
 export function forgetOtpSetup(tabId: number) {
-    if (pending.delete(tabId)) persistPending();
+    const known = pending.delete(tabId);
+    if (dismissed.delete(tabId) || known) persistPending();
     settledAt.delete(tabId);
     lastQrScan.delete(tabId);
 }
 
-// Noch nicht gespeicherter Fund im Tab (auch nach "Später"), solange der Tab auf derselben Domain ist:
+// Noch nicht gespeicherter Fund im Tab, solange der Tab auf derselben Domain ist:
 // das normale Popup bietet dann die Auswahl erneut an (die Seite muss nichts neu erkennen)
 export async function getOtpSetupSummary(tabId: number): Promise<{ issuer: string }> {
     await restored;

@@ -36,6 +36,15 @@ export function removeSubmission(tabId: number, item: PersistentDataItem) {
     }
 }
 
+// "Nicht jetzt" im Hinweis der Seite: Zugangsdaten ganz verwerfen, auch Symbol und Angebot im Popup (#90).
+// Gerade im Popup bearbeitete Daten (Hinweis nicht über die Seite, NetworkAuth.ts) bleiben
+export function dismissSubmission(tabId: number) {
+    const item = submissionOf(tabId);
+    if (!item || item.noticeDismissed) return;
+    removeSubmission(tabId, item);
+    updatePopup(tabId);
+}
+
 // Vorhandener Eintrag in einer schreibgeschützten Datenbank (z. B. nur lesend geteilt): Aktualisieren ginge nicht
 export function updateImpossible(match: SubmittedLoginMatch): boolean {
     return (

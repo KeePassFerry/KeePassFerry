@@ -614,7 +614,7 @@ class Ferry {
         }
     }
 
-    // Schickt den Speichern-Hinweis an den obersten Frame des Tabs, falls noch nicht weggeklickt
+    // Schickt den Speichern-Hinweis an den obersten Frame des Tabs, falls dort einer gezeigt werden soll
     offerSaveNotice(tabId: number) {
         const item = this.persistentTabStates
             .get(tabId)

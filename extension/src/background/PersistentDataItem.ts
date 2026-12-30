@@ -4,7 +4,7 @@ export class PersistentDataItem {
     itemType: "submittedData";
     submittedData?: SubmittedData;
     creationDate: Date;
-    // Hinweis "Speichern?" in der Seite wurde für diese Anmeldung weggeklickt
+    // Kein Hinweis "Speichern?" in der Seite, das Popup öffnet sich gleich (NetworkAuth.ts)
     noticeDismissed?: boolean;
     // Hinweis wurde an die Seite geschickt
     noticeShown?: boolean;

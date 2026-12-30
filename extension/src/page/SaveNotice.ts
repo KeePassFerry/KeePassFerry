@@ -13,7 +13,7 @@ damit Seiten-CSS nicht durchschlägt.
 - "saved": Eintrag gerade in KeePass gespeichert (nur Bestätigung mit "Schließen", verschwindet nach wenigen Sekunden)
 - "expiring"/"expired": Passwort des ausgefüllten Eintrags läuft bald ab bzw. ist abgelaufen ("Passwort ändern" öffnet
   die Änderungsseite der Website, "Später" blendet ihn für diesen Eintrag bis morgen aus). Verdrängt keinen anderen Hinweis.
-"Nicht jetzt" blendet den Hinweis für diesen Fund aus.
+"Nicht jetzt" verwirft den Fund ganz (auch Symbol und Popup); ohne Klick bleibt er im Popup.
 */
 
 export type NoticeKind = "login" | "otp" | "update" | "saved" | "expiring" | "expired";

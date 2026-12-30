@@ -226,6 +226,29 @@ describe("bei gesperrtem KeePass abgeschickt", () => {
         expect(actions()).toEqual([Action.ShowSaveNotice]);
     });
 
+    it("\"Nicht jetzt\": ganz verworfen, auch Symbol und Popup; die nächste Anmeldung fragt wieder", async () => {
+        open(dbA);
+        await submit("neu");
+        expect(f.hasOpenSaveItem(7)).toBe(true);
+        await pageMessageHandler.call(port, { action: Action.DismissSaveNotice } as any);
+        expect(submissionOf(7)).toBeUndefined();
+        expect(f.hasOpenSaveItem(7)).toBe(false);
+        expect(f.store.updateSubmittedData).toHaveBeenLastCalledWith(null);
+        port.postMessage.mockClear();
+        f.offerSaveNotice(7);
+        expect(actions()).toEqual([]);
+        await submit("neu");
+        expect(actions()).toEqual([Action.ShowSaveNotice]);
+    });
+
+    it("\"Nicht jetzt\" verwirft keine Daten, die gleich im Popup gespeichert werden", async () => {
+        open(dbA);
+        await submit("neu");
+        submissionOf(7).noticeDismissed = true;
+        await pageMessageHandler.call(port, { action: Action.DismissSaveNotice } as any);
+        expect(submissionOf(7)).toBeDefined();
+    });
+
     it("gezeigter Hinweis und Passkey auf der Folgeseite: Angebot bleibt", async () => {
         open(dbA);
         await submit("neu");

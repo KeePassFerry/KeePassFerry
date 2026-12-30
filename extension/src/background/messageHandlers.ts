@@ -9,7 +9,7 @@ import { supersedesSubmission } from "../common/submissionSite";
 import type { PersistentDataItem } from "./PersistentDataItem";
 import type { PersistentTabState } from "./PersistentTabState";
 import type { SubmittedData } from "../common/SubmittedData";
-import { checkSubmissionBeforeSave, removeSubmission, scheduleSubmissionRecheck, updateImpossible, withUpdateTarget } from "./submissions";
+import { checkSubmissionBeforeSave, dismissSubmission, removeSubmission, scheduleSubmissionRecheck, updateImpossible, withUpdateTarget } from "./submissions";
 import { BROWSER_UPDATE_PLUGIN_VERSION, pluginVersionAtLeast } from "../common/FeatureFlags";
 import { onFieldsAvailable } from "./pageFields";
 import { checkExpiryAfterFill, openChangePasswordFromNotice, snoozeExpiryNotice } from "./expiryNotice";
@@ -367,7 +367,7 @@ function dropFailedPasswordUpdate(tabId: number) {
 }
 
 
-// Popup: noch nicht gespeicherte Zugangsdaten des Tabs ("Jetzt nicht" auf der Seite) verwerfen
+// Popup: noch nicht gespeicherte Zugangsdaten des Tabs verwerfen
 export function discardSubmission(tabId: number) {
     const item = ferry.persistentTabStates.get(tabId)?.items?.find(i => i.itemType === "submittedData");
     if (item) removeSubmission(tabId, item);
@@ -695,10 +695,7 @@ export async function pageMessageHandler(this: chrome.runtime.Port, msg: AddonMe
         dropFailedPasswordUpdate(this.sender.tab.id);
     }
     if (msg.action === Action.DismissSaveNotice) {
-        ferry.persistentTabStates
-            .get(this.sender.tab.id)
-            ?.items?.filter(item => item.itemType === "submittedData")
-            .forEach(item => (item.noticeDismissed = true));
+        dismissSubmission(this.sender.tab.id);
     }
     if (msg.action === Action.ShowMatchedLoginsPanel) {
         ferry.tabStates.get(this.sender.tab.id).framePorts.get(0).postMessage({
