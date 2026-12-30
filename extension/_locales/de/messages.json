@@ -2121,6 +2121,18 @@
         "message": "KeePass konnte nicht neu gestartet werden. Beende KeePass über „Datei → Beenden“ und öffne es wieder.",
         "description": "KeePassFerry"
     },
+    "ferry_keepass_too_old_title": {
+        "message": "KeePass aktualisieren",
+        "description": "KeePassFerry"
+    },
+    "ferry_keepass_too_old_message": {
+        "message": "Für die neue Version von KeePassFerry wird KeePass $1 oder neuer benötigt. Installiert ist KeePass $2. Bitte aktualisiere zuerst KeePass, danach wird das Update hier angeboten.",
+        "description": "KeePassFerry"
+    },
+    "ferry_welcome_keepass_version": {
+        "message": "Benötigt wird KeePass $1 oder neuer.",
+        "description": "KeePassFerry"
+    },
     "ferry_plugin_update_title": {
         "message": "Neue Version für KeePass verfügbar",
         "description": "KeePassFerry"

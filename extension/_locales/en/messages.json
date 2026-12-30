@@ -2121,6 +2121,18 @@
     "message": "KeePass could not be restarted. Close KeePass with \"File → Exit\" and open it again.",
     "description": "KeePassFerry"
   },
+  "ferry_keepass_too_old_title": {
+    "message": "Update KeePass",
+    "description": "KeePassFerry"
+  },
+  "ferry_keepass_too_old_message": {
+    "message": "The new version of KeePassFerry requires KeePass $1 or newer. KeePass $2 is installed. Please update KeePass first; the update will then be offered here.",
+    "description": "KeePassFerry"
+  },
+  "ferry_welcome_keepass_version": {
+    "message": "KeePass $1 or newer is required.",
+    "description": "KeePassFerry"
+  },
   "ferry_plugin_update_title": {
     "message": "New version for KeePass available",
     "description": "KeePassFerry"

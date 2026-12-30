@@ -6,6 +6,7 @@ ferry.ts: Ergänzungen der Einstellungsseite
 */
 import { CONFIG_PREFIX, configManager } from "../common/ConfigManager";
 import { browserName } from "../common/browserName";
+import { MIN_KEEPASS_VERSION } from "../common/FeatureFlags";
 import { offlineTexts } from "../common/hostProblem";
 
 type Status = {
@@ -21,6 +22,7 @@ type Status = {
     databases: string[];
     pluginVersion?: string;
     pluginOutdated?: boolean;
+    keePassTooOld?: string;
     restartNeeded?: boolean;
     optionsDialog?: boolean;
     diagFolder?: boolean;
@@ -179,6 +181,10 @@ async function refreshStatus() {
         tone = "off";
         t = $STR("ferry_status_unknown");
         d = "";
+    } else if (s.connected && s.keePassTooOld) {
+        tone = "warn";
+        t = $STR("ferry_keepass_too_old_title");
+        d = $STRF("ferry_keepass_too_old_message", [MIN_KEEPASS_VERSION, s.keePassTooOld]);
     } else if (s.connected && s.pluginOutdated) {
         tone = "warn";
         t = $STR("ferry_plugin_update_title");
@@ -224,7 +230,7 @@ async function refreshStatus() {
     const diagFolderRow = document.getElementById("ferryDiagFolderRow");
     if (diagFolderRow) diagFolderRow.hidden = !s?.diagFolder;
     const update = document.getElementById("ferryPluginUpdate");
-    if (update) update.hidden = !(s?.connected && s?.pluginOutdated);
+    if (update) update.hidden = !(s?.connected && s?.pluginOutdated && !s?.keePassTooOld);
     const restart = document.getElementById("ferryKeePassRestart");
     if (restart) restart.hidden = !(s?.connected && s?.restartNeeded);
     dot.className = "status-dot " + tone;

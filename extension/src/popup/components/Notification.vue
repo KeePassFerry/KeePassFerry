@@ -30,7 +30,7 @@ import { AddonMessage } from "../../common/AddonMessage";
 import { Port } from "../../common/port";
 import { tooltipDelay } from "../../common/Timings";
 import useStore from "../../store";
-import { PLUGIN_RESTART_NOTICE, PLUGIN_UPDATE_NOTICE } from "../../common/FeatureFlags";
+import { KEEPASS_TOO_OLD_NOTICE, PLUGIN_RESTART_NOTICE, PLUGIN_UPDATE_NOTICE } from "../../common/FeatureFlags";
 
 export default {
     props: {
@@ -59,7 +59,7 @@ export default {
             return this.updateWaits ? [] : this.notification.buttons ?? [];
         },
         closable: function (): boolean {
-            return this.notification?.name !== PLUGIN_UPDATE_NOTICE && this.notification?.name !== PLUGIN_RESTART_NOTICE;
+            return ![PLUGIN_UPDATE_NOTICE, PLUGIN_RESTART_NOTICE, KEEPASS_TOO_OLD_NOTICE].includes(this.notification?.name);
         }
     },
     methods: {

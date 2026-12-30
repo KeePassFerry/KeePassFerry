@@ -2,7 +2,7 @@ import { NativeSessionManager } from "./NativeSession";
 import { SessionType } from "../common/SessionType";
 import { FerryLog } from "../common/Logger";
 import type { Button } from "../common/Button";
-import { FeatureFlags, PLUGIN_RESTART_NOTICE, PLUGIN_UPDATE_NOTICE, SMART_APP_CONTROL_FEATURE, pluginNotice, pluginVersionFrom } from "../common/FeatureFlags";
+import { FeatureFlags, KEEPASS_TOO_OLD_NOTICE, MIN_KEEPASS_VERSION, PLUGIN_RESTART_NOTICE, PLUGIN_UPDATE_NOTICE, SMART_APP_CONTROL_FEATURE, pluginNotice, pluginVersionFrom } from "../common/FeatureFlags";
 import { FerryNotification } from "../common/FerryNotification";
 import { utils } from "../common/utils";
 import BackgroundStore from "~/store/BackgroundStore";
@@ -203,22 +203,32 @@ export class pluginClient {
     // Schon installierte neuere Plugin-Version, die erst nach einem Neustart von KeePass läuft
     private installedVersion = "";
 
-    public pluginNotice(): "restart" | "update" | null {
-        return pluginNotice(this.nativeSessionManager.features(), this.installedVersion);
+    // Version des laufenden KeePass, nur abgefragt, wenn ein Update des Plugins ansteht
+    public keePassVersion = "";
+
+    public pluginNotice(): "restart" | "update" | "keepass" | null {
+        return pluginNotice(this.nativeSessionManager.features(), this.installedVersion, this.keePassVersion);
     }
 
     // Nach dem Verbinden und wenn das Plugin eine neu installierte Version meldet (Signal 15). Ohne × (Notification.vue):
     // der Hinweis bleibt, bis das neue Plugin läuft
     public async refreshPluginNotice() {
         const installed = await ferry.rpc.getRestartPendingVersion().catch(() => "");
+        const updateDue = pluginNotice(this.nativeSessionManager.features(), installed) === "update";
+        const keePassVersion = updateDue ? await ferry.rpc.getKeePassVersion().catch(() => "") : "";
         if (!this.nativeSessionManager.isActive()) return;
         this.installedVersion = installed;
+        this.keePassVersion = keePassVersion;
         const notice = this.pluginNotice();
-        const name = notice === "restart" ? PLUGIN_RESTART_NOTICE : notice === "update" ? PLUGIN_UPDATE_NOTICE : null;
-        ferry.removeUserNotifications(
-            (n: FerryNotification) => n.name === name || (n.name != PLUGIN_UPDATE_NOTICE && n.name != PLUGIN_RESTART_NOTICE)
-        );
+        const names = { restart: PLUGIN_RESTART_NOTICE, update: PLUGIN_UPDATE_NOTICE, keepass: KEEPASS_TOO_OLD_NOTICE };
+        const name = notice ? names[notice] : null;
+        ferry.removeUserNotifications((n: FerryNotification) => n.name === name || !Object.values(names).includes(n.name));
         if (!name) return;
+        if (notice === "keepass") {
+            const text = $STRF("ferry_keepass_too_old_message", [MIN_KEEPASS_VERSION, keePassVersion]);
+            ferry.notifyUser(new FerryNotification(name, [], utils.newGUID(), [text], "Medium"));
+            return;
+        }
         const button: Button =
             notice === "restart"
                 ? { label: $STR("ferry_plugin_restart_button"), action: "restartKeePass" }

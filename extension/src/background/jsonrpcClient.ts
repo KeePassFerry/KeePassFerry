@@ -243,6 +243,14 @@ export class jsonrpcClient {
         return responses?.[0]?.resultWrapper?.result ?? null;
     }
 
+    // Version des laufenden KeePass (z. B. "2.61.1"), sonst ""
+    async getKeePassVersion(): Promise<string> {
+        const sessionManager = this.pluginClient.getUpdateSessionManager();
+        if (!sessionManager) return "";
+        const responses = await this.pluginClient.request([sessionManager], "GetApplicationMetadata", []);
+        return responses?.[0]?.resultWrapper?.result?.keePassVersion ?? "";
+    }
+
     // Schon installierte neuere Plugin-Version, die erst nach einem Neustart von KeePass läuft, sonst ""
     async getRestartPendingVersion(): Promise<string> {
         const sessionManager = this.pluginClient.getUpdateSessionManager();

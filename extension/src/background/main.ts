@@ -345,13 +345,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             work = ferry.rpc.pluginClient.nativeSessionManager.status().then(s => {
                 const features = ferry.rpc.pluginClient.nativeSessionManager.features();
                 // Plugin zu alt für das Protokoll: nur "Jetzt aktualisieren", keine Plugin-Einstellungen
+                const notice = s.connected ? ferry.rpc.pluginClient.pluginNotice() : null;
                 const usable = s.connected && !!ferry.rpc.pluginClient.getPrimarySessionManager();
                 return {
                     ...s,
                     databases: ferry.store.state.KeePassDatabases.map(db => db.name || db.fileName),
                     pluginVersion: s.connected ? pluginVersionFrom(features) : null,
-                    pluginOutdated: s.connected && ferry.rpc.pluginClient.pluginNotice() === "update",
-                    restartNeeded: s.connected && ferry.rpc.pluginClient.pluginNotice() === "restart",
+                    pluginOutdated: notice === "update" || notice === "keepass",
+                    // Version des laufenden KeePass, wenn sie für das Update zu alt ist
+                    keePassTooOld: notice === "keepass" ? ferry.rpc.pluginClient.keePassVersion : null,
+                    restartNeeded: notice === "restart",
                     fieldProtection: usable && (features ?? []).includes(FIELD_PROTECTION_FEATURE),
                     entryRecycle: usable && (features ?? []).includes(ENTRY_RECYCLE_FEATURE),
                     hibpCheck: usable && (features ?? []).includes(HIBP_CHECK_FEATURE),

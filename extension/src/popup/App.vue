@@ -229,7 +229,7 @@ import { submittedCredentials } from "../common/submittedLogin";
 import { databaseLabel } from "../common/databaseLabel";
 import { offlineTexts, pluginMissing } from "../common/hostProblem";
 import { WELCOME_PAGE } from "../common/pluginDownload";
-import { PLUGIN_RESTART_NOTICE, PLUGIN_UPDATE_NOTICE } from "../common/FeatureFlags";
+import { KEEPASS_TOO_OLD_NOTICE, PLUGIN_RESTART_NOTICE, PLUGIN_UPDATE_NOTICE } from "../common/FeatureFlags";
 import { FerryNotification } from "../common/FerryNotification";
 import type { Database } from "../common/model/Database";
 import { fetchFavicon, getFaviconSource } from "./favicon";
@@ -446,7 +446,7 @@ export default {
         noticeExplainsState: function (): boolean {
             if (this.connected) return false;
             const open = (name: string) => (this.notifications ?? []).some((n: FerryNotification) => n.name === name);
-            return (this.channelOpen && (open(PLUGIN_UPDATE_NOTICE) || open(PLUGIN_RESTART_NOTICE))) || (this.connectionBlocked && open("ferry-connection-message"));
+            return (this.channelOpen && (open(PLUGIN_UPDATE_NOTICE) || open(PLUGIN_RESTART_NOTICE) || open(KEEPASS_TOO_OLD_NOTICE))) || (this.connectionBlocked && open("ferry-connection-message"));
         },
         // Der Prüfcode steht schon in der Mitte des Popups
         shownNotifications: function (): FerryNotification[] {

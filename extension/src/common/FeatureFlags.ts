@@ -55,7 +55,10 @@ export const UNLOCK_STATUS_FEATURE = "KEEPASSFERRY_UNLOCK_STATUS";
 // true, wenn das Plugin mindestens diese Version meldet
 export function pluginVersionAtLeast(features: string[], min: string): boolean {
     const v = pluginVersionFrom(features);
-    if (!v) return false;
+    return !!v && versionAtLeast(v, min);
+}
+
+function versionAtLeast(v: string, min: string): boolean {
     const a = v.split(".").map(n => parseInt(n, 10) || 0);
     const b = min.split(".").map(n => parseInt(n, 10) || 0);
     for (let i = 0; i < Math.max(a.length, b.length); i++) {
@@ -90,11 +93,21 @@ export const RESTART_FEATURE = "KEEPASSFERRY_RESTART";
 // Name des Hinweises "KeePass neu starten" im Popup
 export const PLUGIN_RESTART_NOTICE = "keepassferry-plugin-restart";
 
+// Älteste KeePass-Version, die RECOMMENDED_PLUGIN_VERSION lädt: die Version, gegen die das Plugin gebaut wird. Gleich halten
+// mit KEEPASS_VERSION in .github/workflows/release.yml, MinKeePass in installer/KeePassFerry.iss und der README
+export const MIN_KEEPASS_VERSION = "2.61.1";
+
+// Name des Hinweises "Für das Update ist KeePass zu alt" im Popup
+export const KEEPASS_TOO_OLD_NOTICE = "keepassferry-keepass-too-old";
+
 // Hinweis zum Plugin. installed: schon installierte neuere Version, die erst nach einem Neustart von KeePass läuft;
-// reicht sie dieser Erweiterung nicht, ist trotzdem ein Update nötig
-export function pluginNotice(features: string[], installed: string): "restart" | "update" | null {
+// reicht sie dieser Erweiterung nicht, ist trotzdem ein Update nötig. keepass: das Update liefe mit diesem KeePass nicht
+// (keePassVersion leer = unbekannt: Update anbieten, das Setup prüft selbst)
+export function pluginNotice(features: string[], installed: string, keePassVersion = ""): "restart" | "update" | "keepass" | null {
     const enough = !!installed && pluginVersionAtLeast(["KEEPASSFERRY_VERSION_" + installed], RECOMMENDED_PLUGIN_VERSION);
-    if (pluginUpdateAvailable(features) && !enough) return "update";
+    if (pluginUpdateAvailable(features) && !enough) {
+        return keePassVersion && !versionAtLeast(keePassVersion, MIN_KEEPASS_VERSION) ? "keepass" : "update";
+    }
     return installed ? "restart" : null;
 }
 

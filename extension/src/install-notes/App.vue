@@ -32,7 +32,7 @@
                     <span class="num">1</span>
                     <div>
                         <h3>{{ $i18n("ferry_welcome_step1_title") }}</h3>
-                        <p>{{ $i18n("ferry_welcome_step1_text") }}</p>
+                        <p>{{ $i18n("ferry_welcome_step1_text") }} {{ $i18n("ferry_welcome_keepass_version", [MIN_KEEPASS_VERSION]) }}</p>
                         <p v-if="!(status?.hostRunning || status?.connected)" class="download">
                             <a class="btn btn-accent" :href="PLUGIN_SETUP_URL">
                                 {{ $i18n("ferry_welcome_download") }}
@@ -42,7 +42,7 @@
                             </a>
                         </p>
                         <!-- Plugin zu alt: Update in KeePass anstoßen (wie der Hinweis im Popup) -->
-                        <p v-else-if="pluginOutdated" class="download">
+                        <p v-else-if="pluginOutdated && !status?.keePassTooOld" class="download">
                             <button class="btn btn-accent" :disabled="updateStarted" @click="startUpdate">
                                 <span v-if="updateStarted" class="spinner" aria-hidden="true" />
                                 {{ $i18n("ferry_plugin_update_button") }}
@@ -84,6 +84,7 @@ import { computed, ref } from "vue";
 import "../styles";
 import { isFirefox } from "webext-detect";
 import { offlineTexts } from "../common/hostProblem";
+import { MIN_KEEPASS_VERSION } from "../common/FeatureFlags";
 import { PLUGIN_RELEASE_PAGE, PLUGIN_SETUP_URL } from "../common/pluginDownload";
 
 type Status = {
@@ -95,6 +96,7 @@ type Status = {
     otherChannel?: boolean;
     databases: string[];
     pluginOutdated?: boolean;
+    keePassTooOld?: string;
 };
 
 const manifest = chrome.runtime.getManifest();
@@ -141,6 +143,7 @@ const statusTitle = computed(() => {
     const s = status.value;
     if (!s) return $STR("ferry_status_unknown");
     // Plugin zu alt: Update steht an, nicht "gesperrt" (wie auf der Einstellungsseite)
+    if (s.connected && s.keePassTooOld) return $STR("ferry_keepass_too_old_title");
     if (s.connected && s.pluginOutdated) return $STR("ferry_plugin_update_title");
     if (s.connected && s.databases.length > 0) return $STR("ferry_welcome_ready");
     if (s.pairingCode) return $STR("ferry_status_pairing");
@@ -152,6 +155,7 @@ const statusTitle = computed(() => {
 const statusDetail = computed(() => {
     const s = status.value;
     if (!s) return "";
+    if (s.connected && s.keePassTooOld) return $STRF("ferry_keepass_too_old_message", [MIN_KEEPASS_VERSION, s.keePassTooOld]);
     if (s.connected && s.pluginOutdated) return $STR("ferry_plugin_update_message");
     if (s.connected && s.databases.length > 0) return $STR("ferry_welcome_ready_hint");
     if (s.pairingCode) return $STRF("ferry_status_pairing_hint", [formattedCode.value]);

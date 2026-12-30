@@ -2121,6 +2121,18 @@
     "message": "无法重新启动 KeePass。请通过“文件 → 退出”关闭 KeePass，然后重新打开。",
     "description": "KeePassFerry"
   },
+  "ferry_keepass_too_old_title": {
+    "message": "请更新 KeePass",
+    "description": "KeePassFerry"
+  },
+  "ferry_keepass_too_old_message": {
+    "message": "新版本的 KeePassFerry 需要 KeePass $1 或更高版本。当前安装的是 KeePass $2。请先更新 KeePass，之后会在此处提供更新。",
+    "description": "KeePassFerry"
+  },
+  "ferry_welcome_keepass_version": {
+    "message": "需要 KeePass $1 或更高版本。",
+    "description": "KeePassFerry"
+  },
   "ferry_plugin_update_title": {
     "message": "KeePass 插件有新版本",
     "description": "KeePassFerry"

@@ -13,6 +13,9 @@
 #ifndef SourceDir
   #define SourceDir "..\release\KeePassFerry"
 #endif
+; Älteste KeePass-Version, die das Plugin lädt: die Version, gegen die es gebaut wird. Gleich halten mit KEEPASS_VERSION in
+; .github/workflows/release.yml, MIN_KEEPASS_VERSION in extension/src/common/FeatureFlags.ts und der README
+#define MinKeePass "2.61.1"
 ; Store-Seiten der Erweiterung; leer = (noch) nicht im Store, Häkchen erscheint dann nicht
 #define EdgeStoreUrl "https://microsoftedge.microsoft.com/addons/detail/ghkhbdnhojpeibdjdlgojfdjhedapmhg"
 #define ChromeStoreUrl "https://chromewebstore.google.com/detail/fhciciajogahdkbmeliechblahlhpmga"
@@ -112,6 +115,9 @@ zh.ClickFinish=点击“完成”退出安装程序。
 de.NoKeePassExe=In diesem Ordner gibt es keine KeePass.exe. Bitte wähle den KeePass-Ordner.
 en.NoKeePassExe=There is no KeePass.exe in this folder. Please select the KeePass folder.
 zh.NoKeePassExe=此文件夹中没有 KeePass.exe。请选择 KeePass 文件夹。
+de.KeePassTooOld=Für diese Version von KeePassFerry wird KeePass %1 oder neuer benötigt. In diesem Ordner ist KeePass %2 installiert.%n%nBitte aktualisiere zuerst KeePass und starte das Setup danach erneut. Es wurde nichts verändert.
+en.KeePassTooOld=This version of KeePassFerry requires KeePass %1 or newer. KeePass %2 is installed in this folder.%n%nPlease update KeePass first and then start the setup again. Nothing has been changed.
+zh.KeePassTooOld=此版本的 KeePassFerry 需要 KeePass %1 或更高版本。此文件夹中安装的是 KeePass %2。%n%n请先更新 KeePass，然后重新启动安装程序。未做任何更改。
 de.NeedsAdmin=Für diesen Ordner braucht das Setup Administratorrechte. Starte das Setup erneut und wähle „Installation für alle Benutzer“.
 en.NeedsAdmin=Setup needs administrator rights for this folder. Start the setup again and choose "Install for all users".
 zh.NeedsAdmin=安装到此文件夹需要管理员权限。请重新启动安装程序，并选择“为所有用户安装”。
@@ -500,8 +506,24 @@ begin
   if Result then DeleteFile(Probe);
 end;
 
+// Version der KeePass.exe im Ordner, wenn sie für das Plugin zu alt ist; sonst leer (auch wenn sie nicht lesbar ist)
+function OldKeePassVersion(Dir: String): String;
+var
+  Installed, Required: Int64;
+  Major, Minor, Build, Revision: Word;
+begin
+  Result := '';
+  if not GetPackedVersion(AddBackslash(Dir) + 'KeePass.exe', Installed) or not StrToVersion('{#MinKeePass}', Required) then Exit;
+  if ComparePackedVersion(Installed, Required) >= 0 then Exit;
+  UnpackVersionComponents(Installed, Major, Minor, Build, Revision);
+  Result := Format('%d.%d', [Major, Minor]);
+  if Build > 0 then Result := Result + Format('.%d', [Build]);
+end;
+
 // Nur in einen Ordner mit KeePass.exe installieren; ohne Administratorrechte nur in einen beschreibbaren
 function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  OldVersion: String;
 begin
   Result := True;
   if CurPageID <> wpSelectDir then Exit;
@@ -513,6 +535,14 @@ begin
   else if not IsAdminInstallMode and not DirWritable(WizardDirValue) then
   begin
     MsgBox(CustomMessage('NeedsAdmin'), mbError, MB_OK);
+    Result := False;
+  end
+  else
+  begin
+    OldVersion := OldKeePassVersion(WizardDirValue);
+    if OldVersion = '' then Exit;
+    Log('KeePass zu alt: ' + OldVersion);
+    MsgBox(FmtMessage(CustomMessage('KeePassTooOld'), ['{#MinKeePass}', OldVersion]), mbError, MB_OK);
     Result := False;
   end;
 end;

@@ -53,6 +53,11 @@ function downloadSetup() {
 // das Plugin nicht selbst aktualisieren (zu alt, oder seine Versionsdatei nennt noch keine neuere), lädt der Browser das Setup.
 // Ergebnis wie StartPluginUpdate ("started", "cancelled" …), "download" für Plugins vor 1.0.8
 export async function startPluginUpdate(): Promise<string> {
+    // KeePass zu alt für das neue Plugin: kein Setup anbieten, der Hinweis nennt die nötige Version
+    if (ferry.rpc.pluginClient.pluginNotice() === "keepass") {
+        diag("hintergrund", "plugin-update", { ergebnis: "keepass zu alt" });
+        return "keepass_too_old";
+    }
     // Plugins vor 1.0.8 führen das ganze Update auf dem Kanal zum Browser aus und können ihn dabei blockieren:
     // für sie das Setup gleich im Browser laden
     if (!pluginVersionAtLeast(ferry.rpc.pluginClient.nativeSessionManager.features(), BROWSER_UPDATE_PLUGIN_VERSION)) {
