@@ -17,14 +17,9 @@ noch in Prüfung, lehnt Edge eine neue ab: im Partner Center beim Eintrag „Can
 
 ## Update-Hinweis für Plugins bis 1.0.52
 
-Ab 1.0.53 nennt die Erweiterung dem Plugin die Version, die sie braucht. Plugins bis 1.0.52 lesen `version.txt` bzw.
-`version-prerelease.txt`: Beide müssen einmal auf mindestens 1.0.53 steigen und bleiben danach dauerhaft liegen, denn auch
-Nachzügler brauchen sie. Danach entfallen `prepare-notice.ps1`, `live.mjs`, `pending.json` und die Action „Store-Freigabe“.
-Das Release, das `version-prerelease.txt` nennt, darf nie gelöscht werden (alte Plugins laden genau dieses).
-
-Nach dem Upload legt `prepare-notice.ps1` die signierten Versionsdateien in `pending.json` ab (committen und pushen). Die
-GitHub-Action „Store-Freigabe“ prüft stündlich die öffentlichen Versionsnummern der Stores. Ist die Version überall
-online, gibt sie den Hinweis einen Tag später frei. Über „Run workflow“ mit „sofort“ entfällt der Tag.
+Ab 1.0.53 nennt die Erweiterung dem Plugin die Version, die sie braucht. Nach einem Release ist nichts freizugeben.
+Plugins bis 1.0.52 lesen `version.txt` bzw. `version-prerelease.txt`. Beide nennen 1.0.56 und bleiben dauerhaft liegen.
+Das dort genannte Release darf nie gelöscht werden, alte Plugins laden genau dieses.
 
 ## Schlüssel anlegen
 

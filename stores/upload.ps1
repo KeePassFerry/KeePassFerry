@@ -2,7 +2,6 @@
 Lädt eine veröffentlichte Version in die Stores und reicht sie zur Prüfung ein.
 1. Holt die Pakete aus dem Release-Lauf des Tags (nur wenn sie noch nicht im Ordner liegen) und prüft Name, Version, kein "key".
 2. Lädt hoch: normal Edge, Chrome und Firefox (mit Quellcode); mit -Prerelease Edge und Chrome, Eintrag "KeePassFerry Prerelease".
-3. Bereitet den Update-Hinweis in KeePass vor (prepare-notice.ps1).
 Bilder und Beschreibung ändern die Schnittstellen von Edge und Chrome nicht, das geht nur auf deren Seiten.
 Aufruf: .\stores\upload.ps1 1.0.53 -DryRun                (prüft Pakete und Schlüssel, lädt nichts hoch)
         .\stores\upload.ps1 1.0.53 -Prerelease
@@ -98,5 +97,4 @@ if ($DryRun) {
     exit $code
 }
 $code = Invoke-Stores @{ action = "upload"; stores = $list }
-if (-not $code) { & (Join-Path $PSScriptRoot "prepare-notice.ps1") $Version -Prerelease:$Prerelease }
 exit $code

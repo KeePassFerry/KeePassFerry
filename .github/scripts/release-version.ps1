@@ -2,9 +2,8 @@
 Prüft die Versionen für ein Release und gibt sie als Zeilen "NAME=Wert" aus (release.yml schreibt sie nach GITHUB_ENV).
 VERSION         Version der Erweiterung (extension/package.json), zugleich Version und Tag des Releases
 PLUGIN_VERSION  Version von Plugin, Host und Setup (AssemblyInfo.cs)
-PRERELEASE      true: Entwurf als Vorab-Release
-Hat sich das Plugin nicht geändert, behält es seine Version: KeePass bietet dann kein Update an. Ein solches Release
-entsteht immer als Vorab-Release; "sign-release.ps1 vX -Promote" macht es zum normalen.
+PRERELEASE      immer true: Jedes Release entsteht als Vorab-Release; "sign-release.ps1 vX -Promote" macht es zum normalen.
+Hat sich das Plugin nicht geändert, behält es seine Version: Es wird dann kein Update angeboten.
 #>
 param([string]$Root = (Join-Path $PSScriptRoot "../.."), [string]$Tag = "")
 $ErrorActionPreference = "Stop"
@@ -17,13 +16,7 @@ try {
     if ([version]$asm -gt [version]$pkg) { throw "Plugin ($asm) ist neuer als die Erweiterung ($pkg)" }
     if ($Tag -and $Tag.TrimStart("v") -ne $pkg) { throw "Tag $Tag passt nicht zur Version $pkg" }
 
-    # Update-Prüfung von KeePass liest version.txt und version-prerelease.txt aus main. Nennt version.txt die Plugin-Version
-    # nicht, entsteht ein Vorab-Release; beide Dateien werden erst nach der Freigabe in den Stores hochgesetzt
-    $line = "^KeePassFerry:$([regex]::Escape($asm))$"
-    $stable = Select-String version.txt -Pattern $line -Quiet
-
-    $pluginUnchanged = $asm -ne $pkg
-    if ($pluginUnchanged) {
+    if ($asm -ne $pkg) {
         # Gleiche Plugin-Version nur, wenn sich seit deren Release nichts daran geändert hat
         $changed = @(git diff --name-only "v$asm" HEAD -- plugin host installer)
         if ($LASTEXITCODE) { throw "Vergleich mit v$asm nicht möglich" }
@@ -31,6 +24,6 @@ try {
     }
     "VERSION=$pkg"
     "PLUGIN_VERSION=$asm"
-    "PRERELEASE=$(if ($stable -and -not $pluginUnchanged) { 'false' } else { 'true' })"
+    "PRERELEASE=true"
 }
 finally { Pop-Location }

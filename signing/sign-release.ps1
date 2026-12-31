@@ -5,7 +5,7 @@ Signiert ein von der GitHub-Action angelegtes Release (Entwurf) und veröffentli
    KeePassFerry-Setup.exe.
 2. Signiert SHA256SUMS.txt mit dem privaten Release-Schlüssel und prüft die Signatur gegen FerryReleaseKey.cs.
 3. Lädt SHA256SUMS.txt.sig hoch und veröffentlicht den Entwurf als neuestes Release.
-   Vorabversion (version-prerelease.txt, Entwurf als Vorab-Release angelegt): bleibt Vorab-Release, nie "latest".
+   Vorabversion (Entwurf als Vorab-Release angelegt): bleibt Vorab-Release, nie "latest".
 Aufruf: .\signing\sign-release.ps1 v1.0.4
         .\signing\sign-release.ps1 v1.0.4 -DryRun   (nur prüfen)
         .\signing\sign-release.ps1 v1.0.4 -Promote  (Vorabversion zum Release machen; schon signiert, nichts neu gebaut)
@@ -35,7 +35,7 @@ if ($Promote) {
     gh release edit $Tag --repo $Repo --prerelease=false --latest --title "KeePassFerry $($Tag.TrimStart('v'))" --notes-file $notesPath
     Remove-Item $notesPath -ErrorAction SilentlyContinue
     if ($LASTEXITCODE) { throw "Freigeben fehlgeschlagen" }
-    "Vorabversion $Tag ist jetzt das neueste Release. Danach: version.txt auf die Plugin-Version (AssemblyInfo.cs), falls neuer, sign-version.ps1, Store-Paket in die normalen Einträge."
+    "Vorabversion $Tag ist jetzt das neueste Release. Danach: Store-Paket in die normalen Einträge (stores\upload.ps1)."
     return
 }
 if (-not (Test-Path $KeyPath)) { throw "Privater Schlüssel fehlt: $KeyPath" }
