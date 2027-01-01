@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.IO;
 using System.Net;
@@ -241,6 +242,11 @@ namespace KeePassFerry.Installer
 
     internal sealed class StarterForm : Form
     {
+        private const int Side = 20;
+        private readonly PictureBox _logo;
+        private readonly Label _heading;
+        private readonly Panel _stripe;
+        private readonly Panel _footer;
         private readonly Label _status;
         private readonly ProgressBar _progress;
         private readonly Button _cancel;
@@ -257,19 +263,36 @@ namespace KeePassFerry.Installer
             StartPosition = FormStartPosition.CenterScreen;
             AutoScaleMode = AutoScaleMode.Dpi;
             AutoScaleDimensions = new SizeF(96F, 96F);
-            ClientSize = new Size(440, 150);
+            ClientSize = new Size(440, 234);
             Font = SystemFonts.MessageBoxFont;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
             catch (Exception) { }
 
-            _status = new Label { Left = 20, Top = 20, AutoSize = true, Text = Starter.T("Downloading KeePassFerry…") };
-            _progress = new ProgressBar { Left = 20, Top = 66, Width = 400, Height = 18, Style = ProgressBarStyle.Marquee, MarqueeAnimationSpeed = 30 };
-            _link = new LinkLabel { Left = 20, Top = 66, AutoSize = true, Visible = false, Text = Starter.T("Download the setup from GitHub") };
+            // Aussehen wie die Fenster des Plugins (FerryDialogStyle): Kopf mit Logo, Streifen, helle Fläche, Leiste mit Knopf
+            BackColor = SystemColors.Window;
+            ForeColor = SystemColors.WindowText;
+            _logo = new PictureBox { Left = Side, Top = 18, Width = 40, Height = 40, SizeMode = PictureBoxSizeMode.Zoom };
+            Stream logo = typeof(Starter).Assembly.GetManifestResourceStream("Logo.png");
+            if (logo != null) _logo.Image = Image.FromStream(logo);
+            _heading = new Label { Left = Side + 54, Top = 18, AutoSize = true, Text = "KeePassFerry", Font = new Font(Font.FontFamily, Font.Size * 1.4F) };
+            if (!SystemInformation.HighContrast) _heading.ForeColor = Color.FromArgb(21, 73, 127);
+            _stripe = new Panel { Left = 0, Top = 72, Width = 440, Height = 3 };
+            _stripe.Paint += delegate (object sender, PaintEventArgs e)
+            {
+                using (var brush = new LinearGradientBrush(_stripe.ClientRectangle, Color.FromArgb(21, 73, 127), Color.FromArgb(34, 197, 94), 0F))
+                    e.Graphics.FillRectangle(brush, _stripe.ClientRectangle);
+            };
+
+            _status = new Label { Left = Side, Top = 93, AutoSize = true, Text = Starter.T("Downloading KeePassFerry…") };
+            _progress = new ProgressBar { Left = Side, Top = 140, Width = 400, Height = 18, Style = ProgressBarStyle.Marquee, MarqueeAnimationSpeed = 30 };
+            _link = new LinkLabel { Left = Side, Top = 140, AutoSize = true, Visible = false, Text = Starter.T("Download the setup from GitHub") };
             _link.LinkClicked += delegate { Process.Start(Starter.ReleasePage); };
-            _cancel = new Button { Left = 320, Top = 106, Width = 100, Height = 28, Text = Starter.T("Cancel") };
+            _footer = new Panel { Left = 0, Top = 178, Width = 440, Height = 56, BackColor = SystemColors.Control };
+            _cancel = new Button { Left = 320, Top = 12, Width = 100, Height = 32, UseVisualStyleBackColor = true, Text = Starter.T("Cancel") };
             _cancel.Click += delegate { _cancelled = true; Close(); };
             CancelButton = _cancel;
-            Controls.AddRange(new Control[] { _status, _progress, _link, _cancel });
+            _footer.Controls.Add(_cancel);
+            Controls.AddRange(new Control[] { _logo, _heading, _stripe, _status, _progress, _link, _footer });
         }
 
         protected override void OnLoad(EventArgs e)
@@ -282,12 +305,17 @@ namespace KeePassFerry.Installer
         private void Arrange()
         {
             int margin = _status.Left;
-            _status.MaximumSize = new Size(ClientSize.Width - 2 * margin, 0);
+            int width = ClientSize.Width;
+            _heading.Top = _logo.Top + (_logo.Height - _heading.Height) / 2;
+            _stripe.Width = _footer.Width = width;
+            _status.MaximumSize = new Size(width - 2 * margin, 0);
+            _progress.Width = width - 2 * margin;
             int below = Math.Max(_status.Bottom, _status.Top + 2 * Font.Height) + margin / 2;
             _progress.Top = _link.Top = below;
+            _footer.Top = below + _progress.Height + margin;
             _cancel.Width = Math.Max(_cancel.Width, _cancel.GetPreferredSize(Size.Empty).Width + margin / 2);
-            _cancel.Location = new Point(ClientSize.Width - margin - _cancel.Width, below + _progress.Height + margin);
-            ClientSize = new Size(ClientSize.Width, _cancel.Bottom + margin * 3 / 4);
+            _cancel.Location = new Point(width - margin - _cancel.Width, (_footer.Height - _cancel.Height) / 2);
+            ClientSize = new Size(width, _footer.Bottom);
         }
 
         protected override void OnShown(EventArgs e)
