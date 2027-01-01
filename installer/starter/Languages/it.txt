@@ -1,0 +1,13 @@
+The release files could not be downloaded. Check your internet connection. = Impossibile scaricare i file della versione. Controlla la connessione a Internet.
+The release files are not correctly signed. Please do not download the setup for now and report the problem on GitHub. = I file della versione non sono firmati correttamente. Per ora non scaricare il programma di installazione e segnala il problema su GitHub.
+The checksum list is incomplete. = L'elenco delle somme di controllo è incompleto.
+The setup could not be downloaded. Check your internet connection. = Impossibile scaricare il programma di installazione. Controlla la connessione a Internet.
+The downloaded setup does not match the signed checksum. = Il programma di installazione scaricato non corrisponde alla somma di controllo firmata.
+The saved setup was modified. = Il programma di installazione salvato è stato modificato.
+The setup could not be saved:  = Impossibile salvare il programma di installazione: 
+Downloading KeePassFerry … = Download di KeePassFerry …
+Download the setup from GitHub = Scarica il programma di installazione da GitHub
+Cancel = Annulla
+Starting KeePassFerry {0} … = Avvio di KeePassFerry {0} …
+The setup could not be started:  = Impossibile avviare il programma di installazione: 
+Close = Chiudi
