@@ -273,6 +273,39 @@ namespace KeePassFerry.Tests
         }
 
         [TestMethod]
+        public void DatabaseList_ClickTogglesTheBoxes()
+        {
+            OnUiThread(() =>
+            {
+                var host = new Host();
+                UnlockList.Load(host.CustomConfig);
+                UnlockList.Save(new[] { new UnlockDatabase(@"C:\a.kdbx") { Hello = true }, new UnlockDatabase(@"C:\b.kdbx") });
+                using (var form = new Form { ClientSize = new Size(600, 200) })
+                {
+                    var page = new DatabasesPage(form, host);
+                    page.List.Width = 580;
+                    page.FitColumns();
+                    form.Controls.Add(page.List);
+                    typeof(Control).GetMethod("CreateControl", Any, null, new[] { typeof(bool) }, null).Invoke(form, new object[] { true });
+                    Action<int, int> click = (row, column) =>
+                    {
+                        Rectangle cell = page.List.Items[row].SubItems[column].Bounds;
+                        typeof(DatabasesPage).GetMethod("OnMouseClick", Any).Invoke(page, new object[] { page.List,
+                            new MouseEventArgs(MouseButtons.Left, 1, cell.Left + cell.Width / 2, cell.Top + cell.Height / 2, 0) });
+                    };
+                    click(1, 2);
+                    click(0, 3);
+                    click(0, 1);
+                    Assert.IsTrue(page.Items[1].AutoUnlock);
+                    Assert.IsFalse(page.Items[0].AutoUnlock);
+                    Assert.IsFalse(page.Items[0].Hello);
+                    Assert.IsTrue(UnlockList.All[0].Hello, "Only applied with OK");
+                }
+                UnlockList.Save(new UnlockDatabase[0]);
+            });
+        }
+
+        [TestMethod]
         public void StarterWindow_ShowsEveryTextCompletely_InEveryLanguage()
         {
             var texts = (Dictionary<string, string>)typeof(KeePassFerry.Installer.Starter).GetField("Texts", Any).GetValue(null);

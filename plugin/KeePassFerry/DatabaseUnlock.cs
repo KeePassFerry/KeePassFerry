@@ -63,7 +63,7 @@ namespace KeePassFerry
         private bool _disposed;
         /// <summary>KeePass wurde mit gesperrten Datenbanken gestartet („Minimiert und gesperrt starten“)</summary>
         private bool _startLocked;
-        private UnlockDatabase _startTrigger;
+        private volatile UnlockDatabase _startTrigger;
         private string _startCancelled;
         /// <summary>Abfrage geschlossen, KeePassFerry öffnet die Datenbank gleich selbst (sicherer Desktop)</summary>
         private volatile bool _takeover;
@@ -118,6 +118,11 @@ namespace KeePassFerry
             return Databases.FirstOrDefault(d => UnlockList.Same(d.Path, ioc.Path));
         }
 
+        /// <summary>
+        /// Ausführen, sobald KeePass alle anstehenden Nachrichten verarbeitet hat. Während einer Windows-Hello-Abfrage (auch der
+        /// von KeeLiveSync) verarbeitet Windows eingereihte Aufrufe weiter, meldet aber keinen Leerlauf: so beginnt nichts
+        /// Neues, solange eine Abfrage offen ist.
+        /// </summary>
         private void Post(Action action)
         {
             if (_disposed || _main.IsDisposed || !_main.IsHandleCreated) return;
@@ -125,7 +130,13 @@ namespace KeePassFerry
             {
                 _main.BeginInvoke(new Action(delegate
                 {
-                    if (!_disposed && !_main.IsDisposed) action();
+                    EventHandler idle = null;
+                    idle = delegate
+                    {
+                        Application.Idle -= idle;
+                        if (!_disposed && !_main.IsDisposed) action();
+                    };
+                    Application.Idle += idle;
                 }));
             }
             catch (InvalidOperationException)
@@ -185,11 +196,8 @@ namespace KeePassFerry
             if (!IsUnanswered(form) || _run != null) return false;
             _takeover = true;
             CloseForm(form, DialogResult.Cancel);
-            Post(delegate
-            {
-                if (_started) Start(new Run { Trigger = database, ActiveWindow = active });
-                else _startTrigger = database;
-            });
+            if (_started) Post(delegate { Start(new Run { Trigger = database, ActiveWindow = active }); });
+            else _startTrigger = database;
             return true;
         }
 
@@ -212,10 +220,9 @@ namespace KeePassFerry
             if (_run != null || _confirming || !IsUnanswered(form)) return;
             if (_answered != null)
             {
-                // der letzte Versuch führte zu keiner geöffneten Datenbank: normale Abfrage
+                // der letzte Versuch führte zu keiner geöffneten Datenbank: normale Abfrage; der Tresor bleibt für die übrigen offen
                 if (_answered == database.Id) _rejected = database.Id;
                 _answered = null;
-                ForgetIfAllClosed();
                 return;
             }
             _declined = null;
@@ -246,6 +253,25 @@ namespace KeePassFerry
             _answered = database.Id;
             PromptKey.SetValue(form, key);
             CloseForm(form, DialogResult.OK);
+            Post(delegate { CheckAnswered(database); });
+        }
+
+        /// <summary>
+        /// Der gespeicherte Schlüssel passt nicht mehr (z. B. Hauptschlüssel auf einem anderen Gerät geändert): löschen, die
+        /// Datenbank über die Abfrage von KeePass öffnen und mit den übrigen weitermachen
+        /// </summary>
+        private void CheckAnswered(UnlockDatabase database)
+        {
+            if (_answered != database.Id || Document(database) != null) return;
+            if (_main.UIIsInteractionBlocked())
+            {
+                // KeePass lädt die Datei noch
+                Post(delegate { CheckAnswered(database); });
+                return;
+            }
+            _answered = null;
+            HelloVault.Remove(database);
+            if (_run == null) Start(new Run { Trigger = database });
         }
 
         /// <summary>Windows-Hello-Bestätigung für diese Datenbanken (entfällt, solange der Tresor offen ist)</summary>
@@ -285,10 +311,11 @@ namespace KeePassFerry
             }
             bool declined = id != null && _declined == id;
             _declined = null;
+            if (!_started || _run != null || _opening) return;
             List<PwDocument> docs = _main.DocumentManager.Documents;
-            if (!_started || _run != null || _opening || docs.Any(IsUnlocked) ||
-                !docs.Any(d => _main.IsFileLocked(d) && UnlockList.Same(d.LockedIoc.Path, ioc.Path))) return;
-            if (IsAnyDue(id, declined)) Start(new Run { Declined = declined, Skip = id });
+            if (!docs.Any(IsUnlocked) && docs.Any(d => _main.IsFileLocked(d) && UnlockList.Same(d.LockedIoc.Path, ioc.Path)) &&
+                IsAnyDue(id, declined)) Start(new Run { Declined = declined, Skip = id });
+            else ForgetIfAllClosed();
         }
 
         #endregion
@@ -300,8 +327,8 @@ namespace KeePassFerry
             _shown = true;
             // Stand festhalten, bevor KeeLiveSync eigene gesperrte Tabs anlegt
             _startLocked = _main.DocumentManager.Documents.Any(d => _main.IsFileLocked(d));
-            // zweimal eingereiht: KeeLiveSync beginnt im selben Ereignis und soll zuerst an die Reihe kommen
-            Post(delegate { Post(OnStarted); });
+            // im Leerlauf: KeeLiveSync beginnt im selben Ereignis und kommt zuerst an die Reihe
+            Post(OnStarted);
         }
 
         private void OnStarted()
@@ -309,6 +336,8 @@ namespace KeePassFerry
             // als Letzter eintragen: Hat ein anderes Plugin eine Abfrage schon beantwortet, fragt KeePassFerry nicht
             GlobalWindowManager.WindowAdded -= OnWindowAdded;
             GlobalWindowManager.WindowAdded += OnWindowAdded;
+            // schon jetzt melden: sonst gälte das Öffnen zwischen KeeLiveSync und KeePassFerry kurz als beendet
+            if (Databases.Count > 0 && (!_startLocked || _startTrigger != null)) _status.SetOwn(true);
             _status.WhenKeeLiveSyncIdle(delegate { Post(OpenAtStart); });
         }
 
@@ -320,6 +349,7 @@ namespace KeePassFerry
             if (Databases.Count == 0)
             {
                 _takeover = false;
+                _status.SetOwn(false);
                 return;
             }
             AddLockedTabs(Databases);
@@ -610,12 +640,12 @@ namespace KeePassFerry
         }
 
         /// <summary>
-        /// Ein Entsperren aus dem Browser endete ohne offene Datenbank. true: KeePassFerry öffnet sie gerade selbst und meldet
+        /// Ein Entsperren aus dem Browser endete ohne offene Datenbank. true: KeePassFerry öffnet sie noch selbst und meldet
         /// einen Abbruch am Ende
         /// </summary>
         internal bool ReportsCancelLater()
         {
-            if (!_takeover) return false;
+            if (!_takeover && _answered == null) return false;
             _reportCancelled = true;
             return true;
         }
@@ -744,6 +774,8 @@ namespace KeePassFerry
             List<UnlockDatabase> enabled = items.Where(d => d.Hello && Document(d) != null && (previous(d) == null || !previous(d).Hello)).ToList();
             if (enabled.Count > 0 && !Store(owner, enabled)) return false;
             foreach (UnlockDatabase old in before.Where(b => !items.Any(d => d.Id == b.Id && d.Hello))) HelloVault.Remove(old);
+            // ohne Datenbank mit Windows Hello auch der Tresor: beim nächsten Einschalten entsteht ein neuer ohne Abfrage
+            if (!items.Any(d => d.Hello)) HelloVault.RemoveAll();
             foreach (UnlockDatabase d in items.Where(d => !d.Hello)) d.KeyChanged = DateTime.MinValue;
             UnlockList.Save(items);
             ForgetIfAllClosed();
