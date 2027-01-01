@@ -37,8 +37,8 @@ namespace KeePassFerry
     /// <summary>
     /// Tresor für die Hauptschlüssel der Datenbanken mit Windows Hello. Der Windows-Hello-Schlüssel des Windows-Kontos
     /// (gerätegebunden; Entschlüsseln verlangt Gesicht, Fingerabdruck oder PIN) verschlüsselt einen zufälligen Tresorschlüssel,
-    /// der Tresorschlüssel die Hauptschlüssel (AES-256-GCM). Eine Bestätigung gibt damit alle Datenbanken frei. Ablage:
-    /// Windows-Anmeldeinformationsverwaltung („KeePassFerry/Hello/…“), nur auf diesem Gerät. Aus KeeLiveSync, dort nach dem
+    /// der Tresorschlüssel die Hauptschlüssel (AES-256-GCM). Eine Bestätigung gibt damit alle Datenbanken frei, die gemeinsam
+    /// entsperrt werden. Jedes Ablegen erzeugt einen neuen Tresorschlüssel. Ablage: Windows-Anmeldeinformationsverwaltung („KeePassFerry/Hello/…“), nur auf diesem Gerät. Aus KeeLiveSync, dort nach dem
     /// Vorbild von KeePassWinHello (siehe NOTICE.md).
     /// </summary>
     internal static class HelloVault
@@ -47,7 +47,7 @@ namespace KeePassFerry
         private const string VaultTarget = Prefix + "Vault";
         private const int VaultKeySize = 32;
 
-        /// <summary>Tresorschlüssel nach einer Bestätigung, solange eine Datenbank der Liste entsperrt ist</summary>
+        /// <summary>Tresorschlüssel nach einer Bestätigung, bis das Entsperren oder Ablegen fertig ist</summary>
         private static ProtectedBinary _vaultKey;
 
         #region Windows Hello (CNG, Microsoft Passport Key Storage Provider)
@@ -177,7 +177,7 @@ namespace KeePassFerry
 
         #region Tresorschlüssel
 
-        /// <summary>Tresorschlüssel aus dem Speicher entfernen (alle Datenbanken der Liste gesperrt oder geschlossen)</summary>
+        /// <summary>Tresorschlüssel aus dem Speicher entfernen: das nächste Entsperren braucht wieder eine Bestätigung</summary>
         internal static void Forget()
         {
             _vaultKey = null;
@@ -219,23 +219,35 @@ namespace KeePassFerry
         private static void Create()
         {
             CredentialStore.DeleteAll(Prefix);
-            var fresh = new byte[VaultKeySize];
-            using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(fresh);
+            byte[] fresh = NewVaultKey();
             try
             {
-                using (SafeNCryptKeyHandle key = OpenKey(true))
-                {
-                    int size;
-                    Check(NCryptEncrypt(key, fresh, fresh.Length, IntPtr.Zero, null, 0, out size, PadPkcs1), "NCryptEncrypt");
-                    var encrypted = new byte[size];
-                    Check(NCryptEncrypt(key, fresh, fresh.Length, IntPtr.Zero, encrypted, encrypted.Length, out size, PadPkcs1), "NCryptEncrypt");
-                    CredentialStore.Write(VaultTarget, encrypted);
-                }
+                CredentialStore.Write(VaultTarget, Encrypt(fresh));
                 _vaultKey = new ProtectedBinary(true, fresh);
             }
             finally
             {
                 Array.Clear(fresh, 0, fresh.Length);
+            }
+        }
+
+        private static byte[] NewVaultKey()
+        {
+            var fresh = new byte[VaultKeySize];
+            using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(fresh);
+            return fresh;
+        }
+
+        /// <summary>Tresorschlüssel mit dem Windows-Hello-Schlüssel verschlüsseln (ohne Abfrage)</summary>
+        private static byte[] Encrypt(byte[] vaultKey)
+        {
+            using (SafeNCryptKeyHandle key = OpenKey(true))
+            {
+                int size;
+                Check(NCryptEncrypt(key, vaultKey, vaultKey.Length, IntPtr.Zero, null, 0, out size, PadPkcs1), "NCryptEncrypt");
+                var encrypted = new byte[size];
+                Check(NCryptEncrypt(key, vaultKey, vaultKey.Length, IntPtr.Zero, encrypted, encrypted.Length, out size, PadPkcs1), "NCryptEncrypt");
+                return encrypted;
             }
         }
 
@@ -274,20 +286,56 @@ namespace KeePassFerry
             return CredentialStore.Exists(Prefix + database.Id);
         }
 
-        /// <summary>Hauptschlüssel ablegen; der Tresor muss offen sein (Unlock)</summary>
+        /// <summary>
+        /// Hauptschlüssel unter einem neuen Tresorschlüssel ablegen, nie unter einem aus der Ablage gelesenen; der Tresor muss
+        /// offen sein (Unlock). Die Schlüssel der übrigen Datenbanken werden übernommen, nicht lesbare gelöscht.
+        /// </summary>
         internal static void Store(UnlockDatabase database, CompositeKey key)
         {
-            byte[] vaultKey = ReadVaultKey();
+            byte[] old = ReadVaultKey();
+            byte[] fresh = NewVaultKey();
             byte[] plain = Serialize(key);
             try
             {
-                CredentialStore.Write(Prefix + database.Id, Seal(vaultKey, database.Id, plain));
+                List<string> names = CredentialStore.Names(Prefix).Where(n => n != VaultTarget).ToList();
+                Dictionary<string, byte[]> entries = names.Where(n => n != Prefix + database.Id)
+                    .ToDictionary(n => n.Substring(Prefix.Length), CredentialStore.Read);
+                entries = Reseal(old, fresh, entries);
+                entries[database.Id] = Seal(fresh, database.Id, plain);
+                byte[] vault = Encrypt(fresh);
+                foreach (string name in names.Where(n => !entries.ContainsKey(n.Substring(Prefix.Length)))) CredentialStore.Delete(name);
+                CredentialStore.Write(VaultTarget, vault);
+                _vaultKey = new ProtectedBinary(true, fresh);
+                foreach (KeyValuePair<string, byte[]> entry in entries) CredentialStore.Write(Prefix + entry.Key, entry.Value);
             }
             finally
             {
                 Array.Clear(plain, 0, plain.Length);
-                Array.Clear(vaultKey, 0, vaultKey.Length);
+                Array.Clear(old, 0, old.Length);
+                Array.Clear(fresh, 0, fresh.Length);
             }
+        }
+
+        /// <summary>Verschlüsselte Hauptschlüssel (Kennung → Daten) auf einen neuen Tresorschlüssel umstellen; ohne die nicht lesbaren</summary>
+        internal static Dictionary<string, byte[]> Reseal(byte[] oldKey, byte[] newKey, Dictionary<string, byte[]> entries)
+        {
+            var result = new Dictionary<string, byte[]>();
+            foreach (KeyValuePair<string, byte[]> entry in entries)
+            {
+                if (entry.Value == null) continue;
+                byte[] plain;
+                try
+                {
+                    plain = Open(oldKey, entry.Key, entry.Value);
+                }
+                catch (CryptographicException)
+                {
+                    continue;
+                }
+                result[entry.Key] = Seal(newKey, entry.Key, plain);
+                Array.Clear(plain, 0, plain.Length);
+            }
+            return result;
         }
 
         /// <summary>Hauptschlüssel lesen; null, wenn keiner abgelegt, er nicht lesbar ist oder die Schlüsseldatei fehlt</summary>
@@ -540,10 +588,16 @@ namespace KeePassFerry
         /// <summary>Alle Einträge löschen, deren Name mit prefix beginnt</summary>
         internal static void DeleteAll(string prefix)
         {
+            foreach (string name in Names(prefix)) Delete(name);
+        }
+
+        /// <summary>Namen aller Einträge, die mit prefix beginnen</summary>
+        internal static List<string> Names(string prefix)
+        {
+            var names = new List<string>();
             int count;
             IntPtr p;
-            if (!CredEnumerate(prefix + "*", 0, out count, out p)) return;
-            var names = new List<string>();
+            if (!CredEnumerate(prefix + "*", 0, out count, out p)) return names;
             try
             {
                 for (int i = 0; i < count; i++)
@@ -557,7 +611,7 @@ namespace KeePassFerry
             {
                 CredFree(p);
             }
-            foreach (string name in names) Delete(name);
+            return names;
         }
     }
 }

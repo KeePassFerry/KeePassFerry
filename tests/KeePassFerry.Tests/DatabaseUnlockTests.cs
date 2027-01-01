@@ -139,6 +139,22 @@ namespace KeePassFerry.Tests
         }
 
         [TestMethod]
+        public void Reseal_MovesReadableKeysToTheNewVaultKey()
+        {
+            byte[] plain = Encoding.UTF8.GetBytes("master key");
+            Dictionary<string, byte[]> read = HelloVault.Reseal(Key(1), Key(2), new Dictionary<string, byte[]>
+            {
+                { "db1", HelloVault.Seal(Key(1), "db1", plain) },
+                { "db2", HelloVault.Seal(Key(3), "db2", plain) },
+                { "db3", HelloVault.Seal(Key(1), "db1", plain) },
+                { "db4", null }
+            });
+            CollectionAssert.AreEqual(new[] { "db1" }, read.Keys.ToArray());
+            CollectionAssert.AreEqual(plain, HelloVault.Open(Key(2), "db1", read["db1"]));
+            Assert.ThrowsException<CryptographicException>(() => HelloVault.Open(Key(1), "db1", read["db1"]));
+        }
+
+        [TestMethod]
         public void StoredKey_GivesTheSameMasterKey_WithoutThePassword()
         {
             string file = Path.GetTempFileName();
