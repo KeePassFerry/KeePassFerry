@@ -69,6 +69,7 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 ; Fehlende Texte kommen aus Default.isl; bei traditionellem Chinesisch nimmt Inno Englisch
 Name: "zh"; MessagesFile: "compiler:Default.isl,ChineseSimplified.isl"
+Name: "it"; MessagesFile: "compiler:Languages\Italian.isl"
 
 [Messages]
 de.WelcomeLabel1=KeePassFerry {#AppVersion} installieren
@@ -110,51 +111,77 @@ zh.FinishedHeadingLabel=KeePassFerry 已安装
 zh.FinishedLabelNoIcons=KeePassFerry {#AppVersion} 已安装到 KeePass 中。
 zh.FinishedLabel=KeePassFerry {#AppVersion} 已安装到 KeePass 中。
 zh.ClickFinish=点击“完成”退出安装程序。
+it.WelcomeLabel1=Installa KeePassFerry {#AppVersion}
+it.WelcomeLabel2=Il programma di installazione installa KeePassFerry {#AppVersion} come plugin in KeePass. In questo modo l'estensione del browser KeePassFerry inserisce gli accessi dal tuo database KeePass.%n%nSe KeePass è in esecuzione, verrà chiuso brevemente. Alla fine potrai riavviare KeePass.
+it.ClickNext=
+it.WizardSelectDir=Seleziona la cartella di KeePass
+it.SelectDirDesc=In quale cartella è installato KeePass?
+it.SelectDirLabel3=KeePassFerry viene installato nella cartella dei plugin di KeePass.
+it.SelectDirBrowseLabel=La cartella del tuo KeePass è già inserita. Se ne usi un altro, ad esempio una versione portatile, fai clic su “Sfoglia” e seleziona la cartella che contiene KeePass.exe.
+it.PreparingDesc=Il programma di installazione sta preparando l'installazione di KeePassFerry.
+it.InstallingLabel=Installazione di KeePassFerry…
+it.FinishedHeadingLabel=KeePassFerry è installato
+it.FinishedLabelNoIcons=KeePassFerry {#AppVersion} è ora installato in KeePass.
+it.FinishedLabel=KeePassFerry {#AppVersion} è ora installato in KeePass.
+it.ClickFinish=Fai clic su “Fine” per uscire dal programma di installazione.
 
 [CustomMessages]
 de.NoKeePassExe=In diesem Ordner gibt es keine KeePass.exe. Bitte wähle den KeePass-Ordner.
 en.NoKeePassExe=There is no KeePass.exe in this folder. Please select the KeePass folder.
 zh.NoKeePassExe=此文件夹中没有 KeePass.exe。请选择 KeePass 文件夹。
+it.NoKeePassExe=In questa cartella non c'è KeePass.exe. Seleziona la cartella di KeePass.
 de.KeePassTooOld=Für diese Version von KeePassFerry wird KeePass %1 oder neuer benötigt. In diesem Ordner ist KeePass %2 installiert.%n%nBitte aktualisiere zuerst KeePass und starte das Setup danach erneut. Es wurde nichts verändert.
 en.KeePassTooOld=This version of KeePassFerry requires KeePass %1 or newer. KeePass %2 is installed in this folder.%n%nPlease update KeePass first and then start the setup again. Nothing has been changed.
 zh.KeePassTooOld=此版本的 KeePassFerry 需要 KeePass %1 或更高版本。此文件夹中安装的是 KeePass %2。%n%n请先更新 KeePass，然后重新启动安装程序。未做任何更改。
+it.KeePassTooOld=Questa versione di KeePassFerry richiede KeePass %1 o successivo. In questa cartella è installato KeePass %2.%n%nAggiorna prima KeePass e poi avvia di nuovo il programma di installazione. Non è stato modificato nulla.
 de.NeedsAdmin=Für diesen Ordner braucht das Setup Administratorrechte. Starte das Setup erneut und wähle „Installation für alle Benutzer“.
 en.NeedsAdmin=Setup needs administrator rights for this folder. Start the setup again and choose "Install for all users".
 zh.NeedsAdmin=安装到此文件夹需要管理员权限。请重新启动安装程序，并选择“为所有用户安装”。
+it.NeedsAdmin=Per questa cartella servono i diritti di amministratore. Avvia di nuovo il programma di installazione e scegli l'installazione per tutti gli utenti.
 de.FinishHint=Beim ersten Verbinden zeigen KeePass und der Browser denselben sechsstelligen Code – bestätige ihn in KeePass.
 en.FinishHint=When connecting for the first time, KeePass and the browser show the same six-digit code – confirm it in KeePass.
 zh.FinishHint=首次连接时，KeePass 和浏览器会显示相同的 6 位配对码 – 请在 KeePass 中确认。
+it.FinishHint=Alla prima connessione KeePass e il browser mostrano lo stesso codice di sei cifre: confermalo in KeePass.
 
 de.TargetFolder=Zielordner:%n%1
 en.TargetFolder=Target folder:%n%1
 zh.TargetFolder=目标文件夹：%n%1
+it.TargetFolder=Cartella di destinazione:%n%1
 
 de.KeePassOpen=KeePass ist geöffnet. Damit KeePass die neue Version von KeePassFerry lädt, muss es geschlossen werden (wie Datei → Beenden). Am Ende kannst du KeePass wieder starten.
 en.KeePassOpen=KeePass is open. It has to be closed so that it loads the new version of KeePassFerry (like File → Exit). At the end you can start KeePass again.
 zh.KeePassOpen=KeePass 已打开。必须将其关闭，KeePass 才能加载新版本的 KeePassFerry（相当于“文件 → 退出”）。完成后可以重新启动 KeePass。
+it.KeePassOpen=KeePass è aperto. Deve essere chiuso per caricare la nuova versione di KeePassFerry (come File → Esci). Alla fine potrai riavviare KeePass.
 de.KeePassClose=KeePass automatisch schließen
 en.KeePassClose=Close KeePass automatically
 zh.KeePassClose=自动关闭 KeePass
+it.KeePassClose=Chiudi KeePass automaticamente
 de.KeePassKeep=KeePass nicht schließen (die neue Version gilt ab dem nächsten Start von KeePass)
 en.KeePassKeep=Do not close KeePass (the new version applies from the next start of KeePass)
 zh.KeePassKeep=不关闭 KeePass（新版本将在下次启动 KeePass 时生效）
+it.KeePassKeep=Non chiudere KeePass (la nuova versione vale dal prossimo avvio di KeePass)
 de.KeePassStillOpen=KeePass ließ sich nicht schließen. Bitte beende KeePass (Datei → Beenden) und klicke auf „Zurück“ und erneut auf „Installieren“.
 en.KeePassStillOpen=KeePass could not be closed. Please exit KeePass (File → Exit), then click Back and Install again.
 zh.KeePassStillOpen=无法关闭 KeePass。请退出 KeePass（文件 → 退出），然后点击“上一步”并再次点击“安装”。
+it.KeePassStillOpen=Impossibile chiudere KeePass. Esci da KeePass (File → Esci), poi fai clic su “Indietro” e di nuovo su “Installa”.
 
 de.StartKeePass=KeePass wieder starten
 en.StartKeePass=Start KeePass again
 zh.StartKeePass=重新启动 KeePass
+it.StartKeePass=Riavvia KeePass
 
 de.AddToEdge=Erweiterung in Microsoft Edge hinzufügen
 en.AddToEdge=Add the extension to Microsoft Edge
 zh.AddToEdge=将扩展添加到 Microsoft Edge
+it.AddToEdge=Aggiungi l'estensione a Microsoft Edge
 de.AddToChrome=Erweiterung in Google Chrome hinzufügen
 en.AddToChrome=Add the extension to Google Chrome
 zh.AddToChrome=将扩展添加到 Google Chrome
+it.AddToChrome=Aggiungi l'estensione a Google Chrome
 de.AddToFirefox=Erweiterung in Firefox hinzufügen
 en.AddToFirefox=Add the extension to Firefox
 zh.AddToFirefox=将扩展添加到 Firefox
+it.AddToFirefox=Aggiungi l'estensione a Firefox
 
 [InstallDelete]
 ; Bis 1.0.14 mitgeliefert, die Public Suffix List ist jetzt im Plugin eingebettet

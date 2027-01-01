@@ -20,7 +20,7 @@ describe("Tipp: Mithilfe bei der Übersetzung", () => {
     });
 
     test("vorhandene Sprachen: kein Tipp", () => {
-        for (const [ui, shown] of [["de", "de"], ["de-AT", "de"], ["en-US", "en"], ["en-GB", "en"], ["en", "en"], ["zh-CN", "zh_CN"]]) {
+        for (const [ui, shown] of [["de", "de"], ["de-AT", "de"], ["en-US", "en"], ["en-GB", "en"], ["en", "en"], ["zh-CN", "zh_CN"], ["it-IT", "it"], ["it-CH", "it"]]) {
             browser(ui, shown);
             expect(missingLanguage()).toBe("");
         }
