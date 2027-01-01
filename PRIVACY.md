@@ -49,7 +49,8 @@ The result (found or not) is stored in the entry in your KeePass database.
 **KeePass plugin: Windows Hello (optional, off by default).** Only if you turn on Windows Hello for a database, the plugin
 stores the master key of this database in the Windows Credential Manager of your Windows account on this device. It is
 encrypted, and it can only be decrypted after you confirm with Windows Hello (face, fingerprint or PIN). The key is never
-sent anywhere. You can delete the stored keys at any time in the KeePassFerry options ("Delete keys...").
+sent anywhere. You can delete the stored keys at any time in the KeePassFerry options ("Delete keys..."). For the master
+password reminder, the plugin also notes in the KeePass settings on this device when you last entered the password.
 
 **KeePass plugin: updates.** The plugin does not search for new versions on its own. It contacts GitHub only when you
 start an update yourself (*Update now* in the extension or *Check now* in the KeePassFerry options) and then downloads
@@ -92,7 +93,9 @@ Computer** verbindet. Es gibt keine Server; es werden keine Daten an die Entwick
   einschaltest, speichert das Plugin den Hauptschlüssel dieser Datenbank in der Anmeldeinformationsverwaltung deines
   Windows-Kontos auf diesem Gerät. Er ist verschlüsselt und lässt sich nur nach deiner Bestätigung mit Windows Hello
   (Gesicht, Fingerabdruck oder PIN) entschlüsseln. Der Schlüssel wird nirgendwohin gesendet. Du kannst die gespeicherten
-  Schlüssel jederzeit in den KeePassFerry-Optionen löschen („Schlüssel löschen...“).
+  Schlüssel jederzeit in den KeePassFerry-Optionen löschen („Schlüssel löschen...“). Für die Erinnerung ans
+  Hauptpasswort merkt sich das Plugin außerdem in den KeePass-Einstellungen auf diesem Gerät, wann du es zuletzt
+  eingegeben hast.
 - **KeePass-Plugin, Updates:** Das Plugin sucht nicht von selbst nach neuen Versionen. Es ruft GitHub nur auf, wenn du ein
   Update selbst startest („Jetzt aktualisieren“ in der Erweiterung oder „Jetzt suchen“ in den KeePassFerry-Optionen), und
   lädt dann die Dateien des Releases. Dabei werden keine persönlichen Daten übertragen, außer dem, was jede Webanfrage

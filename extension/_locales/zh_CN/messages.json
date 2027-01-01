@@ -2175,6 +2175,18 @@
   "ferry_news_1_0_53_3_text": {
     "message": "“推荐”会立即创建安全的密码；在“自定义”中可自行设置长度和字符。生成器不再使用 KeePass 的配置，在 KeePass 锁定时也能使用。"
   },
+  "ferry_news_1_0_64_1_title": {
+    "message": "主密码提醒"
+  },
+  "ferry_news_1_0_64_1_text": {
+    "message": "如果你长时间只使用 Windows Hello 解锁，KeePassFerry 会询问你是否要重新输入一次主密码，以免忘记。"
+  },
+  "ferry_news_1_0_64_2_title": {
+    "message": "KeePass 中一次性代码的剩余时间"
+  },
+  "ferry_news_1_0_64_2_text": {
+    "message": "“KeePassFerry OTP”列会在最后 5 秒显示代码还剩多长时间有效。"
+  },
   "ferry_news_1_0_63_1_title": {
     "message": "使用 Windows Hello 解锁"
   },
@@ -2185,7 +2197,7 @@
     "message": "一次解锁多个数据库"
   },
   "ferry_news_1_0_63_2_text": {
-    "message": "选定的数据库会在 KeePass 启动时和锁定后一起打开。所有启用 Windows Hello 的数据库只需确认一次。"
+    "message": "每次解锁 KeePass 时，选定的数据库会一起打开。所有启用 Windows Hello 的数据库只需确认一次。"
   },
   "ferry_news_1_0_62_1_title": {
     "message": "在 KeePass 中管理通行密钥和一次性验证码"

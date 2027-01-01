@@ -2,6 +2,12 @@
 
 English · [Deutsch](#deutsch)
 
+## 1.0.64 – 2027-01-01
+
+- KeePass: if you only unlock a database with Windows Hello for a while, KeePassFerry asks whether you want to enter the master password again, so that you do not forget it. By default it asks after 14 days and at most once a day; "No" unlocks with Windows Hello as usual. You can choose 7, 14 or 30 days or "Never" on the "Databases" tab of the options. Thanks to @azukhatri for the suggestion. (#90)
+- KeePass: the column "KeePassFerry OTP" shows the remaining seconds behind the code during the last 5 seconds.
+- Texts: the options now say more clearly that the ticked databases are unlocked together whenever you unlock KeePass.
+
 ## 1.0.63 – 2027-01-01
 
 - KeePass: KeePassFerry can now unlock databases with Windows Hello (face, fingerprint or PIN), without another plugin. Turn it on per database on the new "Databases" tab of the KeePassFerry options. The keys are stored encrypted on this device; only Windows Hello releases them. If you change the master key, the stored key is renewed automatically. Use only one plugin for Windows Hello per database, such as KeePassFerry or KeePassWinHello.
@@ -999,6 +1005,12 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## 1.0.64 – 2027-01-01
+
+- KeePass: Entsperrst du eine Datenbank längere Zeit nur mit Windows Hello, fragt KeePassFerry, ob du das Hauptpasswort wieder einmal eingeben möchtest, damit du es nicht vergisst. Voreingestellt sind 14 Tage, gefragt wird höchstens einmal am Tag; mit „Nein“ entsperrst du wie gewohnt mit Windows Hello. Im Reiter „Datenbanken“ der Optionen wählst du 7, 14 oder 30 Tage oder „Nie“. Danke an @azukhatri für den Vorschlag. (#90)
+- KeePass: Die Spalte „KeePassFerry OTP“ zeigt in den letzten 5 Sekunden hinter dem Code, wie lange er noch gilt.
+- Texte: Die Optionen sagen jetzt klarer, dass die angehakten Datenbanken jedes Mal gemeinsam entsperrt werden, wenn du KeePass entsperrst. Die Erweiterung schreibt überall „Hauptpasswort“, wie KeePass.
 
 ## 1.0.63 – 2027-01-01
 

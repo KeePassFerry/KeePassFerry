@@ -2175,6 +2175,18 @@
   "ferry_news_1_0_53_3_text": {
     "message": "\"Recommended\" creates a secure password right away; under \"Custom\" you set length and characters yourself. The generator no longer uses profiles from KeePass and also works while KeePass is locked."
   },
+  "ferry_news_1_0_64_1_title": {
+    "message": "Master password reminder"
+  },
+  "ferry_news_1_0_64_1_text": {
+    "message": "If you only unlock with Windows Hello for a long time, KeePassFerry asks whether you want to enter your master password again. That way you do not forget it."
+  },
+  "ferry_news_1_0_64_2_title": {
+    "message": "Remaining time of one-time codes in KeePass"
+  },
+  "ferry_news_1_0_64_2_text": {
+    "message": "In the last 5 seconds, the column \"KeePassFerry OTP\" shows how long the code is still valid."
+  },
   "ferry_news_1_0_63_1_title": {
     "message": "Unlock with Windows Hello"
   },
@@ -2185,7 +2197,7 @@
     "message": "Unlock several databases at once"
   },
   "ferry_news_1_0_63_2_text": {
-    "message": "Selected databases open together when KeePass starts and after locking. One confirmation is enough for all databases with Windows Hello."
+    "message": "Selected databases open together whenever you unlock KeePass. One confirmation is enough for all databases with Windows Hello."
   },
   "ferry_news_1_0_62_1_title": {
     "message": "Manage passkeys and one-time codes in KeePass"

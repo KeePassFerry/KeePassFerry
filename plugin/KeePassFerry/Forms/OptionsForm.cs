@@ -131,7 +131,7 @@ namespace KeePassFerry.Forms
             databases.Full(_databases.List);
             _databases.FitColumns();
             databases.Buttons(_databases.Add, _databases.Remove, _databases.Up, _databases.Down);
-            databases.Hint(FerryText.T("Unlock automatically: ticked databases are unlocked together when KeePass starts and after locking, the topmost one first. All others stay available as a locked tab; a click on the tab unlocks them."));
+            databases.Hint(FerryText.T("Unlock automatically: ticked databases are unlocked together whenever you unlock KeePass, the topmost one first. All others stay available as a locked tab; a click on the tab unlocks them."));
             if (IsLoaded("KeeLiveSync"))
                 databases.Hint(FerryText.T("KeeLiveSync unlocks the databases it syncs itself. They do not belong in this list."));
 
