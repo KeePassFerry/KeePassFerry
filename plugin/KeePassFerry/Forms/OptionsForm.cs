@@ -11,7 +11,7 @@ namespace KeePassFerry.Forms
 {
     /// <summary>
     /// Optionen des Plugins (Extras → KeePassFerry-Optionen, auch per Knopf aus der Erweiterung): alles, was in KeePass
-    /// wirkt und für alle Browser gilt – Speichern, Datenlecks-Prüfung, abgelaufene Einträge, Adressabgleich, gekoppelte
+    /// wirkt und für alle Browser gilt – Speichern, gemeinsames Entsperren mit Windows Hello, Datenlecks-Prüfung, abgelaufene Einträge, Adressabgleich, gekoppelte
     /// Browser, Update.
     /// Was nur auf Webseiten wirkt (Ausfüllen, Feldsymbole …), liegt in der Browser-Erweiterung.
     /// </summary>
@@ -36,6 +36,7 @@ namespace KeePassFerry.Forms
         private readonly ListView _accuracyOverrides;
         private readonly Button _overrideEdit;
         private readonly Button _overrideDelete;
+        private readonly DatabasesPage _databases;
         private readonly PictureBox _banner;
 
         public OptionsForm(IPluginHost host, KeePassFerryExt plugin)
@@ -61,6 +62,8 @@ namespace KeePassFerry.Forms
             var tabGeneral = new TabPage(FerryText.T("General")) { UseVisualStyleBackColor = true };
             var tabAddresses = new TabPage(FerryText.T("Addresses and browsers")) { UseVisualStyleBackColor = true };
             tabs.TabPages.Add(tabGeneral);
+            var tabDatabases = new TabPage(FerryText.T("Databases")) { UseVisualStyleBackColor = true };
+            tabs.TabPages.Add(tabDatabases);
             var tabUpdates = new TabPage(FerryText.T("Updates")) { UseVisualStyleBackColor = true };
             tabs.TabPages.Add(tabAddresses);
             tabs.TabPages.Add(tabUpdates);
@@ -120,6 +123,23 @@ namespace KeePassFerry.Forms
             _expiryWarn.SelectedIndex = Array.IndexOf(FerryService.ExpiryWarnDaysChoices, FerryService.ExpiryWarnDays);
             general.Row(FerryText.T("Advance warning:"), _expiryWarn);
             general.Hint(FerryText.T("Only applies to entries with an expiry date (\"Expires\"). \"Remind\" keeps filling them in and suggests changing the password; \"Hide\" no longer offers them in the browser."));
+
+            var databases = new Stack(tabDatabases, pageWidth);
+            databases.Heading(FerryText.T("Unlock databases together"));
+            _databases = new DatabasesPage(this, host);
+            databases.Full(_databases.List);
+            _databases.FitColumns();
+            databases.Buttons(_databases.Add, _databases.Remove, _databases.Up, _databases.Down);
+            databases.Hint(FerryText.T("Unlock automatically: ticked databases are unlocked together when KeePass starts and after locking, the topmost one first. All others stay available as a locked tab; a click on the tab unlocks them."));
+            if (IsLoaded("KeeLiveSync"))
+                databases.Hint(FerryText.T("KeeLiveSync unlocks the databases it syncs itself. They do not belong in this list."));
+
+            databases.Heading("Windows Hello");
+            databases.Text(FerryText.T("Face, fingerprint or PIN replace entering the master key. One confirmation is enough for all databases that are unlocked together."));
+            databases.Text(HelloVault.Available
+                ? FerryText.T("Only turn this on if no other plugin handles Windows Hello, such as KeePassWinHello, WinHelloUnlock or KeePassQuickUnlock.")
+                : FerryText.T("Windows Hello is not available on this device."));
+            databases.Buttons(_databases.DeleteKeys);
 
             var updates = new Stack(tabUpdates, pageWidth);
             updates.Heading(FerryText.T("New versions"));
@@ -199,7 +219,7 @@ namespace KeePassFerry.Forms
             addresses.Hint(FerryText.T("After removing, the browser has to pair again and confirm the verification code."));
 
             // Höhe nach dem längsten Reiter, dazu Kopfzeile der Reiter und Rand
-            tabs.Height = Math.Max(Math.Max(general.Bottom, addresses.Bottom), updates.Bottom) + 34;
+            tabs.Height = Math.Max(Math.Max(general.Bottom, addresses.Bottom), Math.Max(databases.Bottom, updates.Bottom)) + 34;
 
             int footer = tabs.Bottom + 12;
             var version = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, Text = "KeePassFerry " + FerryUpdater.InstalledVersion };
@@ -219,7 +239,14 @@ namespace KeePassFerry.Forms
             AcceptButton = ok;
             CancelButton = cancel;
             ShowPairedClients();
-            FormScaling.Apply(this, _accuracyOverrides, _clients);
+            FormScaling.Apply(this, _accuracyOverrides, _clients, _databases.List);
+        }
+
+        private static bool IsLoaded(string assembly)
+        {
+            foreach (System.Reflection.Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+                if (string.Equals(a.GetName().Name, assembly, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
         }
 
         private static LinkLabel Link(string text, Action open)
@@ -378,10 +405,9 @@ namespace KeePassFerry.Forms
                 int x = Indent;
                 foreach (Button b in buttons)
                 {
-                    b.AutoSize = true;
                     b.Location = new Point(x, _y);
+                    b.Size = new Size(Math.Max(32, FormScaling.TextWidth(b.Text, NormalFont) + 20), 28);
                     _page.Controls.Add(b);
-                    b.Height = 28;
                     x = b.Right + 6;
                 }
                 _y += 28 + 6;
@@ -566,6 +592,12 @@ namespace KeePassFerry.Forms
 
         private void OnOk(object sender, EventArgs e)
         {
+            // Windows Hello nicht bestätigt: Fenster offen lassen, noch nichts gespeichert
+            if (!_plugin.DatabaseUnlock.Apply(this, _databases.Items))
+            {
+                DialogResult = DialogResult.None;
+                return;
+            }
             _host.CustomConfig.SetBool(KeyEditNewEntries, _editNewEntries.Checked);
             bool prereleaseChanged = _prerelease.Checked != FerryUpdater.Prerelease;
             if (prereleaseChanged) _host.CustomConfig.SetBool(FerryUpdater.PrereleaseConfigKey, _prerelease.Checked);

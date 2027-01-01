@@ -193,6 +193,10 @@ Technical detail: " + ex.Message);
 
                 GwmWindowAddedHandler = GlobalWindowManager_WindowAdded;
                 GlobalWindowManager.WindowAdded += GwmWindowAddedHandler;
+
+                UnlockList.Load(_host.CustomConfig);
+                DatabaseUnlock = new DatabaseUnlock(_host.MainWindow, UnlockStatus,
+                    delegate { SignalAllManagedRPCClients(Signal.UNLOCK_CANCELLED); });
             }
             catch (Exception ex)
             {
@@ -602,6 +606,8 @@ Technical detail: " + ex.Message);
                 _otpColumn.Dispose();
                 _otpClipboard.Dispose();
             }
+            // KeePass speichert seine Konfiguration erst nach dem Beenden der Plugins
+            if (DatabaseUnlock != null) DatabaseUnlock.Dispose();
             UnlockStatus.Disconnect();
             if (_RPCServer != null)
                 _RPCServer.Stop();
@@ -632,7 +638,10 @@ Technical detail: " + ex.Message);
 
         private KeeLiveSyncStatus _unlockStatus;
 
-        /// <summary>Öffnet KeeLiveSync gerade noch Datenbanken? Nur im UI-Thread</summary>
+        /// <summary>Entsperren mit Windows Hello und gemeinsames Entsperren mehrerer Datenbanken</summary>
+        internal DatabaseUnlock DatabaseUnlock { get; private set; }
+
+        /// <summary>Öffnet KeePassFerry oder KeeLiveSync gerade noch Datenbanken? Nur im UI-Thread</summary>
         internal KeeLiveSyncStatus UnlockStatus
         {
             get

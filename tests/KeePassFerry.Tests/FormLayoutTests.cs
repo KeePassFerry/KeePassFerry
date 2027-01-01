@@ -94,6 +94,13 @@ namespace KeePassFerry.Tests
             var ext = new KeePassFerryExt();
             typeof(KeePassFerryExt).GetField("_host", Any).SetValue(ext, host);
             typeof(KeePassFerryExt).GetProperty("FerryIdentity", Any).SetValue(ext, new FerryIdentity(host));
+            UnlockList.Load(new KeePass.App.Configuration.AceCustomConfig());
+            UnlockList.Save(new[]
+            {
+                new UnlockDatabase(@"C:\Users\alice\Documents\Privat.kdbx") { AutoUnlock = true, Hello = true },
+                new UnlockDatabase(@"C:\Users\alice\Documents\Archiv\Alte Zugänge.kdbx"),
+                new UnlockDatabase(@"D:\Verein\Vorstand.kdbx") { AutoUnlock = true }
+            });
             var none = new List<string>();
             PwGroup locked = new PwGroup(true, true, "Privat", PwIcon.Folder);
             host.Database.RootGroup.AddGroup(locked, true);
@@ -142,8 +149,9 @@ namespace KeePassFerry.Tests
                 { "feld-neu", () => new FerryFieldForm("", "", "", FieldType.Text, 1, ".", false, "", "", none) },
                 { "feld-benutzer", () => new FerryFieldForm("a", "", "b", FieldType.Text, 1, PwDefs.UserNameField, true, "text", "", none) },
                 { "optionen-allgemein", () => options(0) },
-                { "optionen-adressen", () => options(1) },
-                { "optionen-updates", () => options(2) },
+                { "optionen-datenbanken", () => options(1) },
+                { "optionen-adressen", () => options(2) },
+                { "optionen-updates", () => options(3) },
                 { "passkey-details", () => new FerryPasskeyForm(passkey) },
                 { "qr-code", () => new FerryQrForm(reference, host.Database, QrCode.Encode("otpauth://totp/GitHub:alice?secret=JBSWY3DPEHPK3PXP&issuer=GitHub")) },
                 { "umbenennen", () => (Form)Activator.CreateInstance(typeof(OptionsForm).GetNestedType("RenameForm", Any), Any, null, new object[] { "Edge" }, null) },

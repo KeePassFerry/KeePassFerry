@@ -83,7 +83,9 @@
 ### Everyday use
 
 - **Unlock with Windows Hello** in the background: click the icon of a locked field or the extension and only the Hello
-  prompt appears (requires [KeePassWinHello](https://github.com/sirAndros/KeePassWinHello) or similar).
+  prompt appears. Turn it on per database in KeePass under "KeePassFerry – Options → Databases".
+- **Unlock several databases together**, when KeePass starts and after locking, with a single Windows Hello confirmation.
+  The keys are stored encrypted in the Windows Credential Manager of this device.
 - **Your choice of match accuracy:** domain, hostname or exact address, as a default and as exceptions per domain, for
   all databases on the PC.
 - **Several databases:** the popup shows which are open; read-only databases are not offered for saving.
@@ -262,8 +264,11 @@ folgt dem Browser, das Plugin der Sprache von KeePass.
 **Im Alltag**
 
 - **Entsperren per Windows Hello** im Hintergrund: Ein Klick auf das Symbol im gesperrten Feld oder auf die Erweiterung
-  genügt, und es erscheint nur die Hello-Abfrage. Dafür brauchst du
-  [KeePassWinHello](https://github.com/sirAndros/KeePassWinHello) oder etwas Vergleichbares.
+  genügt, und es erscheint nur die Hello-Abfrage. Einschalten kannst du es je Datenbank in KeePass unter
+  „KeePassFerry – Optionen → Datenbanken“.
+- **Mehrere Datenbanken gemeinsam entsperren**, beim Start von KeePass und nach dem Sperren, mit einer einzigen
+  Bestätigung per Windows Hello. Die Schlüssel liegen verschlüsselt in der Anmeldeinformationsverwaltung von Windows auf
+  diesem Gerät.
 - **Genauigkeit beim Adressabgleich.** Domain, Hostname oder exakte Adresse, als Standard und als Ausnahme je Domain,
   gültig für alle Datenbanken auf dem PC.
 - **Mehrere Datenbanken.** Das Popup zeigt, welche offen sind; schreibgeschützte werden zum Speichern nicht angeboten.

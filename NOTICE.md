@@ -13,6 +13,12 @@ The KeePass plugin in [`plugin/`](plugin/) is based on **KeePassRPC** by Chris T
 (see [`plugin/LICENSE`](plugin/LICENSE)). The fork point is commit `17d1728`.
 It bundles **Jayrock** (JSON-RPC, LGPL v3 or later) as in the original.
 
+## KeeLiveSync and KeePassWinHello (Windows Hello)
+Unlocking with Windows Hello and unlocking several databases together are taken from **KeeLiveSync** by blacksun80, with
+the author's permission. Its use of the Windows Hello key follows the approach of **KeePassWinHello**
+(<https://github.com/sirAndros/KeePassWinHello>), Copyright (c) Andrei Osipkov, Alexander Sitnikov, licensed under the
+**MIT License** (text below).
+
 ## Password Manager Resources (Apple)
 The password rules, change-password addresses and groups of domains sharing one login in
 [`extension/src/common/siteData/appleQuirks.json`](extension/src/common/siteData/appleQuirks.json) are taken from

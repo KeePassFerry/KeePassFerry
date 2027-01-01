@@ -651,20 +651,17 @@ namespace KeePassFerry
         }
 
         /// <summary>
-        /// Merkmale für die Tipps der Erweiterung (keine Inhalte): KeePassWinHello bzw. KeeLiveSync geladen, irgendein Eintrag mit
-        /// Einmalcode in den geöffneten Datenbanken, Passwortprüfung eingeschaltet
+        /// Merkmale für die Tipps der Erweiterung (keine Inhalte): Entsperren mit Windows Hello vorhanden (seit es im Plugin
+        /// eingebaut ist immer, der Tipp zu KeePassWinHello entfällt damit), KeeLiveSync geladen, irgendein Eintrag mit Einmalcode in den geöffneten Datenbanken, Passwortprüfung eingeschaltet
         /// </summary>
         [JsonRpcMethod]
         public Jayrock.Json.JsonObject GetFerryTips()
         {
             var result = new Jayrock.Json.JsonObject();
-            bool winHello = false;
             bool keeLiveSync = false;
             foreach (System.Reflection.Assembly a in AppDomain.CurrentDomain.GetAssemblies())
             {
-                string name = a.GetName().Name;
-                if (name.IndexOf("WinHello", StringComparison.OrdinalIgnoreCase) >= 0) winHello = true;
-                if (string.Equals(name, "KeeLiveSync", StringComparison.OrdinalIgnoreCase)) keeLiveSync = true;
+                if (string.Equals(a.GetName().Name, "KeeLiveSync", StringComparison.OrdinalIgnoreCase)) keeLiveSync = true;
             }
             bool anyOtp = false;
             bool anyPasskey = false;
@@ -678,7 +675,7 @@ namespace KeePassFerry
                 }
                 if (anyOtp && anyPasskey) break;
             }
-            result["winHello"] = winHello;
+            result["winHello"] = true;
             result["keeLiveSync"] = keeLiveSync;
             result["anyOtp"] = anyOtp;
             result["anyPasskey"] = anyPasskey;
@@ -1160,8 +1157,8 @@ namespace KeePassFerry
         }
 
         /// <summary>
-        /// "opening" (KeeLiveSync öffnet noch Datenbanken, danach Signal ALL_DATABASES_OPENED), "done" oder
-        /// "unknown" (KeeLiveSync fehlt oder meldet es nicht)
+        /// "opening" (KeePassFerry oder KeeLiveSync öffnet noch Datenbanken, danach Signal ALL_DATABASES_OPENED), "done" oder
+        /// "unknown" (keines von beiden entsperrt mehrere, oder KeeLiveSync meldet es nicht)
         /// </summary>
         [JsonRpcMethod]
         public string GetUnlockStatus()
@@ -1319,7 +1316,7 @@ namespace KeePassFerry
                         // Abgebrochen: zurück zum vorher offenen Tab
                         if (!open && active != null && active != locked && active.Database.IsOpen)
                             mw.MakeDocumentActive(active);
-                        if (!open)
+                        if (!open && !_keePassRpcPlugin.DatabaseUnlock.ReportsCancelLater())
                             _keePassRpcPlugin.SignalAllManagedRPCClients(KeePassFerry.Models.DataExchange.Signal.UNLOCK_CANCELLED);
                     }
                 });

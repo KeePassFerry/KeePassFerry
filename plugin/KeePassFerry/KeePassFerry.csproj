@@ -195,6 +195,10 @@
     <Compile Include="FerryText.cs" />
     <Compile Include="FerryForeground.cs" />
     <Compile Include="KeeLiveSyncStatus.cs" />
+    <Compile Include="UnlockList.cs" />
+    <Compile Include="HelloVault.cs" />
+    <Compile Include="HelloOwner.cs" />
+    <Compile Include="DatabaseUnlock.cs" />
     <Compile Include="FerryRestart.cs" />
     <Compile Include="FerryUpdater.cs" />
     <Compile Include="PrereleaseExtension.cs" />
@@ -202,6 +206,7 @@
     <Compile Include="HibpStatus.cs" />
     <Compile Include="HibpChecker.cs" />
     <Compile Include="Forms\FormScaling.cs" />
+    <Compile Include="Forms\DatabasesPage.cs" />
     <Compile Include="MatchAccuracySettings.cs" />
     <Compile Include="FerryReleaseKey.cs" />
     <Compile Include="MatchAccuracyMethod.cs" />
