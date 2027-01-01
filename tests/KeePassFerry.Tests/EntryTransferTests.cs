@@ -192,6 +192,27 @@ namespace KeePassFerry.Tests
         }
 
         [TestMethod]
+        public void OtpColumn_ShowsTheLastSeconds()
+        {
+            Func<int, TotpResult> left = n => new TotpResult { code = "123456", period = 30, remainingSeconds = n };
+            Assert.AreEqual("123 456", OtpColumn.Text(left(6), true));
+            Assert.AreEqual("123 456 (5)", OtpColumn.Text(left(5), true));
+            Assert.AreEqual("123 456 (1)", OtpColumn.Text(left(1), true));
+            Assert.AreEqual("123 456", OtpColumn.Text(left(1), false), "Dragging a cell takes only the code");
+            Assert.AreEqual("", OtpColumn.Text(null, true));
+        }
+
+        [TestMethod]
+        public void OtpColumn_RefreshesEverySecondOnlyBeforeACodeExpires()
+        {
+            Assert.IsFalse(OtpColumn.IsDue(301, 60, false));
+            Assert.IsTrue(OtpColumn.IsDue(305, 60, false), "Every five seconds");
+            for (int s = 325; s < 330; s++) Assert.IsTrue(OtpColumn.IsDue(s, 65, false), "Second " + s);
+            Assert.IsFalse(OtpColumn.IsDue(331, 66, false));
+            Assert.IsTrue(OtpColumn.IsDue(331, 66, true), "While a countdown is shown");
+        }
+
+        [TestMethod]
         public void OtpColumn_GroupsDigits()
         {
             Assert.AreEqual("123 456", OtpColumn.Grouped("123456"));

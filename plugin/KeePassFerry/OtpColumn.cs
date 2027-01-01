@@ -10,17 +10,23 @@ namespace KeePassFerry
 {
     /// <summary>
     /// Spalte mit dem aktuellen Einmalcode in der Eintragsliste (Ansicht, Spalten konfigurieren). Doppelklick kopiert den Code.
+    /// In den letzten Sekunden steht die Restzeit in Klammern dahinter.
     /// </summary>
     internal sealed class OtpColumn : ColumnProvider, IDisposable
     {
         // KeePass merkt sich die Spalte unter diesem Namen, deshalb in jeder Sprache gleich
         internal const string Name = "KeePassFerry OTP";
 
+        // Restzeit ab so vielen Sekunden anzeigen
+        private const int CountdownSeconds = 5;
+
         private readonly IPluginHost _host;
         private readonly OtpClipboard _clipboard;
         private readonly Timer _timer = new Timer { Interval = 1000 };
         private ListView _list;
         private long _lastStep;
+        // beim letzten Auffrischen stand bei mindestens einem Code die Restzeit
+        private bool _countdown;
 
         internal OtpColumn(IPluginHost host, OtpClipboard clipboard)
         {
@@ -35,9 +41,10 @@ namespace KeePassFerry
             get { return new[] { Name }; }
         }
 
+        // KeePass holt hier auch den Text beim Ziehen einer Zelle: ohne Restzeit, die ergänzt Refresh
         public override string GetCellData(string strColumnName, PwEntry pe)
         {
-            return strColumnName == Name && pe != null ? Text(pe) : "";
+            return strColumnName == Name && pe != null ? Text(Current(pe, DateTime.UtcNow), false) : "";
         }
 
         public override bool SupportsCellAction(string strColumnName)
@@ -52,11 +59,31 @@ namespace KeePassFerry
             if (db != null) _clipboard.Copy(pe, db);
         }
 
-        private static string Text(PwEntry entry)
+        private static TotpResult Current(PwEntry entry, DateTime utcNow)
         {
-            if (!Totp.HasTotp(entry)) return "";
-            TotpResult totp = Totp.Compute(entry, null, DateTime.UtcNow);
-            return totp == null ? "" : Grouped(totp.code);
+            return Totp.HasTotp(entry) ? Totp.Compute(entry, null, utcNow) : null;
+        }
+
+        /// <summary>Text der Zelle, z. B. "123 456", kurz vor Ablauf mit countdown "123 456 (5)"</summary>
+        internal static string Text(TotpResult totp, bool countdown)
+        {
+            if (totp == null) return "";
+            string code = Grouped(totp.code);
+            return countdown && IsExpiring(totp) ? code + " (" + totp.remainingSeconds + ")" : code;
+        }
+
+        private static bool IsExpiring(TotpResult totp)
+        {
+            return totp != null && totp.remainingSeconds <= CountdownSeconds;
+        }
+
+        /// <summary>
+        /// Auffrischen nötig: alle fünf Sekunden (Codes wechseln nur zu Vielfachen davon, üblich 30 oder 60), dazu jede Sekunde,
+        /// solange eine Restzeit angezeigt wird, und in den letzten Sekunden eines 30-Sekunden-Codes
+        /// </summary>
+        internal static bool IsDue(long seconds, long lastStep, bool countdown)
+        {
+            return seconds / 5 != lastStep || countdown || seconds % 30 >= 30 - CountdownSeconds;
         }
 
         /// <summary>Sechs Ziffern und mehr in zwei Hälften, z. B. 123 456</summary>
@@ -67,13 +94,14 @@ namespace KeePassFerry
             return code.Substring(0, half) + " " + code.Substring(half);
         }
 
-        // Codes wechseln nur zu Vielfachen von fünf Sekunden (üblich 30 oder 60): dann nur die Zellen dieser Spalte
-        // neu schreiben, Auswahl und Bildlauf bleiben
+        // Nur die Zellen dieser Spalte neu schreiben, Auswahl und Bildlauf bleiben
         private void Refresh()
         {
-            long step = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds / 5;
-            if (step == _lastStep) return;
-            _lastStep = step;
+            DateTime now = DateTime.UtcNow;
+            long seconds = (long)(now - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+            if (!IsDue(seconds, _lastStep, _countdown)) return;
+            _lastStep = seconds / 5;
+            _countdown = false;
             Form main = _host.MainWindow;
             if (main == null || !main.Visible || main.WindowState == FormWindowState.Minimized) return;
             int index = VisibleIndex();
@@ -88,7 +116,9 @@ namespace KeePassFerry
             {
                 var row = item.Tag as PwListItem;
                 if (row == null || row.Entry == null || index >= item.SubItems.Count) continue;
-                string text = Text(row.Entry);
+                TotpResult totp = Current(row.Entry, now);
+                _countdown |= IsExpiring(totp);
+                string text = Text(totp, true);
                 if (item.SubItems[index].Text != text) item.SubItems[index].Text = text;
             }
         }
