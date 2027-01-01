@@ -234,5 +234,6 @@
   "With \"No\" you unlock with Windows Hello as usual, and KeePassFerry asks again tomorrow at the earliest.": "选择“否”则照常使用 Windows Hello 解锁，KeePassFerry 最早明天再次询问。",
   "After {0} days": "{0} 天后",
   "Master password reminder:": "主密码提醒：",
-  "If you have only used Windows Hello for that long, KeePassFerry asks whether you want to enter the master password again, so that you do not forget it.": "如果你在这段时间内只使用了 Windows Hello，KeePassFerry 会询问你是否要重新输入一次主密码，以免忘记。"
+  "If you have only used Windows Hello for that long, KeePassFerry asks whether you want to enter the master password again, so that you do not forget it.": "如果你在这段时间内只使用了 Windows Hello，KeePassFerry 会询问你是否要重新输入一次主密码，以免忘记。",
+  "See browser extension.": "请查看浏览器扩展。"
 }

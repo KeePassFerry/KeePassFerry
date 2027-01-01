@@ -90,6 +90,9 @@ export function pluginUpdateAvailable(features: string[]): boolean {
 // auf Wunsch neu (GetRestartPendingVersion, RestartKeePass, Signal 15)
 export const RESTART_FEATURE = "KEEPASSFERRY_RESTART";
 
+// Plugin zeigt die Version, die diese Erweiterung braucht, in der Update-Überprüfung von KeePass (ReportNeededPluginVersion)
+export const NEEDED_VERSION_FEATURE = "KEEPASSFERRY_NEEDED_VERSION";
+
 // Name des Hinweises "KeePass neu starten" im Popup
 export const PLUGIN_RESTART_NOTICE = "keepassferry-plugin-restart";
 

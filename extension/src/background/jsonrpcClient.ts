@@ -14,7 +14,7 @@ import { FerryURL } from "../common/FerryURL";
 import { hostInDomains, relatedDomains } from "../common/relatedDomains";
 import { withoutUserInfo } from "../common/urlUserInfo";
 import { FIND_WITHOUT_SECRETS_FEATURE, omitSecrets } from "../common/secrets";
-import { GENERATOR_PROFILES_FEATURE, PASSKEY_USER_VERIFIED_PLUGIN_VERSION, RESTART_FEATURE, UNLOCK_STATUS_FEATURE, pluginUpdateParams, pluginVersionAtLeast } from "../common/FeatureFlags";
+import { GENERATOR_PROFILES_FEATURE, NEEDED_VERSION_FEATURE, PASSKEY_USER_VERIFIED_PLUGIN_VERSION, RECOMMENDED_PLUGIN_VERSION, RESTART_FEATURE, UNLOCK_STATUS_FEATURE, pluginUpdateParams, pluginVersionAtLeast } from "../common/FeatureFlags";
 
 /*
 jsonrpcClient provides a JSON-RPC client and method proxies for
@@ -257,6 +257,13 @@ export class jsonrpcClient {
         if (!sessionManager || !(sessionManager.features() ?? []).includes(RESTART_FEATURE)) return "";
         const responses = await this.pluginClient.request([sessionManager], "GetRestartPendingVersion", []);
         return responses?.[0]?.resultWrapper?.result ?? "";
+    }
+
+    // Dem Plugin die Version nennen, die "Jetzt aktualisieren" installiert (Anzeige in der Update-Überprüfung von KeePass)
+    async reportNeededPluginVersion() {
+        const sessionManager = this.pluginClient.getUpdateSessionManager();
+        if (!(sessionManager?.features() ?? []).includes(NEEDED_VERSION_FEATURE)) return;
+        await this.pluginClient.request([sessionManager], "ReportNeededPluginVersion", [RECOMMENDED_PLUGIN_VERSION]);
     }
 
     // KeePass neu starten: "started", "busy" (Fenster mit möglichen Eingaben offen), "uptodate", "failed" oder null

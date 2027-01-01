@@ -83,7 +83,11 @@ namespace KeePassFerry
 
             // KeePassFerry: Profile des Passwortgenerators von KeePass, nur zum Lesen (GetGeneratorProfiles,
             // GenerateFromProfile, OpenPasswordGenerator)
-            "KEEPASSFERRY_GENERATOR_PROFILES"
+            "KEEPASSFERRY_GENERATOR_PROFILES",
+
+            // KeePassFerry: Die Erweiterung nennt die Plugin-Version, die sie braucht, für die Update-Überprüfung von KeePass
+            // (ReportNeededPluginVersion)
+            "KEEPASSFERRY_NEEDED_VERSION"
         };
 
         // Zusätzlich die Produktversion des Plugins ("KEEPASSFERRY_VERSION_1.2.3"): Die Erweiterung erkennt daran ein

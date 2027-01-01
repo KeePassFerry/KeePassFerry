@@ -341,6 +341,9 @@ Technical detail: " + ex.Message);
                 gf.Shown += editGroupFormShown;
                 return;
             }
+
+            var uf = e.Form as UpdateCheckForm;
+            if (uf != null) UpdateWindow.Attach(uf);
         }
 
         private void editGroupFormShown(object sender, EventArgs e)

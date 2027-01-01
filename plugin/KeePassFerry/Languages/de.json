@@ -234,5 +234,6 @@
   "With \"No\" you unlock with Windows Hello as usual, and KeePassFerry asks again tomorrow at the earliest.": "Mit „Nein“ entsperrst du wie gewohnt mit Windows Hello. KeePassFerry fragt frühestens morgen wieder.",
   "After {0} days": "Nach {0} Tagen",
   "Master password reminder:": "Ans Hauptpasswort erinnern:",
-  "If you have only used Windows Hello for that long, KeePassFerry asks whether you want to enter the master password again, so that you do not forget it.": "Wenn du so lange nur Windows Hello benutzt hast, fragt KeePassFerry, ob du das Hauptpasswort wieder einmal eingeben möchtest, damit du es nicht vergisst."
+  "If you have only used Windows Hello for that long, KeePassFerry asks whether you want to enter the master password again, so that you do not forget it.": "Wenn du so lange nur Windows Hello benutzt hast, fragt KeePassFerry, ob du das Hauptpasswort wieder einmal eingeben möchtest, damit du es nicht vergisst.",
+  "See browser extension.": "Siehe Browser-Erweiterung."
 }

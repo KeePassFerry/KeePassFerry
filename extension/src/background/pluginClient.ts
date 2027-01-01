@@ -195,6 +195,7 @@ export class pluginClient {
         }
         this.onConnectStartup();
         reportDiagSwitch(true);
+        ferry.rpc.reportNeededPluginVersion().catch(() => {});
         // Der Store aktualisiert nur die Erweiterung: ein älteres Plugin um ein Update bitten, nach dem Update den
         // Hinweis wieder entfernen
         this.refreshPluginNotice();

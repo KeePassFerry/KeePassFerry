@@ -170,6 +170,8 @@ call RenameEntryField[0] String
 call RenameEntryField[1] String
 call RenameEntryField[2] String
 call RenameEntryField[3] String
+call ReportNeededPluginVersion -> Boolean
+call ReportNeededPluginVersion[0] String
 call RequestUnlock -> String
 call RestartKeePass -> String
 call SetDiagnostics -> Boolean
