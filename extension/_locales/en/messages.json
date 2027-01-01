@@ -2175,6 +2175,18 @@
   "ferry_news_1_0_53_3_text": {
     "message": "\"Recommended\" creates a secure password right away; under \"Custom\" you set length and characters yourself. The generator no longer uses profiles from KeePass and also works while KeePass is locked."
   },
+  "ferry_news_1_0_63_1_title": {
+    "message": "Unlock with Windows Hello"
+  },
+  "ferry_news_1_0_63_1_text": {
+    "message": "KeePassFerry can now unlock your databases itself with face, fingerprint or PIN. Turn it on in KeePass: Tools → KeePassFerry Options → Databases."
+  },
+  "ferry_news_1_0_63_2_title": {
+    "message": "Unlock several databases at once"
+  },
+  "ferry_news_1_0_63_2_text": {
+    "message": "Selected databases open together when KeePass starts and after locking. One confirmation is enough for all databases with Windows Hello."
+  },
   "ferry_news_1_0_62_1_title": {
     "message": "Manage passkeys and one-time codes in KeePass"
   },

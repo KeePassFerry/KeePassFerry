@@ -2,6 +2,12 @@
 
 English · [Deutsch](#deutsch)
 
+## 1.0.63 – 2027-01-01
+
+- KeePass: KeePassFerry can now unlock databases with Windows Hello (face, fingerprint or PIN), without another plugin. Turn it on per database on the new "Databases" tab of the KeePassFerry options. The keys are stored encrypted on this device; only Windows Hello releases them. If you change the master key, the stored key is renewed automatically. Use only one plugin for Windows Hello per database, such as KeePassFerry or KeePassWinHello.
+- KeePass: several databases can be unlocked together when KeePass starts and after locking. One confirmation is enough for all databases with Windows Hello; KeePass asks for the master key of the others one after the other. Cancelling moves on to the next database. All other databases stay available as a locked tab.
+- Both features are off until you turn them on.
+
 ## 1.0.62 – 2026-12-30
 
 - KeePass: entries have a new menu "KeePassFerry" for passkeys and one-time codes. It copies, moves and removes them, also between two open databases and without using the clipboard. It also shows the details of a passkey, copies the current code and shows the key as a QR code for a second device.
@@ -993,6 +999,12 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## 1.0.63 – 2027-01-01
+
+- KeePass: KeePassFerry kann Datenbanken jetzt selbst mit Windows Hello (Gesicht, Fingerabdruck oder PIN) entsperren, ohne weiteres Plugin. Einschalten lässt es sich je Datenbank im neuen Reiter „Datenbanken“ der KeePassFerry-Optionen. Die Schlüssel liegen verschlüsselt auf diesem Gerät, nur Windows Hello gibt sie frei. Änderst du den Hauptschlüssel, wird der gespeicherte Schlüssel automatisch erneuert. Nutze je Datenbank nur ein Plugin für Windows Hello, also zum Beispiel KeePassFerry oder KeePassWinHello.
+- KeePass: Mehrere Datenbanken lassen sich beim Start von KeePass und nach dem Sperren gemeinsam entsperren. Für alle mit Windows Hello genügt eine Bestätigung, bei den übrigen fragt KeePass nacheinander nach dem Hauptschlüssel. Abbrechen führt zur nächsten Datenbank. Alle anderen Datenbanken bleiben als gesperrter Tab erreichbar.
+- Beides ist ausgeschaltet, bis du es einschaltest.
 
 ## 1.0.62 – 2026-12-30
 

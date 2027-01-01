@@ -2175,6 +2175,18 @@
   "ferry_news_1_0_53_3_text": {
     "message": "“推荐”会立即创建安全的密码；在“自定义”中可自行设置长度和字符。生成器不再使用 KeePass 的配置，在 KeePass 锁定时也能使用。"
   },
+  "ferry_news_1_0_63_1_title": {
+    "message": "使用 Windows Hello 解锁"
+  },
+  "ferry_news_1_0_63_1_text": {
+    "message": "KeePassFerry 现在可以直接通过面部、指纹或 PIN 解锁你的数据库。在 KeePass 中启用：工具 → KeePassFerry 选项 → 数据库。"
+  },
+  "ferry_news_1_0_63_2_title": {
+    "message": "一次解锁多个数据库"
+  },
+  "ferry_news_1_0_63_2_text": {
+    "message": "选定的数据库会在 KeePass 启动时和锁定后一起打开。所有启用 Windows Hello 的数据库只需确认一次。"
+  },
   "ferry_news_1_0_62_1_title": {
     "message": "在 KeePass 中管理通行密钥和一次性验证码"
   },
