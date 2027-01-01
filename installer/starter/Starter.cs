@@ -262,7 +262,7 @@ namespace KeePassFerry.Installer
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
             catch (Exception) { }
 
-            _status = new Label { Left = 20, Top = 20, AutoSize = true, Text = Starter.T("Downloading KeePassFerry …") };
+            _status = new Label { Left = 20, Top = 20, AutoSize = true, Text = Starter.T("Downloading KeePassFerry…") };
             _progress = new ProgressBar { Left = 20, Top = 66, Width = 400, Height = 18, Style = ProgressBarStyle.Marquee, MarqueeAnimationSpeed = 30 };
             _link = new LinkLabel { Left = 20, Top = 66, AutoSize = true, Visible = false, Text = Starter.T("Download the setup from GitHub") };
             _link.LinkClicked += delegate { Process.Start(Starter.ReleasePage); };
@@ -315,7 +315,7 @@ namespace KeePassFerry.Installer
                 ShowError(result.Error);
                 return;
             }
-            _status.Text = Starter.T("Starting KeePassFerry {0} …").Replace("{0}", result.Version);
+            _status.Text = Starter.T("Starting KeePassFerry {0}…").Replace("{0}", result.Version);
             Arrange();
             Process setup;
             try
