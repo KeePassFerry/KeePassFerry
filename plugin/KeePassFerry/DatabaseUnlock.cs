@@ -22,6 +22,8 @@ namespace KeePassFerry
     /// </summary>
     internal sealed class DatabaseUnlock : IDisposable
     {
+        /// <summary>Meldungsfenster vor die anderen Programme holen (MB_SETFOREGROUND, MB_TOPMOST)</summary>
+        private const MessageBoxOptions InFront = (MessageBoxOptions)0x50000;
         private const BindingFlags NonPublic = BindingFlags.Instance | BindingFlags.NonPublic;
         private static readonly FieldInfo PromptIoc = typeof(KeyPromptForm).GetField("m_ioInfo", NonPublic);
         private static readonly FieldInfo PromptKey = typeof(KeyPromptForm).GetField("m_pKey", NonPublic);
@@ -74,6 +76,8 @@ namespace KeePassFerry
         private string _rejected;
         /// <summary>Datenbank, für die Windows Hello zuletzt nicht bestätigt wurde; danach erscheint die normale Abfrage</summary>
         private string _declined;
+        /// <summary>Datenbank, deren Hauptschlüssel gerade in der Abfrage von KeePass eingegeben wurde und die noch nicht offen ist</summary>
+        private volatile string _typed;
         /// <summary>Datenbank, deren Tab beim Sperren aktiv war, wenn AfterLocking einen anderen aktiviert hat (_lockedFront)</summary>
         private UnlockDatabase _lockedTab;
         private string _lockedFront;
@@ -150,11 +154,13 @@ namespace KeePassFerry
         private void OnWindowAdded(object sender, GwmWindowEventArgs e)
         {
             var form = e.Form as KeyPromptForm;
-            if (form == null || _opening || PromptIoc == null || UnlockList.All.Count == 0) return;
+            if (form == null || PromptIoc == null || UnlockList.All.Count == 0) return;
             try
             {
                 var ioc = PromptIoc.GetValue(form) as IOConnectionInfo;
                 if (ioc == null) return;
+                WatchTyped(form, ioc);
+                if (_opening) return;
                 WatchCancel(form, ioc);
                 UnlockDatabase database = Find(ioc);
                 // geöffnete Datenbank: KeePass lässt sich den Hauptschlüssel bestätigen (z. B. vor dem Exportieren)
@@ -226,6 +232,7 @@ namespace KeePassFerry
                 return;
             }
             _declined = null;
+            if (WantsToType(new[] { database }, active) != null || !IsUnanswered(form)) return;
             CompositeKey key = null;
             bool cancelled = false;
             _confirming = true;
@@ -281,6 +288,41 @@ namespace KeePassFerry
                 HelloVault.Unlock(owner, databases.Count == 1
                     ? FerryText.T("KeePassFerry: unlock \"{0}\"", databases[0].Name)
                     : FerryText.T("KeePassFerry: unlock {0} databases", databases.Count));
+        }
+
+        /// <summary>
+        /// An das Hauptpasswort erinnern, wenn es bei einer dieser Datenbanken lange nicht eingegeben wurde, und fragen, ob man
+        /// es jetzt eingeben möchte. Als Meldungsfenster von Windows, damit währenddessen nichts Neues beginnt (siehe Post).
+        /// </summary>
+        /// <returns>Datenbank, die über die Abfrage von KeePass geöffnet werden soll, sonst null</returns>
+        private UnlockDatabase WantsToType(IEnumerable<UnlockDatabase> databases, IntPtr active)
+        {
+            DateTime now = DateTime.UtcNow;
+            UnlockDatabase database = databases.FirstOrDefault(d => UnlockList.IsReminderDue(d, now));
+            if (database == null) return null;
+            UnlockList.ReminderShown(now);
+            _confirming = true;
+            try
+            {
+                using (var owner = new HelloOwner(_main, active))
+                    return MessageBox.Show(owner, FerryText.T("You have not entered the master password of \"{0}\" for {1} days. Enter it now so that you do not forget it?", database.Name, UnlockList.DaysSinceTyped(database, now)) +
+                        "\n\n" + FerryText.T("With \"No\" you unlock with Windows Hello as usual, and KeePassFerry asks again tomorrow at the earliest."),
+                        "KeePassFerry", MessageBoxButtons.YesNo, MessageBoxIcon.Information, MessageBoxDefaultButton.Button1, InFront) == DialogResult.Yes ? database : null;
+            }
+            finally
+            {
+                _confirming = false;
+            }
+        }
+
+        /// <summary>Merken, dass der Hauptschlüssel eingegeben und nicht von einem Plugin eingesetzt wurde</summary>
+        private void WatchTyped(KeyPromptForm form, IOConnectionInfo ioc)
+        {
+            form.FormClosed += delegate
+            {
+                UnlockDatabase database = form.DialogResult == DialogResult.OK && form.Opacity > 0 ? Find(ioc) : null;
+                _typed = database != null ? database.Id : null;
+            };
         }
 
         /// <summary>Abfrage von KeePass beobachten: Bricht man sie ab, kommt die nächste Datenbank an die Reihe</summary>
@@ -444,7 +486,9 @@ namespace KeePassFerry
             _declined = null;
             if (_started && !_opening && _run == null && IsAnyDue(id, declined)) Start(new Run { Declined = declined });
             if (id == null) return;
-            Action after = delegate { AfterOpened(id, db); };
+            bool typed = _typed == id;
+            _typed = null;
+            Action after = delegate { AfterOpened(id, db, typed); };
             if (_run != null) _afterRun.Add(after);
             else Post(after);
         }
@@ -560,12 +604,23 @@ namespace KeePassFerry
             Func<UnlockDatabase, bool> isTrigger = d => run.Trigger != null && d.Id == run.Trigger.Id;
             List<UnlockDatabase> targets = Databases.Where(d => Document(d) == null && (isTrigger(d) || (d.Id != run.Skip && IsDue(d)))).ToList();
             List<UnlockDatabase> hello = targets.Where(UsesHello).ToList();
+            IntPtr window = run.ActiveWindow != IntPtr.Zero ? run.ActiveWindow : HelloOwner.ActiveWindow;
+            if (!run.Declined)
+            {
+                UnlockDatabase typed = WantsToType(hello, window);
+                hello.Remove(typed);
+                if (run.Aborted)
+                {
+                    Finish(run);
+                    return;
+                }
+            }
             if (hello.Count > 0 && !run.Declined)
             {
                 _confirming = true;
                 try
                 {
-                    Confirm(hello, run.ActiveWindow != IntPtr.Zero ? run.ActiveWindow : HelloOwner.ActiveWindow);
+                    Confirm(hello, window);
                     foreach (UnlockDatabase d in hello)
                     {
                         CompositeKey key = HelloVault.Load(d);
@@ -717,7 +772,7 @@ namespace KeePassFerry
             UnlockDatabase database = Find(db.IOConnectionInfo);
             if (database == null || !database.Hello || !IsKeyOutdated(database, db)) return;
             string id = database.Id;
-            Post(delegate { AfterOpened(id, db); });
+            Post(delegate { AfterOpened(id, db, false); });
         }
 
         private static bool IsKeyOutdated(UnlockDatabase database, PwDatabase db)
@@ -726,14 +781,24 @@ namespace KeePassFerry
                 Math.Abs((database.KeyChanged.ToUniversalTime() - db.MasterKeyChanged.ToUniversalTime()).TotalSeconds) > 1;
         }
 
-        /// <summary>Nach dem Öffnen: Schlüssel für Windows Hello ablegen oder erneuern</summary>
-        private void AfterOpened(string id, PwDatabase db)
+        /// <summary>Nach dem Öffnen: Eingabe des Hauptpassworts merken, Schlüssel für Windows Hello ablegen oder erneuern</summary>
+        private void AfterOpened(string id, PwDatabase db, bool typed)
         {
             UnlockDatabase database = Databases.FirstOrDefault(d => d.Id == id);
-            if (database == null || !database.Hello || !db.IsOpen || db.MasterKey == null || !HelloVault.Available || !IsKeyOutdated(database, db)) return;
-            if (!Store(_main, new[] { database })) return;
+            if (database == null || !database.Hello || !db.IsOpen || db.MasterKey == null) return;
+            // ohne bekannten Zeitpunkt (ältere Version) zählt ab jetzt
+            bool noted = (typed || database.PasswordTyped == DateTime.MinValue) && HasPassword(db);
+            if (noted) database.PasswordTyped = DateTime.UtcNow;
+            bool stored = HelloVault.Available && IsKeyOutdated(database, db) && Store(_main, new[] { database });
+            if (!noted && !stored) return;
             UnlockList.Save(UnlockList.All);
             _main.SaveConfig();
+        }
+
+        /// <summary>Der Hauptschlüssel enthält ein Passwort, nicht nur eine Schlüsseldatei oder das Windows-Konto</summary>
+        private static bool HasPassword(PwDatabase db)
+        {
+            return db.MasterKey != null && db.MasterKey.ContainsType(typeof(KcpPassword));
         }
 
         /// <summary>Hauptschlüssel offener Datenbanken ablegen; höchstens eine Bestätigung</summary>
@@ -749,6 +814,7 @@ namespace KeePassFerry
                     if (doc == null) continue;
                     HelloVault.Store(d, doc.Database.MasterKey);
                     d.KeyChanged = doc.Database.MasterKeyChanged.ToUniversalTime();
+                    d.PasswordTyped = HasPassword(doc.Database) ? DateTime.UtcNow : DateTime.MinValue;
                 }
                 return true;
             }
@@ -776,7 +842,7 @@ namespace KeePassFerry
             foreach (UnlockDatabase old in before.Where(b => !items.Any(d => d.Id == b.Id && d.Hello))) HelloVault.Remove(old);
             // ohne Datenbank mit Windows Hello auch der Tresor: beim nächsten Einschalten entsteht ein neuer ohne Abfrage
             if (!items.Any(d => d.Hello)) HelloVault.RemoveAll();
-            foreach (UnlockDatabase d in items.Where(d => !d.Hello)) d.KeyChanged = DateTime.MinValue;
+            foreach (UnlockDatabase d in items.Where(d => !d.Hello)) d.KeyChanged = d.PasswordTyped = DateTime.MinValue;
             UnlockList.Save(items);
             ForgetIfAllClosed();
             AddLockedTabs(items.Where(d => previous(d) == null && !UnlockList.BelongsToKeeLiveSync(d.Path)));

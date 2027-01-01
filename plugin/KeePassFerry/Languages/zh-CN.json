@@ -229,5 +229,10 @@
   "KeePassFerry: unlock \"{0}\"": "KeePassFerry：解锁“{0}”",
   "KeePassFerry: unlock {0} databases": "KeePassFerry：解锁 {0} 个数据库",
   "KeePassFerry: set up Windows Hello": "KeePassFerry：设置 Windows Hello",
-  "Windows Hello could not be set up: {0}": "无法设置 Windows Hello：{0}"
+  "Windows Hello could not be set up: {0}": "无法设置 Windows Hello：{0}",
+  "You have not entered the master password of \"{0}\" for {1} days. Enter it now so that you do not forget it?": "你已有 {1} 天没有输入“{0}”的主密码。要现在输入一次以免忘记吗？",
+  "With \"No\" you unlock with Windows Hello as usual, and KeePassFerry asks again tomorrow at the earliest.": "选择“否”则照常使用 Windows Hello 解锁，KeePassFerry 最早明天再次询问。",
+  "After {0} days": "{0} 天后",
+  "Master password reminder:": "主密码提醒：",
+  "If you have only used Windows Hello for that long, KeePassFerry asks whether you want to enter the master password again, so that you do not forget it.": "如果你在这段时间内只使用了 Windows Hello，KeePassFerry 会询问你是否要重新输入一次主密码，以免忘记。"
 }

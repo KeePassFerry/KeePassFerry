@@ -229,7 +229,7 @@ namespace KeePassFerry.Forms
             foreach (UnlockDatabase d in saved.Concat(Items))
             {
                 d.Hello = false;
-                d.KeyChanged = DateTime.MinValue;
+                d.KeyChanged = d.PasswordTyped = DateTime.MinValue;
             }
             UnlockList.Save(saved);
             _host.MainWindow.SaveConfig();

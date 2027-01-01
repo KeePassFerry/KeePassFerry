@@ -25,6 +25,7 @@ namespace KeePassFerry.Forms
         private readonly CheckBox _hibp;
         private readonly ComboBox _expiryMode;
         private readonly ComboBox _expiryWarn;
+        private readonly ComboBox _passwordReminder;
         private readonly ListView _clients;
         private readonly Button _unpair;
         private readonly Button _rename;
@@ -139,6 +140,12 @@ namespace KeePassFerry.Forms
             databases.Text(HelloVault.Available
                 ? FerryText.T("Only turn this on if no other plugin handles Windows Hello, such as KeePassWinHello, WinHelloUnlock or KeePassQuickUnlock.")
                 : FerryText.T("Windows Hello is not available on this device."));
+            _passwordReminder = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 250 };
+            foreach (int days in UnlockList.ReminderDaysChoices)
+                _passwordReminder.Items.Add(days == 0 ? FerryText.T("Never") : FerryText.T("After {0} days", days));
+            _passwordReminder.SelectedIndex = Array.IndexOf(UnlockList.ReminderDaysChoices, UnlockList.ReminderDays);
+            databases.Row(FerryText.T("Master password reminder:"), _passwordReminder);
+            databases.Hint(FerryText.T("If you have only used Windows Hello for that long, KeePassFerry asks whether you want to enter the master password again, so that you do not forget it."));
             databases.Buttons(_databases.DeleteKeys);
 
             var updates = new Stack(tabUpdates, pageWidth);
@@ -598,6 +605,7 @@ namespace KeePassFerry.Forms
                 DialogResult = DialogResult.None;
                 return;
             }
+            UnlockList.ReminderDays = UnlockList.ReminderDaysChoices[Math.Max(0, _passwordReminder.SelectedIndex)];
             _host.CustomConfig.SetBool(KeyEditNewEntries, _editNewEntries.Checked);
             bool prereleaseChanged = _prerelease.Checked != FerryUpdater.Prerelease;
             if (prereleaseChanged) _host.CustomConfig.SetBool(FerryUpdater.PrereleaseConfigKey, _prerelease.Checked);

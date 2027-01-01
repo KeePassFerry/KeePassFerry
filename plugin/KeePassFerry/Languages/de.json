@@ -229,5 +229,10 @@
   "KeePassFerry: unlock \"{0}\"": "KeePassFerry: „{0}“ entsperren",
   "KeePassFerry: unlock {0} databases": "KeePassFerry: {0} Datenbanken entsperren",
   "KeePassFerry: set up Windows Hello": "KeePassFerry: Windows Hello einrichten",
-  "Windows Hello could not be set up: {0}": "Windows Hello konnte nicht eingerichtet werden: {0}"
+  "Windows Hello could not be set up: {0}": "Windows Hello konnte nicht eingerichtet werden: {0}",
+  "You have not entered the master password of \"{0}\" for {1} days. Enter it now so that you do not forget it?": "Du hast das Hauptpasswort von „{0}“ seit {1} Tagen nicht eingegeben. Jetzt eingeben, damit du es nicht vergisst?",
+  "With \"No\" you unlock with Windows Hello as usual, and KeePassFerry asks again tomorrow at the earliest.": "Mit „Nein“ entsperrst du wie gewohnt mit Windows Hello. KeePassFerry fragt frühestens morgen wieder.",
+  "After {0} days": "Nach {0} Tagen",
+  "Master password reminder:": "Ans Hauptpasswort erinnern:",
+  "If you have only used Windows Hello for that long, KeePassFerry asks whether you want to enter the master password again, so that you do not forget it.": "Wenn du so lange nur Windows Hello benutzt hast, fragt KeePassFerry, ob du das Hauptpasswort wieder einmal eingeben möchtest, damit du es nicht vergisst."
 }

@@ -60,6 +60,31 @@ namespace KeePassFerry.Tests
         }
 
         [TestMethod]
+        public void Reminder_ComesAfterTheChosenDays_AtMostOnceADay()
+        {
+            var config = new AceCustomConfig();
+            UnlockList.Load(config);
+            var now = new DateTime(2027, 1, 20, 12, 0, 0, DateTimeKind.Utc);
+            Func<double, UnlockDatabase> typed = days => new UnlockDatabase(@"C:\a.kdbx") { Hello = true, PasswordTyped = now.AddDays(-days) };
+            Assert.AreEqual(14, UnlockList.ReminderDays);
+            Assert.IsFalse(UnlockList.IsReminderDue(typed(13.9), now));
+            Assert.IsTrue(UnlockList.IsReminderDue(typed(14), now));
+            Assert.IsFalse(UnlockList.IsReminderDue(typed(-3), now), "Clock was set back");
+            Assert.IsFalse(UnlockList.IsReminderDue(new UnlockDatabase(@"C:\a.kdbx") { Hello = true }, now), "No password or unknown");
+            UnlockList.ReminderShown(now);
+            Assert.IsFalse(UnlockList.IsReminderDue(typed(14), now));
+            Assert.IsTrue(UnlockList.IsReminderDue(typed(14), now.AddDays(1)));
+            UnlockList.ReminderDays = 30;
+            Assert.IsFalse(UnlockList.IsReminderDue(typed(28), now.AddDays(1)));
+            UnlockList.ReminderDays = 0;
+            Assert.IsFalse(UnlockList.IsReminderDue(typed(900), now.AddDays(1)), "Never");
+            config.SetString(UnlockList.ReminderDaysConfigKey, "5");
+            Assert.AreEqual(14, UnlockList.ReminderDays, "Unknown value");
+            List<UnlockDatabase> read = UnlockList.Parse(UnlockList.Format(new[] { typed(2) }));
+            Assert.AreEqual(now.AddDays(-2), read[0].PasswordTyped.ToUniversalTime());
+        }
+
+        [TestMethod]
         public void SamePath_SameId_RegardlessOfCase()
         {
             Assert.AreEqual(new UnlockDatabase(@"C:\Daten\a.kdbx").Id, new UnlockDatabase(@"c:\daten\x\..\A.kdbx").Id);

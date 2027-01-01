@@ -24,6 +24,11 @@ namespace KeePassFerry
         /// <summary>Änderungszeit (UTC) des Masterpassworts, zu dem der gespeicherte Schlüssel gehört; MinValue: keiner gespeichert</summary>
         internal DateTime KeyChanged { get; set; }
 
+        /// <summary>
+        /// Wann das Hauptpasswort zuletzt eingegeben wurde (UTC); MinValue: unbekannt oder Hauptschlüssel ohne Passwort
+        /// </summary>
+        internal DateTime PasswordTyped { get; set; }
+
         internal UnlockDatabase(string path)
         {
             Path = UnlockList.FullPath(path);
@@ -62,6 +67,12 @@ namespace KeePassFerry
     internal static class UnlockList
     {
         internal const string ConfigKey = "KeePassFerry.UnlockDatabases";
+        internal const string ReminderDaysConfigKey = "KeePassFerry.PasswordReminderDays";
+        private const string ReminderAskedConfigKey = "KeePassFerry.PasswordReminderAsked";
+        private const int DefaultReminderDays = 14;
+
+        /// <summary>Auswahl in den Optionen; 0: nie erinnern</summary>
+        internal static readonly int[] ReminderDaysChoices = { 0, 7, 14, 30 };
 
         private static readonly string KeeLiveSyncFolder = System.IO.Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "KeeLiveSync") + System.IO.Path.DirectorySeparatorChar;
@@ -87,6 +98,40 @@ namespace KeePassFerry
             if (_config != null) _config.SetString(ConfigKey, _items.Count == 0 ? null : Format(_items));
         }
 
+        /// <summary>Nach so vielen Tagen mit Windows Hello an das Hauptpasswort erinnern; 0: nie</summary>
+        internal static int ReminderDays
+        {
+            get
+            {
+                long days = _config != null ? _config.GetLong(ReminderDaysConfigKey, DefaultReminderDays) : DefaultReminderDays;
+                return ReminderDaysChoices.Contains((int)days) ? (int)days : DefaultReminderDays;
+            }
+            set { if (_config != null) _config.SetLong(ReminderDaysConfigKey, value); }
+        }
+
+        /// <summary>Hauptpasswort lange nicht eingegeben und heute noch nicht daran erinnert</summary>
+        internal static bool IsReminderDue(UnlockDatabase d, DateTime now)
+        {
+            return ReminderDays > 0 && d.PasswordTyped != DateTime.MinValue && DaysSinceTyped(d, now) >= ReminderDays &&
+                (_config == null || _config.GetString(ReminderAskedConfigKey, "") != Day(now));
+        }
+
+        internal static int DaysSinceTyped(UnlockDatabase d, DateTime now)
+        {
+            return (int)(now.ToUniversalTime() - d.PasswordTyped.ToUniversalTime()).TotalDays;
+        }
+
+        /// <summary>Höchstens eine Erinnerung am Tag, auch bei mehreren Datenbanken</summary>
+        internal static void ReminderShown(DateTime now)
+        {
+            if (_config != null) _config.SetString(ReminderAskedConfigKey, Day(now));
+        }
+
+        private static string Day(DateTime now)
+        {
+            return now.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+
         internal static UnlockDatabase Find(string path)
         {
             return _items.FirstOrDefault(d => Same(d.Path, path));
@@ -101,9 +146,21 @@ namespace KeePassFerry
                     { "path", d.Path },
                     { "auto", d.AutoUnlock },
                     { "hello", d.Hello },
-                    { "key", d.KeyChanged == DateTime.MinValue ? "" : d.KeyChanged.ToString("o", CultureInfo.InvariantCulture) }
+                    { "key", FormatTime(d.KeyChanged) },
+                    { "typed", FormatTime(d.PasswordTyped) }
                 });
             return JsonConvert.ExportToString(array);
+        }
+
+        private static string FormatTime(DateTime time)
+        {
+            return time == DateTime.MinValue ? "" : time.ToString("o", CultureInfo.InvariantCulture);
+        }
+
+        private static DateTime ParseTime(object value)
+        {
+            DateTime time;
+            return DateTime.TryParse(value as string, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out time) ? time : DateTime.MinValue;
         }
 
         internal static List<UnlockDatabase> Parse(string json)
@@ -120,11 +177,10 @@ namespace KeePassFerry
                     var d = new UnlockDatabase(path)
                     {
                         AutoUnlock = true.Equals(entry["auto"]),
-                        Hello = true.Equals(entry["hello"])
+                        Hello = true.Equals(entry["hello"]),
+                        KeyChanged = ParseTime(entry["key"]),
+                        PasswordTyped = ParseTime(entry["typed"])
                     };
-                    DateTime changed;
-                    if (DateTime.TryParse(entry["key"] as string, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out changed))
-                        d.KeyChanged = changed;
                     if (items.Any(x => Same(x.Path, d.Path))) continue;
                     items.Add(d);
                 }
