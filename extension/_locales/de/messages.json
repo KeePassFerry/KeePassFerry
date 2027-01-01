@@ -932,7 +932,7 @@
         "description": "KeePassFerry settings"
     },
     "ferry_status_locked_hint": {
-        "message": "Sobald eine Seite Zugangsdaten braucht, fragt KeePass nach Windows Hello bzw. deinem Master-Passwort.",
+        "message": "Sobald eine Seite Zugangsdaten braucht, fragt KeePass nach Windows Hello bzw. deinem Hauptpasswort.",
         "description": "KeePassFerry settings"
     },
     "ferry_status_blocked": {
@@ -1866,7 +1866,7 @@
         "description": "KeePassFerry"
     },
     "ferry_tip_winhello_text": {
-        "message": "Fingerabdruck, Gesicht oder PIN statt Master-Passwort, mit dem KeePass-Plugin KeePassWinHello.",
+        "message": "Fingerabdruck, Gesicht oder PIN statt Hauptpasswort, mit dem KeePass-Plugin KeePassWinHello.",
         "description": "KeePassFerry"
     },
     "ferry_tip_keelivesync_title": {
