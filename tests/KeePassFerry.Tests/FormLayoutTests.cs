@@ -330,6 +330,19 @@ namespace KeePassFerry.Tests
                         var failed = new KeePassFerry.Installer.StarterForm();
                         failed.Load += delegate { typeof(KeePassFerry.Installer.StarterForm).GetMethod("ShowError", Any).Invoke(failed, new object[] { longest }); };
                         Render(name + "-fehler", failed, problems);
+                        string notSigned = translated[KeePassFerry.Installer.Starter.NotSigned];
+                        foreach (string message in translated.Values)
+                        {
+                            var form = new KeePassFerry.Installer.StarterForm();
+                            string shown = message;
+                            form.Load += delegate
+                            {
+                                typeof(KeePassFerry.Installer.StarterForm).GetMethod("ShowError", Any).Invoke(form, new object[] { shown });
+                                bool textOnly = (bool)typeof(KeePassFerry.Installer.StarterForm).GetField("_textOnly", Any).GetValue(form);
+                                Assert.AreEqual(shown == notSigned, textOnly, language + ": link to the setup: " + shown);
+                            };
+                            Render(name + (shown == notSigned ? "-signatur" : "-meldung"), form, problems);
+                        }
                     });
                 }
             }

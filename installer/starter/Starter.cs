@@ -26,6 +26,7 @@ namespace KeePassFerry.Installer
         private const string SumsName = "SHA256SUMS.txt";
         private const string SignatureName = "SHA256SUMS.txt.sig";
         private const int MaxRedirects = 5;
+        internal const string NotSigned = "The release files are not correctly signed. Please do not download the setup for now and report the problem on GitHub.";
 
         // Öffentlicher Teil des Release-Signaturschlüssels (wie plugin/KeePassFerry/FerryReleaseKey.cs)
         internal const string PublicKeyXml = "<RSAKeyValue><Modulus>xVGoCJay6OXCxkNvWAosfgsGJifnFGJfdFU/LBm2T01F6UFtbCAO8e5kEAGNK8GLlXik2XYwBfzxV2siqPbjsIX5NI7elSOK/rPJTitP0RMKjdYye7nUekK3U4hlb+yDyXp0ZRnNbfzz/dZnvrGoHtOILq56kUZHBgLmEZ5hZk1FQfO0SpYXNOn5ADppqjsOWZkJbdXtCgxt0tGbrO7+Djj96TJgDyrCfjJu+YjHbaIUoMdKsUa4jCseF3+XtglXvfnYihzWIi2fIHg4DPBjWWx4eqm4sfVkOLG/fWAQL1W58LA2/V1AnY//68cH0wsfYmYzSnC+H45NcuUwcDRkK0qo+Gz6Oe8g0O5xcuxevBPL/52ZmN6CppX/Ak+zbM//oOS2Nx5hmbv9+F+3RONv6wVzEs4EAfOyBfTaF5t9bry/OMJzkDX8/8UYpAMW59ovU65RnIgag374RLksrs1CpYZ535mEIwDKvvVN5RmVOAVTKw7pDRcRQc8cMfDBAg5N</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
@@ -90,7 +91,7 @@ namespace KeePassFerry.Installer
             byte[] sums = Download(ReleaseUrl + SumsName);
             byte[] signature = Download(ReleaseUrl + SignatureName);
             if (sums == null || signature == null) return Fail(T("The release files could not be downloaded. Check your internet connection."));
-            if (!SignatureValid(sums, signature)) return Fail(T("The release files are not correctly signed. Please do not download the setup for now and report the problem on GitHub."));
+            if (!SignatureValid(sums, signature)) return Fail(T(NotSigned));
             string version, expected;
             if (!ParseSums(sums, out version, out expected)) return Fail(T("The checksum list is incomplete."));
 
@@ -252,6 +253,7 @@ namespace KeePassFerry.Installer
         private readonly Button _cancel;
         private readonly LinkLabel _link;
         private volatile bool _cancelled;
+        private bool _textOnly;
         public int ExitCode = 1;
 
         public StarterForm()
@@ -312,7 +314,7 @@ namespace KeePassFerry.Installer
             _progress.Width = width - 2 * margin;
             int below = Math.Max(_status.Bottom, _status.Top + 2 * Font.Height) + margin / 2;
             _progress.Top = _link.Top = below;
-            _footer.Top = below + _progress.Height + margin;
+            _footer.Top = _textOnly ? _status.Bottom + margin : below + _progress.Height + margin;
             _cancel.Width = Math.Max(_cancel.Width, _cancel.GetPreferredSize(Size.Empty).Width + margin / 2);
             _cancel.Location = new Point(width - margin - _cancel.Width, (_footer.Height - _cancel.Height) / 2);
             ClientSize = new Size(width, _footer.Bottom);
@@ -375,7 +377,9 @@ namespace KeePassFerry.Installer
         {
             _status.Text = message;
             _progress.Visible = false;
-            _link.Visible = true;
+            // Ungültige Signatur: kein Link zum Setup, von dem der Text gerade abrät
+            _textOnly = message == Starter.T(Starter.NotSigned);
+            _link.Visible = !_textOnly;
             _cancel.Text = Starter.T("Close");
             Arrange();
         }
