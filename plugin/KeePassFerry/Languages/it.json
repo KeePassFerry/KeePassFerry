@@ -75,7 +75,7 @@
   "The update was not installed: the release files are not correctly signed ({0}).\r\n\r\nPlease do not download the setup for now and report the problem on GitHub.": "L'aggiornamento non è stato installato: i file della versione non sono firmati correttamente ({0}).\n\nPer ora non scaricare il programma di installazione e segnala il problema su GitHub.",
   "The update could not be started ({0}). Please download the setup from GitHub.": "Impossibile avviare l'aggiornamento ({0}). Scarica il programma di installazione da GitHub.",
   "Check password for data breaches": "Controlla la password per violazioni di dati",
-  "Access denied by parent group \"{0}\". The setting of this entry is kept and takes effect again once access is allowed for \"{0}\".": "Accesso negato dal gruppo superiore “{0}”. L'impostazione di questa voce viene mantenuta e torna valida quando l'accesso è consentito per “{0}”.",
+  "Access denied by parent group \"{0}\". The setting of this entry is kept and takes effect again once access is allowed for \"{0}\".": "Accesso negato dal gruppo padre “{0}”. L'impostazione di questa voce viene mantenuta e torna effettiva quando l'accesso è consentito per “{0}”.",
   "Breach checking is off for this database. Turn it on in Tools → KeePassFerry options.": "Il controllo delle violazioni è disattivato per questo database. Attivalo in Strumenti → Opzioni di KeePassFerry.",
   " (missing)": " (mancante)",
   "The string field \"{0}\" no longer exists in the entry. Edit and choose again under \"Value from\" or delete the form field.": "Il campo stringa “{0}” non esiste più nella voce. Fai clic su Modifica e scegli di nuovo in “Valore da” oppure elimina il campo modulo.",
@@ -98,7 +98,7 @@
   "A string field with this name already exists or the name is reserved. Choose an existing string field under \"Value from\" or another name.": "Esiste già un campo stringa con questo nome oppure il nome è riservato. Scegli un campo stringa esistente in “Valore da” o un altro nome.",
   "Applies to this group and all its subgroups and entries.": "Vale per questo gruppo e per tutti i suoi sottogruppi e le sue voci.",
   "Entries in the recycle bin are never accessible to KeePassFerry.": "Le voci nel cestino non sono mai accessibili a KeePassFerry.",
-  "Access denied by parent group \"{0}\". The setting of this group is kept and takes effect again once access is allowed for \"{0}\".": "Accesso negato dal gruppo superiore “{0}”. L'impostazione di questo gruppo viene mantenuta e torna valida quando l'accesso è consentito per “{0}”.",
+  "Access denied by parent group \"{0}\". The setting of this group is kept and takes effect again once access is allowed for \"{0}\".": "Accesso negato dal gruppo padre “{0}”. L'impostazione di questo gruppo viene mantenuta e torna effettiva quando l'accesso è consentito per “{0}”.",
   "Access allowed. Subgroups and entries can be excluded individually.": "Accesso consentito. Sottogruppi e voci si possono escludere singolarmente.",
   "Access denied for this group and all its subgroups and entries. Their own settings are kept.": "Accesso negato per questo gruppo e per tutti i suoi sottogruppi e le sue voci. Le loro impostazioni vengono mantenute.",
   "The KeePassFerry settings of the selected entries differ. To view or change them, edit a single entry or only entries with identical settings.": "Le impostazioni di KeePassFerry delle voci selezionate sono diverse. Per vederle o modificarle, modifica una sola voce o solo voci con le stesse impostazioni.",
@@ -235,5 +235,7 @@
   "After {0} days": "Dopo {0} giorni",
   "Master password reminder:": "Promemoria della password principale:",
   "If you have only used Windows Hello for that long, KeePassFerry asks whether you want to enter the master password again, so that you do not forget it.": "Se per questo periodo hai usato solo Windows Hello, KeePassFerry chiede se vuoi inserire di nuovo la password principale, così non la dimentichi.",
-  "See browser extension.": "Vedi l'estensione del browser."
+  "See browser extension.": "Vedi l'estensione del browser.",
+  "KeePassFerry is already active in another KeePass that is running for this Windows user. The browser can only connect to that one.\n\nTo use KeePassFerry here, exit the other KeePass and restart this one.": "KeePassFerry è già attivo in un altro KeePass in esecuzione con questo utente di Windows. Il browser può connettersi solo a quello.\n\nPer usare KeePassFerry qui, chiudi l'altro KeePass e riavvia questo.",
+  "The KeePassFerry plugin is in the KeePass folder more than once:\n\n{0}\n\nExit KeePass and delete all copies except this one:\n\n{1}": "Il plugin KeePassFerry è presente più volte nella cartella di KeePass:\n\n{0}\n\nChiudi KeePass ed elimina tutte le copie tranne questa:\n\n{1}"
 }

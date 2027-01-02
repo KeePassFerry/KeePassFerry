@@ -152,9 +152,7 @@ namespace KeePassFerry
                 }
                 catch (InvalidOperationException ex)
                 {
-                    Utils.ShowMonoSafeMessageBox(@"KeePassFerry is already active in another KeePass instance of this Windows user. Browser connections are only possible to that instance.
-
-Technical detail: " + ex.Message);
+                    Utils.ShowMonoSafeMessageBox(PluginCopies.Message());
                     if (logger != null) logger.WriteLine("KeePassFerry startup failed: " + ex);
                     Hibp.Dispose();
                     Hibp = null;

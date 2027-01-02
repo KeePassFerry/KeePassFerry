@@ -235,5 +235,7 @@
   "After {0} days": "Nach {0} Tagen",
   "Master password reminder:": "Ans Hauptpasswort erinnern:",
   "If you have only used Windows Hello for that long, KeePassFerry asks whether you want to enter the master password again, so that you do not forget it.": "Wenn du so lange nur Windows Hello benutzt hast, fragt KeePassFerry, ob du das Hauptpasswort wieder einmal eingeben möchtest, damit du es nicht vergisst.",
-  "See browser extension.": "Siehe Browser-Erweiterung."
+  "See browser extension.": "Siehe Browser-Erweiterung.",
+  "KeePassFerry is already active in another KeePass that is running for this Windows user. The browser can only connect to that one.\n\nTo use KeePassFerry here, exit the other KeePass and restart this one.": "KeePassFerry ist bereits in einem anderen KeePass aktiv, das unter diesem Windows-Benutzer läuft. Der Browser kann sich nur mit jenem verbinden.\n\nUm KeePassFerry hier zu verwenden, beende das andere KeePass und starte dieses neu.",
+  "The KeePassFerry plugin is in the KeePass folder more than once:\n\n{0}\n\nExit KeePass and delete all copies except this one:\n\n{1}": "Das Plugin KeePassFerry ist im KeePass-Ordner mehrfach vorhanden:\n\n{0}\n\nBeende KeePass und lösche alle Kopien außer dieser:\n\n{1}"
 }

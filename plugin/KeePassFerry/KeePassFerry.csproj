@@ -182,6 +182,7 @@
     <Compile Include="OtpClipboard.cs" />
     <Compile Include="OtpColumn.cs" />
     <Compile Include="UpdateWindow.cs" />
+    <Compile Include="PluginCopies.cs" />
     <Compile Include="PasskeyAlgorithm.cs" />
     <Compile Include="QrCode.cs" />
     <Compile Include="Forms\FerryDialogStyle.cs" />
