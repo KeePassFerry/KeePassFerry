@@ -226,7 +226,7 @@ namespace KeePassFerry
             if (_run != null || _confirming || !IsUnanswered(form)) return;
             if (_answered != null)
             {
-                // der letzte Versuch führte zu keiner geöffneten Datenbank: normale Abfrage; der Tresor bleibt für die übrigen offen
+                // der letzte Versuch führte zu keiner geöffneten Datenbank: normale Abfrage; der Tresor bleibt dabei für die übrigen offen
                 if (_answered == database.Id) _rejected = database.Id;
                 _answered = null;
                 return;
@@ -281,7 +281,7 @@ namespace KeePassFerry
             if (_run == null) Start(new Run { Trigger = database });
         }
 
-        /// <summary>Windows-Hello-Bestätigung für diese Datenbanken (entfällt, solange der Tresor offen ist)</summary>
+        /// <summary>Windows-Hello-Bestätigung für diese Datenbanken (entfällt, wenn sie im selben Entsperren schon erfolgt ist)</summary>
         private void Confirm(List<UnlockDatabase> databases, IntPtr active)
         {
             using (var owner = new HelloOwner(_main, active))
@@ -357,7 +357,7 @@ namespace KeePassFerry
             List<PwDocument> docs = _main.DocumentManager.Documents;
             if (!docs.Any(IsUnlocked) && docs.Any(d => _main.IsFileLocked(d) && UnlockList.Same(d.LockedIoc.Path, ioc.Path)) &&
                 IsAnyDue(id, declined)) Start(new Run { Declined = declined, Skip = id });
-            else ForgetIfAllClosed();
+            else ForgetWhenDone();
         }
 
         #endregion
@@ -485,12 +485,20 @@ namespace KeePassFerry
             bool declined = id != null && _declined == id;
             _declined = null;
             if (_started && !_opening && _run == null && IsAnyDue(id, declined)) Start(new Run { Declined = declined });
-            if (id == null) return;
+            if (id == null)
+            {
+                Post(ForgetWhenDone);
+                return;
+            }
             bool typed = _typed == id;
             _typed = null;
             Action after = delegate { AfterOpened(id, db, typed); };
             if (_run != null) _afterRun.Add(after);
-            else Post(after);
+            else
+            {
+                Post(after);
+                Post(ForgetWhenDone);
+            }
         }
 
         private void OnFileClosed(object sender, FileClosedEventArgs e)
@@ -523,6 +531,15 @@ namespace KeePassFerry
             _main.MakeDocumentActive(Locked(front));
             _lockedTab = tab;
             _lockedFront = front.Id;
+        }
+
+        /// <summary>
+        /// Tresor nach dem Entsperren oder Ablegen verschließen, auch wenn Datenbanken offen sind: Jedes spätere Entsperren
+        /// braucht eine neue Bestätigung. Läuft noch ein Durchgang, verschließt er ihn am Ende.
+        /// </summary>
+        private void ForgetWhenDone()
+        {
+            if (_run == null && _answered == null && !_confirming) HelloVault.Forget();
         }
 
         /// <summary>Tresor verschließen, wenn keine Datenbank der Liste mehr entsperrt ist</summary>
@@ -683,7 +700,6 @@ namespace KeePassFerry
             {
                 // Tabs bleiben, wie sie sind
             }
-            ForgetIfAllClosed();
             _status.SetOwn(false);
             if (_reportCancelled)
             {
@@ -692,6 +708,7 @@ namespace KeePassFerry
             }
             foreach (Action action in _afterRun) Post(action);
             _afterRun.Clear();
+            Post(ForgetWhenDone);
         }
 
         /// <summary>
@@ -825,6 +842,10 @@ namespace KeePassFerry
                     MessageBox.Show(owner, FerryText.T("Windows Hello could not be set up: {0}", ex.Message), "KeePassFerry",
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
+            }
+            finally
+            {
+                Post(ForgetWhenDone);
             }
         }
 
