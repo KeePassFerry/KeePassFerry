@@ -91,7 +91,7 @@
   all databases on the PC.
 - **Several databases:** the popup shows which are open; read-only databases are not offered for saving.
 - **Several browsers:** each browser is paired on its own and can be given a name of your choice.
-- Modern UI with light and dark theme, German and English.
+- Modern UI with light and dark theme, in English, German, Italian and Simplified Chinese.
 - **Your language is missing?** If you can proofread a translation, [let us know](https://github.com/KeePassFerry/KeePassFerry/issues/new?template=translation.yml). No programming needed.
 
 ## How it works
@@ -274,7 +274,7 @@ folgt dem Browser, das Plugin der Sprache von KeePass.
   gültig für alle Datenbanken auf dem PC.
 - **Mehrere Datenbanken.** Das Popup zeigt, welche offen sind; schreibgeschützte werden zum Speichern nicht angeboten.
 - **Mehrere Browser.** Jeder Browser wird einzeln gekoppelt und kann einen eigenen Namen bekommen.
-- Moderne Oberfläche mit hellem und dunklem Design, auf Deutsch und Englisch.
+- Moderne Oberfläche mit hellem und dunklem Design, auf Deutsch, Englisch, Italienisch und vereinfachtem Chinesisch.
 - **Deine Sprache fehlt?** Wenn du eine Übersetzung gegenlesen kannst, [melde dich](https://github.com/KeePassFerry/KeePassFerry/issues/new?template=translation.yml). Programmieren musst du dafür nicht.
 
 ### So funktioniert es technisch

@@ -2175,6 +2175,24 @@
     "ferry_news_1_0_53_3_text": {
         "message": "“Consigliato” crea subito una password sicura; in “Personalizzato” imposti tu lunghezza e caratteri. Il generatore non usa più i profili di KeePass e funziona anche quando KeePass è bloccato."
     },
+    "ferry_news_1_0_65_1_title": {
+        "message": "Windows Hello più sicuro"
+    },
+    "ferry_news_1_0_65_1_text": {
+        "message": "Lo sblocco con Windows Hello è ora protetto meglio. Aggiorna quindi anche il plugin in KeePass."
+    },
+    "ferry_news_1_0_65_2_title": {
+        "message": "KeePassFerry in italiano"
+    },
+    "ferry_news_1_0_65_2_text": {
+        "message": "L'estensione, il plugin di KeePass e il programma di installazione sono ora disponibili anche in italiano. L'estensione segue la lingua del browser, il plugin quella di KeePass."
+    },
+    "ferry_news_1_0_65_3_title": {
+        "message": "Verifica degli aggiornamenti più chiara in KeePass"
+    },
+    "ferry_news_1_0_65_3_text": {
+        "message": "KeePass ora mostra lì se il plugin è adatto alla tua estensione. Gli aggiornamenti arrivano sempre con un clic nell'estensione."
+    },
     "ferry_news_1_0_64_1_title": {
         "message": "Promemoria della password principale"
     },

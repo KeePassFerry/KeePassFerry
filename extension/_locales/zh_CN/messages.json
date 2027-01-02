@@ -2175,6 +2175,24 @@
   "ferry_news_1_0_53_3_text": {
     "message": "“推荐”会立即创建安全的密码；在“自定义”中可自行设置长度和字符。生成器不再使用 KeePass 的配置，在 KeePass 锁定时也能使用。"
   },
+  "ferry_news_1_0_65_1_title": {
+    "message": "Windows Hello 更安全"
+  },
+  "ferry_news_1_0_65_1_text": {
+    "message": "使用 Windows Hello 解锁现在受到更好的保护。因此请同时更新 KeePass 中的插件。"
+  },
+  "ferry_news_1_0_65_2_title": {
+    "message": "KeePassFerry 提供意大利语"
+  },
+  "ferry_news_1_0_65_2_text": {
+    "message": "扩展、KeePass 插件和安装程序现在也提供意大利语版本。扩展使用浏览器的语言，插件使用 KeePass 的语言。"
+  },
+  "ferry_news_1_0_65_3_title": {
+    "message": "KeePass 中的更新检查更清晰"
+  },
+  "ferry_news_1_0_65_3_text": {
+    "message": "KeePass 现在会在那里显示插件是否与你的扩展匹配。你仍然只需在扩展中点击一下即可更新。"
+  },
   "ferry_news_1_0_64_1_title": {
     "message": "主密码提醒"
   },

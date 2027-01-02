@@ -2175,6 +2175,24 @@
   "ferry_news_1_0_53_3_text": {
     "message": "\"Recommended\" creates a secure password right away; under \"Custom\" you set length and characters yourself. The generator no longer uses profiles from KeePass and also works while KeePass is locked."
   },
+  "ferry_news_1_0_65_1_title": {
+    "message": "Windows Hello is more secure"
+  },
+  "ferry_news_1_0_65_1_text": {
+    "message": "Unlocking with Windows Hello is now better protected. Please also update the plugin in KeePass."
+  },
+  "ferry_news_1_0_65_2_title": {
+    "message": "KeePassFerry in Italian"
+  },
+  "ferry_news_1_0_65_2_text": {
+    "message": "The extension, KeePass plugin and setup are now also available in Italian. The extension follows the browser language, the plugin the language of KeePass."
+  },
+  "ferry_news_1_0_65_3_title": {
+    "message": "Clearer update check in KeePass"
+  },
+  "ferry_news_1_0_65_3_text": {
+    "message": "KeePass now shows there whether the plugin fits your extension. You still get updates with one click in the extension."
+  },
   "ferry_news_1_0_64_1_title": {
     "message": "Master password reminder"
   },

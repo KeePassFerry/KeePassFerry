@@ -2,6 +2,14 @@
 
 English · [Deutsch](#deutsch)
 
+## 1.0.65 – 2027-01-02
+
+- KeePass: unlocking with Windows Hello is better protected. If you use it with KeePassFerry, please update the plugin.
+- KeePassFerry is now available in Italian: extension, KeePass plugin, setup and installer. Thanks to @Ruskie-it for proofreading. (#92)
+- KeePass: the update check now shows whether the plugin fits your browser extension, instead of "Unknown". KeePass still does not open this window because of KeePassFerry; you get updates with one click in the extension.
+- KeePass: if KeePassFerry cannot start because a second KeePass is running or the plugin is in the KeePass folder twice, the message now says which of the two it is and what to do. (#93)
+- Installer: new look, matching the windows of the plugin.
+
 ## 1.0.64 – 2027-01-01
 
 - KeePass: if you only unlock a database with Windows Hello for a while, KeePassFerry asks whether you want to enter the master password again, so that you do not forget it. By default it asks after 14 days and at most once a day; "No" unlocks with Windows Hello as usual. You can choose 7, 14 or 30 days or "Never" on the "Databases" tab of the options. Thanks to @azukhatri for the suggestion. (#90)
@@ -1005,6 +1013,14 @@ First release of KeePassFerry (fork of Kee 4.1 and KeePassRPC 2.0.2).
 ---
 
 # Deutsch
+
+## 1.0.65 – 2027-01-02
+
+- KeePass: Das Entsperren mit Windows Hello ist besser geschützt. Nutzt du es mit KeePassFerry, aktualisiere bitte das Plugin.
+- KeePassFerry gibt es jetzt auf Italienisch: Erweiterung, KeePass-Plugin, Setup und Installer. Danke an @Ruskie-it fürs Gegenlesen. (#92)
+- KeePass: Die Update-Überprüfung zeigt jetzt, ob das Plugin zu deiner Browser-Erweiterung passt, statt „Unbekannt“. KeePass öffnet das Fenster weiterhin nicht wegen KeePassFerry; Updates bekommst du mit einem Klick in der Erweiterung.
+- KeePass: Kann KeePassFerry nicht starten, weil ein zweites KeePass läuft oder das Plugin doppelt im KeePass-Ordner liegt, sagt die Meldung jetzt, was von beidem es ist und was zu tun ist. (#93)
+- Installer: neues Aussehen, passend zu den Fenstern des Plugins.
 
 ## 1.0.64 – 2027-01-01
 

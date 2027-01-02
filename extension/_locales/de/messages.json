@@ -2175,6 +2175,24 @@
     "ferry_news_1_0_53_3_text": {
         "message": "„Empfohlen“ erzeugt sofort ein sicheres Passwort, unter „Manuell“ bestimmst du Länge und Zeichen selbst. Der Generator verwendet keine Profile aus KeePass mehr und funktioniert auch, wenn KeePass gesperrt ist."
     },
+    "ferry_news_1_0_65_1_title": {
+        "message": "Windows Hello sicherer"
+    },
+    "ferry_news_1_0_65_1_text": {
+        "message": "Das Entsperren mit Windows Hello ist jetzt besser geschützt. Aktualisiere deshalb auch das Plugin in KeePass."
+    },
+    "ferry_news_1_0_65_2_title": {
+        "message": "KeePassFerry auf Italienisch"
+    },
+    "ferry_news_1_0_65_2_text": {
+        "message": "Erweiterung, KeePass-Plugin und Setup gibt es jetzt auch auf Italienisch. Die Erweiterung folgt der Sprache des Browsers, das Plugin der Sprache von KeePass."
+    },
+    "ferry_news_1_0_65_3_title": {
+        "message": "Klarere Update-Überprüfung in KeePass"
+    },
+    "ferry_news_1_0_65_3_text": {
+        "message": "KeePass zeigt dort jetzt, ob das Plugin zu deiner Erweiterung passt. Updates bekommst du weiterhin mit einem Klick in der Erweiterung."
+    },
     "ferry_news_1_0_64_1_title": {
         "message": "Erinnerung ans Hauptpasswort"
     },
