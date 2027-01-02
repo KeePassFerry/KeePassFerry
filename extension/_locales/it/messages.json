@@ -660,7 +660,7 @@
         "description": "KeePassFerry two-factor setup"
     },
     "otpNotice_text": {
-        "message": "Salva la chiave per $1 in KeePass. In seguito KeePassFerry inserirà i codici monouso per te.",
+        "message": "Salva la chiave per $1 in KeePass. In seguito KeePassFerry inserirà il codice monouso per te.",
         "description": "KeePassFerry two-factor setup"
     },
     "otpNotice_save": {
@@ -2209,7 +2209,7 @@
         "message": "Scegliere la voce per il codice monouso"
     },
     "ferry_news_1_0_62_2_text": {
-        "message": "Se più voci di un sito web hanno un codice monouso, ora scegli quella giusta direttamente nel campo del codice."
+        "message": "Se più voci di un sito web hanno un codice monouso, ora scegli quella giusta direttamente nel campo in cui va inserito il codice."
     },
     "ferry_news_1_0_62_3_title": {
         "message": "I tuoi profili KeePass nel generatore di password"
